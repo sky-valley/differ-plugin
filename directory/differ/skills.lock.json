@@ -12,8 +12,8 @@
     },
     {
       "uri": "skill://publish-content/SKILL.md",
-      "digest": "sha256:bb3cf18127e094c5ee18dd4bf20ae5275c5307949fcb3120475e26cbd94a73d9",
-      "size": 10026
+      "digest": "sha256:05cd18d8d67813e5fe02b23587c7eac3c9c1b87da2ce1f47fb5b193770201d02",
+      "size": 10839
     },
     {
       "uri": "skill://publish-content/examples/board/README.md",
@@ -42,8 +42,8 @@
     },
     {
       "uri": "skill://publish-content/references/participation.md",
-      "digest": "sha256:b1e11cd4fc08b2fc56ae8dcd38c96ba9eb36fe8d98ad5249a3f9be112298e24b",
-      "size": 17241
+      "digest": "sha256:09471ab95cc96b50cd3eed4ea73d708a0c0a60259de8c587eaa225a3df8da377",
+      "size": 17533
     },
     {
       "uri": "skill://publish-content/references/place.md",

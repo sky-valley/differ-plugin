@@ -1,6 +1,10 @@
 # Shared participation
 
-Keep bits passive unless shared state serves the experience. For participation,
+Keep bits passive unless shared state serves the experience. Comments and
+likes on the bit are Differ's own, with handles, Activity and moderation: to
+show them, read them with `differ.comments()` and `differ.likes()` (the
+skill's section on the feed and the open bit), and never build a comment box,
+a like button or a counter of them as shared state. For participation,
 ship ordinary HTML/CSS/JS plus a root `rules.html`. This opts the bit into
 pagelike: HTML documents, selectors, HTTP mutations, composition and live SSE.
 No Node process or external database is needed. Runtime paths are reserved:
