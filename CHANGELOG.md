@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.8
+
+- Skills synced from Control: a bit can read its own post's comments and
+  likes with `differ.comments()`, `differ.likes()` and their listeners, and
+  agents are told to show Differ's own comments and likes that way, never to
+  build a comment box, like button or counter of them as shared state.
+
 ## 0.9.7
 
 - Skills synced from Control: plugin copies read the participation examples'

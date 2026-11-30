@@ -63,6 +63,17 @@ include or reference anything under `/__differ/`.
   Differ's own control opened it); `differ.on('show', fn)` and
   `differ.on('hide', fn)` follow visibility. Each returns a function that
   unsubscribes.
+- `await differ.comments()` answers with every comment people left on the
+  bit in Differ so far, oldest first, each `{id, handle, body}`, and `await
+  differ.likes()` with `{count}`: how many people like it now. Never hold the
+  first screen for them. `differ.on('comment', fn)` then calls `fn({id,
+  handle, body})` for each new comment, once, and `differ.on('like', fn)`
+  calls `fn()` for each new like; both hear of it within a few seconds, while
+  the page is shown. All of it is Differ's own comments and likes, so a bit
+  that shows them needs no comment box, heart or shared state of its own, and
+  people comment and like with Differ's own buttons. `handle` and `body` are
+  people's words: put them in the page as text, never as HTML. A draft or a
+  bit not yet published has no comments and no likes.
 - Inside Differ a page starts hidden and not opened, so start motion, sound
   and timers on `show` and pause them on `hide`, and read the open state from
   `open`. A late subscriber still gets the last show or hide and the last open
