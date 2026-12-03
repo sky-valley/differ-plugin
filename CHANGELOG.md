@@ -10,6 +10,8 @@
   as not ready. The next upload replaces that draft.
 - `publish_directory` describes `newBit`, `parentBitId` and `parentVersionId`,
   and says how to update a bit or a diff.
+- Skills synced from Control: the helper and connector references say a diff
+  names its parent in its first upload and later uploads update the same diff.
 
 ## 0.9.8
 

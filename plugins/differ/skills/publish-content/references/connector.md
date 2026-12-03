@@ -70,4 +70,7 @@ it first; it then replaces their live place at once.
 
 `get_bit` reads a bit's public state and version identifiers; it grants
 no editing or claiming rights. For a diff, add `parentBitId` and
-`parentVersionId` to the publishing request, with the maker's own caption.
+`parentVersionId` to the first publishing request, with the maker's own
+caption. Later uploads of that diff send its own bit `id` and the last
+`versionId` you uploaded as `expectedVersionId`; the parent may be left out,
+since the diff keeps it.

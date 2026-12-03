@@ -57,5 +57,11 @@ never in Git or uploaded assets. On uncertainty run `publication_status` /
 `status DIR`, then retry unchanged. Never delete pending state to retry.
 Conflicts require comparing the current bit (`get_bit` / `get-bit ID`);
 `bind DIR --bit ID` deliberately rebases after review. `--new` starts an
-unrelated bit only when requested. A diff of someone's bit names its parent:
+unrelated bit only when requested. A diff of someone's bit names its parent
+in its first upload:
 `publish APP --caption CAPTION --parent-bit ID --parent-version ID`.
+Every later upload from the same directory updates that diff, draft or live:
+plain `publish APP` / `publish_directory` with only the directory (naming the
+same parent again also updates it, never starts a second diff). To update a
+draft from another directory, `bind DIR --bit ID` first; it works for a draft
+that was never published.

@@ -32,13 +32,13 @@
     },
     {
       "uri": "skill://publish-content/references/connector.md",
-      "digest": "sha256:66278e88045fca08dcd72c4e19bd34a7e59e0e76d76fbaabbb1e9992ed1e9ff1",
-      "size": 4085
+      "digest": "sha256:b4f12b6cf2ba086c7bfb24f241dfbe7c5870ffded6381a3879b6a17d446ba983",
+      "size": 4255
     },
     {
       "uri": "skill://publish-content/references/helper.md",
-      "digest": "sha256:b04642ea900279eecfb77a96ef2f8cbd2f7bdd6fd92a657106fe13cfff45c19a",
-      "size": 3777
+      "digest": "sha256:6631806722986e0584ad22ed2e589c47bbea9111111c2843ef81474bdb152a42",
+      "size": 4132
     },
     {
       "uri": "skill://publish-content/references/participation.md",
