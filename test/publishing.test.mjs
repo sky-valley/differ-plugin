@@ -378,6 +378,52 @@ test('a caption is checked before upload; a new bit or a diff never inherits the
   assert.equal(diff.state, 'succeeded');
 });
 
+test('a diff is updated from its directory whether or not its parent is named again; only another parent starts a new diff', async t => {
+  const h = await harness(t);
+  const source = await h.cli('publish', h.bit('source', { 'preview.html': preview, 'index.html': 'source' }), '--caption', 'Source');
+  await h.connectAs('iris');
+  const directory = h.bit('bouquet', { 'preview.html': preview, 'index.html': 'v1' });
+  const parents = ['--parent-bit', source.bitId, '--parent-version', source.versionId];
+  const first = await h.cli('publish', directory, ...parents);
+  assert.equal(first.draft, true);
+
+  writeFileSync(join(directory, 'index.html'), 'v2 botanical');
+  h.control.reset();
+  const again = await h.cli('publish', directory, ...parents);
+  const repeated = h.control.calls().find(request => request.path.endsWith('/versions'));
+  assert.equal(again.bitId, first.bitId, 'naming the same parent again updates the diff, never starts a second one');
+  assert.equal(repeated.body.expectedVersionId, first.versionId);
+
+  writeFileSync(join(directory, 'index.html'), 'v3');
+  h.control.reset();
+  const plain = await h.cli('publish', directory);
+  const update = h.control.calls().find(request => request.path.endsWith('/versions'));
+  assert.equal(plain.bitId, first.bitId);
+  assert.deepEqual([update.body.parentBitId, update.body.parentVersionId], [source.bitId, source.versionId], 'an update carries the diff\'s parent');
+  assert.deepEqual(h.control.bit(first.bitId).parent, { bitId: source.bitId, versionId: source.versionId });
+
+  writeFileSync(join(directory, 'index.html'), 'v4');
+  const other = await h.cli('publish', directory, '--parent-bit', first.bitId, '--parent-version', first.versionId);
+  assert.notEqual(other.bitId, first.bitId, 'another parent is another diff');
+});
+
+test('bind points another directory at a draft that was never published; the next upload replaces that draft', async t => {
+  const h = await harness(t);
+  await h.connectAs('iris');
+  const first = await h.cli('publish', h.bit('first', { 'preview.html': preview, 'index.html': 'v1' }));
+  assert.equal(first.draft, true);
+  const copy = h.bit('copy', { 'preview.html': preview, 'index.html': 'v2' });
+  const bound = await h.cli('bind', copy, '--bit', first.bitId);
+  assert.equal(bound.bound, true, JSON.stringify(bound));
+  assert.equal(bound.draft, true);
+  h.control.reset();
+  const update = await h.cli('publish', copy);
+  assert.equal(update.bitId, first.bitId, JSON.stringify(update));
+  assert.equal(update.draft, true);
+  assert.equal(h.control.bit(first.bitId).draft.id, update.versionId);
+  assert.equal(h.control.bit(first.bitId).versions.length, 0);
+});
+
 test('asked to publish now, a connected upload goes live with the confirmed caption; without one it stops before sending', async t => {
   const h = await harness(t);
   await h.connectAs('maker');

@@ -1,4 +1,4 @@
-import { lstatSync, readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync, rmSync } from 'node:fs';
 import { join, resolve, dirname, relative } from 'node:path';
 import { createServer } from 'node:http';
 import { randomUUID, randomBytes } from 'node:crypto';
@@ -119,6 +119,10 @@ export async function bind(directory, bitId) {
   try {
     const state = stateFor(directory, config, true);
     if (state.pending) throw problem('pending_publication', 'Reconcile the pending publication first.', 'Run status.');
+    const current = await publicState(config, bitId);
+    // A creator's draft that was never published has no public version to
+    // name: bind as its creator, and the next upload replaces that draft.
+    if (!current.bit && current.claimed) return bindDraft(directory, config, state, bitId);
     const bit = await getBit(bitId);
     if (state.bit && state.bit.id !== bit.id) {
       state.previous = [...(state.previous ?? []), { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
@@ -130,6 +134,22 @@ export async function bind(directory, bitId) {
     saveBinding(directory, state, bit.versions.find(v => v.id === bit.currentVersionId)?.caption);
     return { bound: true, bitId: bit.id, expectedVersionId: bit.currentVersionId, recovery: 'Local files were not changed. Publish only after deliberately reconciling this draft with the current bit.' };
   } finally { unlock(); }
+}
+async function bindDraft(directory, config, state, bitId) {
+  const me = await account(config);
+  if (!me) throw problem('connection_required', 'This bit is a draft that was never published; only its creator can update it.', 'Connect as its creator, then bind again. To make your own version instead, publish a diff of a published bit.');
+  if (state.bit?.id !== bitId) {
+    if (state.bit) state.previous = [...(state.previous ?? []), { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
+    // Control checks the upload is the creator's; the source stays the draft's own.
+    state.bit = { id: bitId, mode: 'connected', accountHandle: me.handle };
+  }
+  state.receipt = { bitId, versionId: null };
+  delete state.lastInput;
+  atomic(statePath(directory), state);
+  // differ-bit.json names a published version; a draft has none yet, so the
+  // next upload writes it.
+  rmSync(join(directory, bindingName), { force: true });
+  return { bound: true, bitId, draft: true, expectedVersionId: null, recovery: 'Local files were not changed. The next publish replaces this draft; it stays unpublished until the creator publishes it in Differ.' };
 }
 // The bearer decides who a publication acts for: the connected creator for its
 // own drafts and for guest bits it has since claimed, otherwise the guest
@@ -183,14 +203,21 @@ async function publishCreator(config, state, directory, artifact, caption, { new
     if (recovered.state === 'succeeded') return { ...recovered, recovered: true, recovery: 'Recovered the previous upload. Run publish again only if more edits were requested.' };
     if (state.pending.artifactId !== artifact.artifactId || state.pending.caption !== caption || !!state.pending.publish !== now) throw problem('pending_changed', 'Pending publication belongs to different content.', 'Restore the pending content/caption and retry; never discard uncertain state.');
   }
-  if (!state.pending && (newBit || parentBitId)) {
+  // A diff's directory keeps updating that diff: naming its own parent again
+  // is an update, and an update names the parent the diff was made from.
+  // Only --new or another parent starts another bit.
+  const saved = state.bit?.parent ?? (state.lastInput?.parentBitId ? { bitId: state.lastInput.parentBitId, versionId: state.lastInput.parentVersionId } : undefined);
+  const sameDiff = !!(parentBitId && saved && saved.bitId === parentBitId && saved.versionId === parentVersionId);
+  const fork = !state.pending && (newBit || (parentBitId && !sameDiff));
+  if (fork) {
     state.previous = [...(state.previous ?? []), { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
     delete state.bit; delete state.receipt; delete state.lastInput;
   }
   if (!state.bit) {
     if (state.receipt && !me) throw problem('ownership_required', 'A public bit binding does not grant editing rights.', 'Use the original private workspace or connect the owner. To make your own, create a diff.');
     state.bit = { id: state.receipt?.bitId ?? randomUUID(), mode: me ? 'connected' : 'guest',
-      ...(me ? { accountHandle: me.handle } : { ownerProof: randomBytes(32).toString('hex') }) };
+      ...(me ? { accountHandle: me.handle } : { ownerProof: randomBytes(32).toString('hex') }),
+      ...(parentBitId ? { parent: { bitId: parentBitId, versionId: parentVersionId } } : {}) };
     atomic(statePath(directory), state);
   }
   if (state.bit.mode === 'guest' && !state.bit.uploadToken) {
@@ -203,8 +230,9 @@ async function publishCreator(config, state, directory, artifact, caption, { new
   // that is now to be published.
   if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption && !(now && state.receipt.draft)) return creatorStatus(config, state, directory, me);
   const bearer = await bearerFor(config, state, me);
+  const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? undefined : saved);
   const input = state.pending ?? { requestId: randomUUID(), artifactId: artifact.artifactId, caption,
-    expectedVersionId: state.receipt?.versionId ?? null, ...(parentBitId ? { parentBitId, parentVersionId } : {}), ...(now ? { publish: true } : {}) };
+    expectedVersionId: state.receipt?.versionId ?? null, ...(parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {}), ...(now ? { publish: true } : {}) };
   state.pending = input; atomic(statePath(directory), state);
   let receipt;
   try { receipt = await request(config.url, `/v1/publishing/bits/${state.bit.id}/versions`, { bearer, body: draft(input, artifact.files) }); }
