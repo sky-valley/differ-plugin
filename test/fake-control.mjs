@@ -112,14 +112,22 @@ export async function fakeControl() {
       return receiptView(bit, saved.receipt);
     }
     if (as.guest && bit.owner) reject(403, 'owner_conflict', 'This bit was claimed. Publish its changes as its owner.');
-    if ((body.expectedVersionId ?? null) !== (bit?.draft?.id ?? bit?.versions.at(-1)?.id ?? null)) reject(409, 'version_conflict', 'The bit changed after this draft.');
+    // Control's checkPublication: the expected version is the bit's current
+    // one, or, for its creator, the pending draft made from that current one.
+    const current = bit?.versions.at(-1)?.id ?? null, expected = body.expectedVersionId ?? null;
+    if (expected !== current && !(as.handle && bit?.draft && expected === bit.draft.id && bit.draft.basedOn === current)) reject(409, 'version_conflict', 'The bit changed after this draft.');
+    const parent = body.parentBitId ? { bitId: body.parentBitId, versionId: body.parentVersionId } : undefined;
+    if (current && parent && (bit.parent?.bitId !== parent.bitId || bit.parent?.versionId !== parent.versionId)) reject(409, 'parent_conflict', 'A version cannot replace its original source.');
     const target = bit ?? { id, owner: as.handle, versions: [], receipts: new Map() };
+    // A bit not yet published takes the source an upload names and keeps its
+    // own when an upload names none.
+    if (!current && parent) target.parent = parent;
     bits.set(id, target);
     const versionId = randomUUID();
     const version = { id: versionId, caption: body.caption ?? '', createdAt: new Date().toISOString() };
     // A person's upload waits as the bit's draft unless it publishes now,
     // which replaces the draft.
-    if (as.handle && !now) target.draft = { ...version, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() };
+    if (as.handle && !now) target.draft = { ...version, basedOn: current, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() };
     else { target.versions.push(version); delete target.draft; }
     const receipt = { state: 'succeeded', requestId: body.requestId, bitId: id, versionId, artifactId: artifact, ...(as.handle && !now ? { draft: true } : {}) };
     target.receipts.set(body.requestId, { fingerprint, receipt });

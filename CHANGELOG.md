@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.9
+
+- Updating a diff from its directory no longer starts a second diff when the
+  agent names the same parent again; only another parent or `newBit` starts a
+  new bit. Every update carries the diff's parent, so its lineage is kept.
+- `bind` (and the new `bind_directory` tool) points a directory at the
+  connected creator's draft that was never published, instead of refusing it
+  as not ready. The next upload replaces that draft.
+- `publish_directory` describes `newBit`, `parentBitId` and `parentVersionId`,
+  and says how to update a bit or a diff.
+- Skills synced from Control: the helper and connector references say a diff
+  names its parent in its first upload and later uploads update the same diff.
+
 ## 0.9.8
 
 - Skills synced from Control: a bit can read its own post's comments and

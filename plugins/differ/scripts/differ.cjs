@@ -39594,6 +39594,8 @@ async function bind(directory, bitId) {
   try {
     const state = stateFor(directory, config2, true);
     if (state.pending) throw problem("pending_publication", "Reconcile the pending publication first.", "Run status.");
+    const current = await publicState(config2, bitId);
+    if (!current.bit && current.claimed) return bindDraft(directory, config2, state, bitId);
     const bit = await getBit(bitId);
     if (state.bit && state.bit.id !== bit.id) {
       state.previous = [...state.previous ?? [], { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
@@ -39607,6 +39609,19 @@ async function bind(directory, bitId) {
   } finally {
     unlock();
   }
+}
+async function bindDraft(directory, config2, state, bitId) {
+  const me = await account(config2);
+  if (!me) throw problem("connection_required", "This bit is a draft that was never published; only its creator can update it.", "Connect as its creator, then bind again. To make your own version instead, publish a diff of a published bit.");
+  if (state.bit?.id !== bitId) {
+    if (state.bit) state.previous = [...state.previous ?? [], { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
+    state.bit = { id: bitId, mode: "connected", accountHandle: me.handle };
+  }
+  state.receipt = { bitId, versionId: null };
+  delete state.lastInput;
+  atomic(statePath(directory), state);
+  (0, import_node_fs3.rmSync)((0, import_node_path4.join)(directory, bindingName), { force: true });
+  return { bound: true, bitId, draft: true, expectedVersionId: null, recovery: "Local files were not changed. The next publish replaces this draft; it stays unpublished until the creator publishes it in Differ." };
 }
 async function bearerFor(config2, state, me) {
   const bit = state.bit;
@@ -39654,7 +39669,10 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
     if (recovered.state === "succeeded") return { ...recovered, recovered: true, recovery: "Recovered the previous upload. Run publish again only if more edits were requested." };
     if (state.pending.artifactId !== artifact.artifactId || state.pending.caption !== caption2 || !!state.pending.publish !== now) throw problem("pending_changed", "Pending publication belongs to different content.", "Restore the pending content/caption and retry; never discard uncertain state.");
   }
-  if (!state.pending && (newBit || parentBitId)) {
+  const saved2 = state.bit?.parent ?? (state.lastInput?.parentBitId ? { bitId: state.lastInput.parentBitId, versionId: state.lastInput.parentVersionId } : void 0);
+  const sameDiff = !!(parentBitId && saved2 && saved2.bitId === parentBitId && saved2.versionId === parentVersionId);
+  const fork = !state.pending && (newBit || parentBitId && !sameDiff);
+  if (fork) {
     state.previous = [...state.previous ?? [], { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
     delete state.bit;
     delete state.receipt;
@@ -39665,7 +39683,8 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
     state.bit = {
       id: state.receipt?.bitId ?? (0, import_node_crypto3.randomUUID)(),
       mode: me ? "connected" : "guest",
-      ...me ? { accountHandle: me.handle } : { ownerProof: (0, import_node_crypto3.randomBytes)(32).toString("hex") }
+      ...me ? { accountHandle: me.handle } : { ownerProof: (0, import_node_crypto3.randomBytes)(32).toString("hex") },
+      ...parentBitId ? { parent: { bitId: parentBitId, versionId: parentVersionId } } : {}
     };
     atomic(statePath(directory), state);
   }
@@ -39677,12 +39696,13 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
   }
   if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption2 && !(now && state.receipt.draft)) return creatorStatus(config2, state, directory, me);
   const bearer = await bearerFor(config2, state, me);
+  const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? void 0 : saved2);
   const input2 = state.pending ?? {
     requestId: (0, import_node_crypto3.randomUUID)(),
     artifactId: artifact.artifactId,
     caption: caption2,
     expectedVersionId: state.receipt?.versionId ?? null,
-    ...parentBitId ? { parentBitId, parentVersionId } : {},
+    ...parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {},
     ...now ? { publish: true } : {}
   };
   state.pending = input2;
@@ -39769,7 +39789,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.8",
+  version: "0.9.9",
   private: true,
   type: "module",
   engines: {
@@ -41056,13 +41076,13 @@ async function mcp() {
   server.registerTool("publisher_status", { description: "Check publishing service access, account, and limits. No publication.", inputSchema: {}, annotations }, wrap(doctor));
   server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
   server.registerTool("publish_directory", {
-    description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. For guests show the url, private claim link, expiry and unclaimed notice; never hide them or block publishing to demand sign-in.",
+    description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. For guests show the url, private claim link, expiry and unclaimed notice; never hide them or block publishing to demand sign-in.",
     inputSchema: {
       directory,
       caption: external_exports.string().optional().describe("The maker's own words shown over the bit: 1\u2013200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Defaults to the caption differ-bit.json saved for this bit."),
-      newBit: external_exports.boolean().optional(),
-      parentBitId: external_exports.string().uuid().optional(),
-      parentVersionId: external_exports.string().uuid().optional(),
+      newBit: external_exports.boolean().optional().describe("true only when the human asked for a separate, unrelated bit from this directory. Omit it to update the bit this directory already published or drafted."),
+      parentBitId: external_exports.string().uuid().optional().describe("For a diff's first upload: the source bit's id, with parentVersionId. Later uploads from the same directory update that diff whether or not you name it again; another parent starts another diff."),
+      parentVersionId: external_exports.string().uuid().optional().describe("For a diff's first upload: the source bit's exact version id."),
       publish: external_exports.boolean().optional().describe("Connected creators only: true only when the human explicitly asked to publish now without previewing, with the caption they confirmed. Otherwise omit it, and the upload waits as a draft.")
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
@@ -41084,6 +41104,11 @@ async function mcp() {
   server.registerTool("connection_status", { description: "Check the saved connection with Differ, or finish connecting after the human approves the connection link. Respect retryAfter; do not poll in a tight loop.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connectionStatus));
   server.registerTool("disconnect_account", { description: "Only when the human requests it, revoke this agent connection and explicitly return future publishing to guest mode. Existing bits keep their ownership.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } }, wrap(disconnect));
   server.registerTool("publication_status", { description: "Recover a pending publication or verify the saved receipt for a local directory.", inputSchema: { directory }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ directory: directory2 }) => status(directory2)));
+  server.registerTool("bind_directory", {
+    description: "Point a directory at an existing bit, or at the connected creator's draft that was never published, so the next publish_directory updates it. Only after the human asked to update that bit and you compared it; local files are not changed.",
+    inputSchema: { directory, bitId: external_exports.string().uuid() },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  }, wrap(({ directory: directory2, bitId }) => bind(directory2, bitId)));
   server.registerTool("get_bit", { description: "Inspect a remote bit and its versions before conflict recovery or diffing.", inputSchema: { bitId: external_exports.string().uuid() }, annotations }, wrap(({ bitId }) => getBit(bitId)));
   server.registerTool("image_candidate", { description: "Create a separate WebP candidate using installed cwebp. Never replaces source or adopts visual quality automatically.", inputSchema: { source: external_exports.string(), output: external_exports.string(), quality: external_exports.number().min(0).max(100).optional() }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(({ source, output: output3, quality }) => imageCandidate(source, output3, quality)));
   server.registerTool("inspect_video", { description: "Read recording dimensions, codec, duration and encoded frame rate using installed ffprobe. Not proof of smooth motion or good composition.", inputSchema: { file: external_exports.string() }, annotations }, wrap(({ file: file2 }) => inspectVideo(file2)));
