@@ -12,6 +12,18 @@ parser.add_argument('--output', type=Path, default=root / 'dist')
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 version = json.loads((root / 'package.json').read_text())['version']
+# OpenAI's portal reads MCP sign-in only from the uploaded ZIP's mcp.json. It
+# stays out of directory/differ, which Anthropic's directory refuses with OAuth.
+openai_auth = json.loads((root / 'submission/openai-mcp-auth.json').read_text())
+
+
+def contents(variant, relative, file):
+    if variant == 'directory' and relative.as_posix() == 'mcp.json':
+        manifest = json.loads(file.read_text())
+        manifest['mcpServers']['differ']['extensions'] = {'com.openai': {'auth': openai_auth}}
+        return (json.dumps(manifest, indent=2) + '\n').encode()
+    return file.read_bytes()
+
 checksums = []
 for variant, directory in [('local', 'plugins/differ'), ('directory', 'directory/differ')]:
     source = root / directory
@@ -30,7 +42,7 @@ for variant, directory in [('local', 'plugins/differ'), ('directory', 'directory
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             info.compress_type = ZIP_DEFLATED
-            archive.writestr(info, file.read_bytes())
+            archive.writestr(info, contents(variant, relative, file))
     checksums.append(f'{hashlib.sha256(target.read_bytes()).hexdigest()}  {target.name}')
 (args.output / 'SHA256SUMS').write_text('\n'.join(checksums) + '\n')
 print('\n'.join(checksums))

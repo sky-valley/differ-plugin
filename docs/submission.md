@@ -18,7 +18,7 @@ generated files by hand.
 | --- | --- |
 | Name, descriptions, category, URLs, colours, icon | `interfaceFields` in `scripts/build.mjs` |
 | Review test cases (5 positive, 3 negative) | `submission/review-cases.json` |
-| OpenAI auth for the MCP server | `directory/differ/mcp.json`, from `build.mjs` |
+| OpenAI auth for the MCP server | `submission/openai-mcp-auth.json`, added to the directory ZIP by `scripts/package-release.py` |
 | Privacy policy for Anthropic | `privacyPolicyUrl` in `.claude-plugin/plugin.json` |
 | Tool titles, annotations, sign-in challenge, domain token | Control (`gdiffer`, `services/control/internal/content`) |
 
@@ -90,6 +90,12 @@ work down the draft's checks.
    - `mcp.json` with `extensions["com.openai"].auth`:
      `{ type: "mixed", client: { mode: "dcr" }, baseScopes: ["profile", "bits:write"] }`.
      Without it the portal says "Declare extensions.com.openai.auth.type".
+     `package-release.py` adds it to the ZIP from
+     `submission/openai-mcp-auth.json`; it never goes in `directory/differ`,
+     because Anthropic's directory refuses an unverified publisher's MCP list
+     whose server carries more than a remote `type` and `url`, or OAuth
+     ("Files outside the allowed list", 2026-12-02). Upload the release ZIP,
+     not a ZIP of the folder.
    - **The same `review` and `publication` in `.codex-plugin/plugin.json`.**
      Portal bug, 2026-11-05: with the review only in the root `plugin.json`
      the cases import with empty prompts ("Test case user prompt is

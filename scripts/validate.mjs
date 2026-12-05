@@ -37,10 +37,13 @@ const remote = 'directory/differ';
 const openaiRoot = json(`${remote}/plugin.json`).extensions['com.openai'];
 const codex = json(`${remote}/.codex-plugin/plugin.json`);
 const claude = json(`${remote}/.claude-plugin/plugin.json`);
-// OpenAI reads MCP sign-in only from mcp.json: guests need none, accounts use OAuth via DCR.
-const auth = json(`${remote}/mcp.json`).mcpServers.differ.extensions?.['com.openai']?.auth;
-assert.equal(auth?.type, 'mixed', 'directory mcp.json must declare extensions.com.openai.auth.type "mixed"');
-assert.equal(auth?.client?.mode, 'dcr', 'directory mcp.json must register OAuth clients with DCR');
+// OpenAI reads MCP sign-in only from the ZIP's mcp.json, which package-release.py
+// adds: guests need none, accounts use OAuth via DCR. Anthropic's directory
+// refuses an MCP list with OAuth in the folder it follows.
+const auth = json('submission/openai-mcp-auth.json');
+assert.equal(auth.type, 'mixed', 'OpenAI MCP auth must be type "mixed"');
+assert.equal(auth.client?.mode, 'dcr', 'OpenAI MCP auth must register OAuth clients with DCR');
+assert.deepEqual(Object.keys(json(`${remote}/mcp.json`).mcpServers.differ).sort(), ['type', 'url'], 'directory/differ/mcp.json may carry only a remote server\'s type and url');
 // Review cases: exactly 5 + 3, with prompts. The portal imports prompts only from
 // .codex-plugin/plugin.json, so both manifests carry the same review block.
 for (const [file, openai] of [['plugin.json', openaiRoot], ['.codex-plugin/plugin.json', codex.extensions?.['com.openai']]]) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.10
+
+- The directory folder's `mcp.json` lists only the remote server's type and
+  URL. Anthropic's directory now refuses an unverified publisher's MCP list
+  that carries OAuth settings, so OpenAI's sign-in declaration is added only
+  to the release's directory ZIP, from `submission/openai-mcp-auth.json`.
+
 ## 0.9.9
 
 - Updating a diff from its directory no longer starts a second diff when the
