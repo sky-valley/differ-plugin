@@ -102,9 +102,11 @@ for (const plugin of [local, remote]) {
 }
 json(`${local}/mcp.json`, { $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { differ: { type: 'stdio', command: 'node', args: ['${PLUGIN_ROOT}/scripts/differ.cjs', 'mcp'] } } });
 json(`${local}/.mcp.json`, { mcpServers: { differ: { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/scripts/differ.cjs', 'mcp'] } } });
-// Guest tools need no sign-in and account tools use OAuth, so the server is
-// "mixed"; Control registers clients dynamically (/oauth/register).
-const auth = { type: 'mixed', client: { mode: 'dcr' }, baseScopes: ['profile', 'bits:write'] };
-json(`${remote}/mcp.json`, { $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { differ: { type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp', extensions: { 'com.openai': { auth } } } } });
+// Anthropic's directory follows this folder and, from a publisher it has not
+// verified, keeps another tool's MCP list only when each server has a remote
+// server's fields and no OAuth (2026-12-02). OpenAI's sign-in declaration is
+// added to the directory ZIP by package-release.py, from
+// submission/openai-mcp-auth.json.
+json(`${remote}/mcp.json`, { $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', mcpServers: { differ: { type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp' } } });
 json(`${remote}/.mcp.json`, { mcpServers: { differ: { type: 'http', url: 'https://publish.getdiffer.com/mcp' } } });
 console.log(`Built Differ ${version}: local helper and remote directory package.`);

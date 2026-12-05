@@ -1,0 +1,10 @@
+{
+  "type": "mixed",
+  "client": {
+    "mode": "dcr"
+  },
+  "baseScopes": [
+    "profile",
+    "bits:write"
+  ]
+}

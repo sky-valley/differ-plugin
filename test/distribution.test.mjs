@@ -15,12 +15,11 @@ test('directory package connects remotely and preserves every verified skill', (
   assert.deepEqual(json(join(directory, '.mcp.json')).mcpServers, {
     differ: { type: 'http', url: 'https://publish.getdiffer.com/mcp' },
   });
+  // Anthropic's directory keeps another tool's MCP list from a publisher it has
+  // not verified only when each server has a remote server's fields and no
+  // OAuth (2026-12-02), so the folder it follows declares no OpenAI auth.
   assert.deepEqual(json(join(directory, 'mcp.json')).mcpServers, {
-    differ: {
-      type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp',
-      // OpenAI's portal requires the server's auth: guest tools open, account tools by OAuth via DCR.
-      extensions: { 'com.openai': { auth: { type: 'mixed', client: { mode: 'dcr' }, baseScopes: ['profile', 'bits:write'] } } },
-    },
+    differ: { type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp' },
   });
   const openai = json(join(directory, 'plugin.json')).extensions['com.openai'];
   assert.equal(openai.review.test_cases.positive.length, 5);
@@ -65,6 +64,14 @@ test('release ZIPs are reproducible, contain only runtime files and work after e
         }
       };
       visit(plugin);
+      if (variant === 'directory') {
+        // OpenAI's portal requires the server's auth in the uploaded ZIP: guest
+        // tools open, account tools by OAuth via DCR.
+        assert.deepEqual(json(join(plugin, 'mcp.json')).mcpServers.differ, {
+          type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp',
+          extensions: { 'com.openai': { auth: { type: 'mixed', client: { mode: 'dcr' }, baseScopes: ['profile', 'bits:write'] } } },
+        });
+      }
       if (variant === 'local') {
         const bit = join(temporary, 'vote');
         mkdirSync(join(bit, 'data'), { recursive: true });

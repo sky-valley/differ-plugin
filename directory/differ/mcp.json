@@ -3,21 +3,7 @@
   "mcpServers": {
     "differ": {
       "type": "streamable-http",
-      "url": "https://publish.getdiffer.com/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "mixed",
-            "client": {
-              "mode": "dcr"
-            },
-            "baseScopes": [
-              "profile",
-              "bits:write"
-            ]
-          }
-        }
-      }
+      "url": "https://publish.getdiffer.com/mcp"
     }
   }
 }
