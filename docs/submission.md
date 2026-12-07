@@ -67,7 +67,7 @@ Portal: <https://claude.ai/directory/manage>. Two submissions.
   keeps only those types; the examples' code and rehearsal scripts stay on
   Control's MCP and at `https://app.getdiffer.com/agent/participation-examples.json`,
   and `references/participation.md` tells agents how to fetch them (gdiffer#342,
-  decision 0151). The distribution test fails on any other type.
+  decision 0182). The distribution test fails on any other type.
 
 **MCP connector** (required separately for a plugin that names its own server)
 
