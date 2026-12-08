@@ -12,8 +12,8 @@
     },
     {
       "uri": "skill://publish-content/SKILL.md",
-      "digest": "sha256:05cd18d8d67813e5fe02b23587c7eac3c9c1b87da2ce1f47fb5b193770201d02",
-      "size": 10839
+      "digest": "sha256:f31dc65b08b64cfd742ebc569927ef095317f620eec24458f1dfb0ee9cbd9efd",
+      "size": 11437
     },
     {
       "uri": "skill://publish-content/examples/board/README.md",

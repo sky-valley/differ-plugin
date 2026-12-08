@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.11
+
+- Skills synced from Control: the publish skill says how a bit mentions
+  Differ people, listing their handles in a root `differ.json` as
+  `{"mentions": [...]}` (at most 10), and opens a profile with
+  `differ.openProfile(handle)` right after a tap.
+
 ## 0.9.10
 
 - The directory folder's `mcp.json` lists only the remote server's type and
