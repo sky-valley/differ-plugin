@@ -74,6 +74,14 @@ include or reference anything under `/__differ/`.
   people comment and like with Differ's own buttons. `handle` and `body` are
   people's words: put them in the page as text, never as HTML. A draft or a
   bit not yet published has no comments and no likes.
+- A bit that shows Differ people mentions them: list their handles, without
+  the @, in a root `differ.json` as `{"mentions": ["maya", "leo"]}`, at most
+  10. When the bit is published, Differ tells each real person it names
+  (never its maker, never across a block, a guest's bit only once claimed);
+  a list that is not handles, or names more than 10, refuses the upload
+  (invalid_mentions, too_many_mentions). Show each as their @handle and,
+  when someone taps it, call `differ.openProfile("maya")`: Differ opens their
+  profile. It works only right after a tap and answers `false` otherwise.
 - Inside Differ a page starts hidden and not opened, so start motion, sound
   and timers on `show` and pause them on `hide`, and read the open state from
   `open`. A late subscriber still gets the last show or hide and the last open
