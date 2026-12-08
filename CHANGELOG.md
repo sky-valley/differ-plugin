@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.12
+
+- Skills synced from Control: two new skills.
+  - `make-it-interactive`: after explaining, planning or comparing something
+    a person may want to explore or share, the agent offers once to turn it
+    into a bit. It never publishes unless asked.
+  - `make-it-yours`: when someone shares a Differ bit, the agent offers to
+    make their own version (a diff) with what it already knows about them.
+    It says what it will use and asks before putting in anything personal.
+
 ## 0.9.11
 
 - Skills synced from Control: the publish skill says how a bit mentions

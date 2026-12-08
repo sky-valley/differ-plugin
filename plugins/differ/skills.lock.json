@@ -11,6 +11,16 @@
       "size": 1028
     },
     {
+      "uri": "skill://make-it-interactive/SKILL.md",
+      "digest": "sha256:687977cbde5237566565272111e3a1380872ca0eb87f2ec4aa43f26be42e1557",
+      "size": 2570
+    },
+    {
+      "uri": "skill://make-it-yours/SKILL.md",
+      "digest": "sha256:3538a1522806e35d10e7d3dedf9135c654ce4e4580e67053335d93d25aa86fe0",
+      "size": 2783
+    },
+    {
       "uri": "skill://publish-content/SKILL.md",
       "digest": "sha256:f31dc65b08b64cfd742ebc569927ef095317f620eec24458f1dfb0ee9cbd9efd",
       "size": 11437
