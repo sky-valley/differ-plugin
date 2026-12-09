@@ -20,22 +20,37 @@ asking them to sign in.
 
 ## As a guest
 
-`publish_bit` publishes a temporary bit in one call, when the human asks to
-publish: a fresh `requestId` UUID saved before sending, an optional `caption`
-and `files` as `{path, content}` pairs, content base64 encoded. After an
-uncertain response, retry the identical call: the same `requestId` answers the
-same bit. Its public `url` works for 24 hours, until `expiresAt`.
+Posting is public: a posted bit opens for anyone with its link at once. Before
+that, a guest has a draft space: a draft nobody else can find, which the human
+looks at through a private preview link and changes as often as they like.
+Tell the human which one they have.
 
-1. Give the human the public `url` and say it lasts 24 hours.
-2. Offer once to keep it. If they want to, they connect their Differ account
-   through the host's sign-in, you ask them for its caption in chat, and you
-   publish the same files with `publish_as_me`, a fresh `id` and
+1. `draft_bit` saves the bit as a draft: a `draftId` UUID saved before the
+   first draft and sent again with every change, a fresh `requestId` UUID per
+   upload, an optional `caption` and `files` as `{path, content}` pairs,
+   content base64 encoded. Give the human its `previewUrl` and say it is a
+   draft, not posted; the link shows it for an hour, and retrying the identical
+   call answers a new one. A change is another `draft_bit` with the same
+   `draftId`, which replaces the draft.
+2. When the human asks to post it, ask for its caption in their own words if
+   they have not given one, and call `post_bit` with the `draftId`, the
+   `versionId` `draft_bit` answered for the draft they looked at, and that
+   caption. Give them the public `url`: it is live by link until `expiresAt`,
+   24 hours after the first draft.
+3. When the human asks to publish or post the bit as it is, `publish_bit` posts
+   it in one call, with a fresh `requestId` saved before sending, an optional
+   `caption` and the `files`. After an uncertain response, retry the identical
+   call: the same `requestId` answers the same bit. Give them the public `url`
+   and say it lasts 24 hours.
+4. A posted bit changes by drafting again, with its `draftId` (or, for a bit
+   posted with `publish_bit`, its `requestId` as the `draftId`), and posting
+   that draft: the bit keeps its link. Never post a change as another bit.
+5. Offer once to keep a posted bit. If they want to, they connect their Differ
+   account through the host's sign-in, you ask them for its caption in chat,
+   and you publish the same files with `publish_as_me`, a fresh `id` and
    `"publish": true`. That is a permanent bit in their name, with a new link.
-3. A temporary bit cannot be changed. When the human asks for a change, offer
-   to connect first so the bit keeps one link from then on; if they would
-   rather not, publish the change with `publish_bit` and a new `requestId`, a
-   new temporary bit with a new link, and say so.
-4. Past the guest limits a refusal says so: connecting lifts them.
+6. An unposted draft is gone at `expiresAt`. Past the guest limits a refusal
+   says so: connecting lifts them.
 
 ## As the connected creator
 

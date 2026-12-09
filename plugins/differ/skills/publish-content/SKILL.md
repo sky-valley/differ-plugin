@@ -120,13 +120,20 @@ Each path's reference says how to connect an account.
 1. Publish as a guest unless an account is connected. Guest publishing needs no
    setup; do not block or nag for sign-in first. Never ask for credentials in
    chat. A guest upload's caption is optional and provisional: the maker
-   confirms it when claiming.
-2. Return the confirmed public URL. A connector guest bit is temporary and has
-   no claim link: follow [connector](references/connector.md) to offer keeping
-   it. When you hold an unclaimed bit's private claim link, also prominently return it with the **actual expiry deadline**:
-   “Live by link. Claim it before [deadline] to keep it and add it to the
-   feed.” Never publish that private link inside the content or share it as
-   the public bit link.
+   confirms it when posting or claiming.
+2. Posting is public: a posted bit opens for anyone with its link. Before that
+   there is a draft space, a guest's as much as a creator's: a draft only the
+   human sees, which they look at, change and post when they choose. Upload a
+   draft unless the human asked to publish or post now, and tell them plainly
+   which it is: “A draft, not posted yet: only you can see it.” A connector
+   guest bit is temporary and has no claim link: follow
+   [connector](references/connector.md) to draft, post and offer keeping it.
+   A helper guest draft's private claim link is where the human looks at it
+   and posts it; return it with the **actual expiry deadline**: “A draft only
+   you can see. Open this private link to look at it and post it before
+   [deadline].” A posted guest bit's claim link reads: “Live by link. Claim it
+   before [deadline] to keep it and add it to the feed.” Never publish that
+   private link inside the content or share it as the public bit link.
    A connected creator's upload, new bit or update, is saved as a draft
    (`"draft": true` in its receipt): nothing public changes yet. Say so
    plainly, “Saved as a draft, not published yet. Preview it, confirm its

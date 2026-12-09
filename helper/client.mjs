@@ -19,7 +19,7 @@ export async function doctor() {
   const config = await activeConfiguration();
   const capabilities = await request(config.url, '/v1/publishing/capabilities');
   return { ready: true, mode: config.mode, url: config.url, ...await account(config), limits: capabilities.limits,
-    notice: config.mode === 'guest' ? 'Ready without sign-in. Guest bits are live by link for 24 hours; show the private claim link and deadline after publishing. Run connect to publish as yourself.' : 'New bits are automatically yours. Earlier guest bits need their own claim link.' };
+    notice: config.mode === 'guest' ? 'Ready without sign-in. A guest upload is a draft only its maker sees until they post it from its private claim link, within 24 hours; show that link and deadline after publishing. Run connect to publish as yourself.' : 'New bits are automatically yours. Earlier guest bits need their own claim link.' };
 }
 export function pack(directory) {
   const root = contentDirectory(directory); const files = []; let bytes = 0;
@@ -173,13 +173,16 @@ async function bearerFor(config, state, me) {
   return bit.uploadToken;
 }
 function claimReceipt(receipt, state) {
+  // A guest's draft is looked at and posted through its private claim link.
+  if (receipt.draft && !receipt.claimed && state.bit?.claimUrl) return { ...receipt, claimUrl: state.bit.claimUrl, claimLinkPrivate: true, contentVerified: false,
+    notice: 'A draft, not posted yet: only you can see it. Open the private claimUrl to look at it and post it before expiresAt; posting makes it public by link.' };
   if (receipt.draft) return { ...receipt, contentVerified: false, notice: 'Saved as a draft, not published yet. Open the returned url to preview it, confirm its caption and publish it.' };
   return receipt.state === 'succeeded' && !receipt.claimed && state.bit?.claimUrl
     ? { ...receipt, claimUrl: state.bit.claimUrl, claimLinkPrivate: true } : receipt;
 }
 // The path names the bit and the bearer its author; the body carries neither.
 const draft = ({ requestId, caption, expectedVersionId, parentBitId, parentVersionId, publish }, files) =>
-  ({ requestId, ...(caption ? { caption } : {}), expectedVersionId, files, ...(parentBitId ? { parentBitId, parentVersionId } : {}), ...(publish ? { publish } : {}) });
+  ({ requestId, ...(caption ? { caption } : {}), expectedVersionId, files, ...(parentBitId ? { parentBitId, parentVersionId } : {}), ...(publish !== undefined ? { publish } : {}) });
 // Control refuses with a 4xx before committing anything, so that request is
 // dropped. A retry refused for its credential or a busy upload slot may follow
 // an attempt that did commit; those, network failures and 5xx keep the request.
@@ -231,8 +234,11 @@ async function publishCreator(config, state, directory, artifact, caption, { new
   if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption && !(now && state.receipt.draft)) return creatorStatus(config, state, directory, me);
   const bearer = await bearerFor(config, state, me);
   const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? undefined : saved);
+  // Every upload is a draft unless asked to publish now: a guest's says so,
+  // as Control keeps it live otherwise; a creator's is one by default.
   const input = state.pending ?? { requestId: randomUUID(), artifactId: artifact.artifactId, caption,
-    expectedVersionId: state.receipt?.versionId ?? null, ...(parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {}), ...(now ? { publish: true } : {}) };
+    expectedVersionId: state.receipt?.versionId ?? null, ...(parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {}),
+    ...(now ? { publish: true } : state.bit.mode === 'guest' ? { publish: false } : {}) };
   state.pending = input; atomic(statePath(directory), state);
   let receipt;
   try { receipt = await request(config.url, `/v1/publishing/bits/${state.bit.id}/versions`, { bearer, body: draft(input, artifact.files) }); }

@@ -39475,7 +39475,7 @@ async function doctor() {
     url: config2.url,
     ...await account(config2),
     limits: capabilities.limits,
-    notice: config2.mode === "guest" ? "Ready without sign-in. Guest bits are live by link for 24 hours; show the private claim link and deadline after publishing. Run connect to publish as yourself." : "New bits are automatically yours. Earlier guest bits need their own claim link."
+    notice: config2.mode === "guest" ? "Ready without sign-in. A guest upload is a draft only its maker sees until they post it from its private claim link, within 24 hours; show that link and deadline after publishing. Run connect to publish as yourself." : "New bits are automatically yours. Earlier guest bits need their own claim link."
   };
 }
 function pack(directory) {
@@ -39642,10 +39642,17 @@ async function bearerFor(config2, state, me) {
   return bit.uploadToken;
 }
 function claimReceipt(receipt, state) {
+  if (receipt.draft && !receipt.claimed && state.bit?.claimUrl) return {
+    ...receipt,
+    claimUrl: state.bit.claimUrl,
+    claimLinkPrivate: true,
+    contentVerified: false,
+    notice: "A draft, not posted yet: only you can see it. Open the private claimUrl to look at it and post it before expiresAt; posting makes it public by link."
+  };
   if (receipt.draft) return { ...receipt, contentVerified: false, notice: "Saved as a draft, not published yet. Open the returned url to preview it, confirm its caption and publish it." };
   return receipt.state === "succeeded" && !receipt.claimed && state.bit?.claimUrl ? { ...receipt, claimUrl: state.bit.claimUrl, claimLinkPrivate: true } : receipt;
 }
-var draft = ({ requestId, caption: caption2, expectedVersionId, parentBitId, parentVersionId, publish: publish2 }, files) => ({ requestId, ...caption2 ? { caption: caption2 } : {}, expectedVersionId, files, ...parentBitId ? { parentBitId, parentVersionId } : {}, ...publish2 ? { publish: publish2 } : {} });
+var draft = ({ requestId, caption: caption2, expectedVersionId, parentBitId, parentVersionId, publish: publish2 }, files) => ({ requestId, ...caption2 ? { caption: caption2 } : {}, expectedVersionId, files, ...parentBitId ? { parentBitId, parentVersionId } : {}, ...publish2 !== void 0 ? { publish: publish2 } : {} });
 var outcomeUnknown = (error63) => !(error63.status >= 400 && error63.status < 500) || ["reconnect_required", "upload_busy"].includes(error63.code);
 async function creatorStatus(config2, state, directory, me) {
   if (state.pending && !state.bit) throw problem("invalid_state", "The pending publication has no saved publishing identity.", "Keep the private journal and recover its publishing identity before retrying.");
@@ -39703,7 +39710,7 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
     caption: caption2,
     expectedVersionId: state.receipt?.versionId ?? null,
     ...parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {},
-    ...now ? { publish: true } : {}
+    ...now ? { publish: true } : state.bit.mode === "guest" ? { publish: false } : {}
   };
   state.pending = input2;
   atomic(statePath(directory), state);
@@ -39789,7 +39796,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.12",
+  version: "0.9.13",
   private: true,
   type: "module",
   engines: {
@@ -41076,14 +41083,14 @@ async function mcp() {
   server.registerTool("publisher_status", { description: "Check publishing service access, account, and limits. No publication.", inputSchema: {}, annotations }, wrap(doctor));
   server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
   server.registerTool("publish_directory", {
-    description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. For guests show the url, private claim link, expiry and unclaimed notice; never hide them or block publishing to demand sign-in.",
+    description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
     inputSchema: {
       directory,
       caption: external_exports.string().optional().describe("The maker's own words shown over the bit: 1\u2013200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Defaults to the caption differ-bit.json saved for this bit."),
       newBit: external_exports.boolean().optional().describe("true only when the human asked for a separate, unrelated bit from this directory. Omit it to update the bit this directory already published or drafted."),
       parentBitId: external_exports.string().uuid().optional().describe("For a diff's first upload: the source bit's id, with parentVersionId. Later uploads from the same directory update that diff whether or not you name it again; another parent starts another diff."),
       parentVersionId: external_exports.string().uuid().optional().describe("For a diff's first upload: the source bit's exact version id."),
-      publish: external_exports.boolean().optional().describe("Connected creators only: true only when the human explicitly asked to publish now without previewing, with the caption they confirmed. Otherwise omit it, and the upload waits as a draft.")
+      publish: external_exports.boolean().optional().describe("true only when the human explicitly asked to publish or post now without previewing, with the caption they confirmed: it goes public at once. Otherwise omit it, and the upload waits as a draft.")
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
   }, wrap(({ directory: directory2, caption: caption2, ...options }) => publish(directory2, caption2, options)));

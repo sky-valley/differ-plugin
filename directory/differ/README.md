@@ -11,9 +11,11 @@ its link: the new bit names the one it came from. Making a bit never authorizes 
 A bit is its `index.html`, which opens full screen on a phone, and optionally a
 390×520 interactive `preview.html` the feed shows; its caption is the maker's
 own words, which the maker confirms before the bit goes public.
-Guest publication needs no Differ account: a guest bit is temporary, public by
-link for 24 hours. To keep one, connect a Differ account through the host's
-OAuth sign-in and the assistant publishes it again as yours. Connected uploads are drafts by
+Guest publication needs no Differ account. A guest's bit starts as a private
+draft the human looks at through a one-hour preview link; posting it makes it
+public by link for 24 hours, and a change is drafted and posted on the same
+link. To keep one, connect a Differ account through the host's OAuth sign-in
+and the assistant publishes it again as yours. Connected uploads are drafts by
 default: open the returned link to preview, confirm the caption and publish.
 Immediate publication requires an explicit request to skip that preview.
 

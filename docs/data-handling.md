@@ -22,8 +22,9 @@ choose another HTTPS publisher or a loopback HTTP development instance.
 Remote account access uses the host's OAuth connection to Differ. Local account
 access uses browser-approved device authorization. A connection can be revoked;
 the helper stops on expired or revoked credentials rather than publishing as a
-different identity. Guest publishing does not require an account. Unclaimed
-guest bits expire after 24 hours. This is a serving deadline, not a promise
+different identity. Guest publishing does not require an account. A guest's
+upload is a draft nobody else can open until it is posted. Unclaimed guest bits
+and drafts expire after 24 hours. This is a serving deadline, not a promise
 about permanent erasure from all service storage or backups.
 
 Installation adds skills and configures the selected MCP transport. The local

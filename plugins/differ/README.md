@@ -2,7 +2,8 @@
 
 Make playable bits, preview them and publish them to Differ. Node 24+; the
 bundled local bridge needs no npm install. Start as a guest without credentials.
-Guest bits are live by link for 24 hours; a private claim link lets the human
+A guest's upload is a draft only they can see; its private claim link is where
+they look at it and post it, which makes it public by link for 24 hours, then
 sign in, choose a handle, confirm the caption and keep the same bit.
 
 ## Create and publish
@@ -30,8 +31,8 @@ uploads nothing. Restart it after edits. Publishing requires human intent.
 `--caption` (tool input `caption`) is the maker's own words over the bit, 1–200
 characters with at most 3 line breaks: the agent suggests it and the maker
 confirms it, again in Differ before the bit goes public. Differ generates the
-bit's title. Guest receipts include the `url`, private claim link and real
-deadline; the agent must show all three. Claiming and connecting an agent are
+bit's title. Guest receipts include the private claim link and real deadline,
+and say whether it is a draft or posted; the agent must show all of it. Claiming and connecting an agent are
 separate.
 
 To publish future bits as yourself, ask “connect my Differ account”, or run
