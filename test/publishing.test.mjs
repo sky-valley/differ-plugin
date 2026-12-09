@@ -42,7 +42,7 @@ async function harness(t) {
   return { control, cli, bit, config, state, env, pollNow, connectAs };
 }
 
-test('guest publishing reserves once, sends the upload pass as a bearer and the caption, and returns the reservation claim link', async t => {
+test('guest publishing reserves once, uploads a draft with the upload pass as a bearer and the caption, and returns the reservation claim link', async t => {
   const h = await harness(t);
   const html = '<!doctype html><title>Guest piece</title><link rel="stylesheet" href="style.css"><h1>One</h1>';
   const css = 'h1{color:red}';
@@ -59,19 +59,24 @@ test('guest publishing reserves once, sends the upload pass as a bearer and the 
   const pass = h.control.bit(id).uploadToken;
   assert.equal(reserve.response.uploadToken, pass);
   assert.deepEqual([upload.method, upload.path, upload.authorization, upload.contentType], ['POST', `/v1/publishing/bits/${id}/versions`, `Bearer ${pass}`, 'application/json']);
-  assert.deepEqual(Object.keys(upload.body).sort(), ['caption', 'expectedVersionId', 'files', 'requestId']);
+  assert.deepEqual(Object.keys(upload.body).sort(), ['caption', 'expectedVersionId', 'files', 'publish', 'requestId']);
+  assert.equal(upload.body.publish, false, "a guest's upload is a draft until they post it");
   assert.equal(upload.body.expectedVersionId, null);
   assert.equal(upload.body.caption, 'Tap the\nred one', 'the caption is sent trimmed, never taken from the page title');
   assert.match(upload.body.requestId, uuid);
   assert.deepEqual(upload.body.files, [{ path: 'index.html', content: b64(html) }, { path: 'preview.html', content: b64(preview) }, { path: 'style.css', content: b64(css) }]);
 
   assert.equal(first.state, 'succeeded');
-  assert.equal(first.versionId, h.control.bit(id).versions[0].id);
-  assert.equal(first.url, `https://app.test/bit/${id}`);
+  assert.equal(first.draft, true);
+  assert.equal(first.versionId, h.control.bit(id).draft.id);
+  assert.equal(h.control.bit(id).versions.length, 0, 'nothing is public');
+  assert.equal(first.url, `https://app.test/create/${id}`);
   assert.equal(first.claimUrl, h.control.claimUrl(id, reserve.body.ownerProof));
   assert.equal(first.claimLinkPrivate, true);
+  assert.match(first.notice, /draft, not posted/i);
+  assert.match(first.notice, /only you/i);
   assert.equal(first.expiresAt, h.control.bit(id).expiresAt);
-  assert.equal(first.contentVerified, true);
+  assert.equal(first.contentVerified, false);
   assert.deepEqual(h.state(directory).bit, { id, mode: 'guest', ownerProof: reserve.body.ownerProof, uploadToken: pass, claimUrl: first.claimUrl });
   assert.deepEqual(json(join(directory, 'differ-bit.json')), { version: 1, publisher: h.control.origin, bitId: id, versionId: first.versionId, caption: 'Tap the\nred one' });
 
@@ -81,7 +86,8 @@ test('guest publishing reserves once, sends the upload pass as a bearer and the 
   const [update, ...extra] = h.control.calls();
   assert.deepEqual(extra, [], 'a new version reuses the reservation');
   assert.deepEqual([update.method, update.path, update.authorization], ['POST', `/v1/publishing/bits/${id}/versions`, `Bearer ${pass}`]);
-  assert.equal(update.body.expectedVersionId, first.versionId);
+  assert.equal(update.body.expectedVersionId, first.versionId, 'the next upload replaces the draft');
+  assert.equal(update.body.publish, false);
   assert.equal(update.body.caption, 'Tap the\nred one', 'the saved caption carries to the next version of the same bit');
   assert.notEqual(update.body.requestId, upload.body.requestId);
   assert.equal(second.claimUrl, first.claimUrl);
@@ -101,9 +107,8 @@ test('guest publishing reserves once, sends the upload pass as a bearer and the 
   h.control.reset();
   const remote = await h.cli('get-bit', id);
   assert.deepEqual(h.control.calls().map(r => [r.method, r.path, r.authorization]), [['GET', `/v1/publishing/bits/${id}`, undefined]]);
-  assert.equal(remote.currentVersionId, second.versionId);
-  assert.deepEqual(remote.versions.map(v => v.id), [first.versionId, second.versionId]);
-  assert.equal(remote.handle, undefined);
+  assert.equal(remote.code, 'bit_not_ready', 'a draft is not public');
+  assert.equal(h.control.bit(id).draft.id, second.versionId);
 });
 
 test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it', async t => {
@@ -133,7 +138,7 @@ test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it
   h.control.reset();
   const recovered = await h.cli('publish', directory);
   assert.equal(recovered.recovered, true);
-  assert.equal(recovered.versionId, h.control.bit(id).versions.at(-1).id);
+  assert.equal(recovered.versionId, h.control.bit(id).draft.id);
   assert.deepEqual(h.control.calls().map(r => r.method), ['GET'], 'a committed request is recovered, not uploaded again');
 
   h.control.advance(id);
@@ -204,8 +209,9 @@ test('a claimed guest bit refuses its upload pass and is updated as its connecte
   const h = await harness(t);
   const mine = h.bit('mine', { 'preview.html': preview, 'index.html': '<title>Mine</title>v1' });
   const theirs = h.bit('theirs', { 'preview.html': preview, 'index.html': '<title>Theirs</title>v1' });
-  const guest = await h.cli('publish', mine);
-  const other = await h.cli('publish', theirs);
+  // Only a posted bit is claimed.
+  const guest = await h.cli('publish', mine, '--caption', 'Mine', '--publish');
+  const other = await h.cli('publish', theirs, '--caption', 'Theirs', '--publish');
   h.control.claim(guest.bitId, 'maker', 'Mine, claimed');
   h.control.claim(other.bitId, 'someone-else', 'Theirs, claimed');
 
@@ -359,7 +365,7 @@ test('a caption is checked before upload; a new bit or a diff never inherits the
   assert.deepEqual(h.control.calls(), [], 'an invalid caption is refused locally');
   const emoji = '🎈'.repeat(200);
   const first = await h.cli('publish', directory, '--caption', emoji);
-  assert.equal(h.control.bit(first.bitId).versions[0].caption, emoji, 'the limit counts characters, not UTF-16 units');
+  assert.equal(h.control.bit(first.bitId).draft.caption, emoji, 'the limit counts characters, not UTF-16 units');
 
   h.control.reset();
   writeFileSync(join(directory, 'index.html'), '<title>Words</title>v2');
@@ -508,4 +514,23 @@ test('a place over 8 MiB is refused before anything is sent', async t => {
   const refused = await h.cli('place', directory);
   assert.equal(refused.code, 'place_too_large');
   assert.deepEqual(h.control.calls(), []);
+});
+
+test("a guest posts at once only when asked: the draft waiting is posted live by link, with its claim link", async t => {
+  const h = await harness(t);
+  const directory = h.bit('guest-post', { 'preview.html': preview, 'index.html': '<title>Post</title>One' });
+  const drafted = await h.cli('publish', directory);
+  assert.equal(drafted.draft, true);
+  h.control.reset();
+  const refused = await h.cli('publish', directory, '--publish');
+  assert.equal(refused.code, 'caption_required', 'posting now needs the caption the maker confirmed');
+  const posted = await h.cli('publish', directory, '--caption', 'Tap it', '--publish');
+  const upload = h.control.calls().find(request => request.method === 'POST');
+  assert.equal(upload.body.publish, true);
+  assert.equal(upload.body.expectedVersionId, drafted.versionId, 'it posts over the draft it replaces');
+  assert.equal(posted.draft, undefined);
+  assert.equal(posted.url, `https://app.test/bit/${drafted.bitId}`);
+  assert.equal(posted.claimUrl, drafted.claimUrl);
+  assert.equal(h.control.bit(drafted.bitId).versions.length, 1);
+  assert.equal(h.control.bit(drafted.bitId).draft, undefined);
 });

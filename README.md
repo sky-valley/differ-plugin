@@ -81,8 +81,10 @@ node plugins/differ/scripts/differ.cjs publish /absolute/path/to/my-bit --captio
 
 A bit is `index.html`, the bit as it opens on a phone, and optionally
 `preview.html`, the 390×520 interactive preview the feed shows. The caption is
-the maker's own words over the bit; Differ names the bit itself. Guest bits
-expire after 24 hours unless claimed. Keep the private claim link.
+the maker's own words over the bit; Differ names the bit itself. A guest's
+upload is a draft only they can see until they post it from its private claim
+link; posting makes it public by link, and a posted guest bit expires after 24
+hours unless claimed. Keep the private claim link.
 Connecting your account authorizes future publications; it does not claim old
 guest bits. Connected helper uploads are saved as drafts: follow the returned
 link to preview, confirm the caption and publish. Shared participation requires

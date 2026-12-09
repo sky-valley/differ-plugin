@@ -86,9 +86,10 @@ export async function fakeControl() {
     for (const file of [...files].sort((a, b) => a.path < b.path ? -1 : 1)) manifest.files[file.path] = sha256(Buffer.from(file.content, 'base64'));
     return sha256(JSON.stringify(manifest));
   }
-  // Receipts carry no per-version page: url is the bit's page (or its draft).
+  // Receipts carry no per-version page: url is the bit's page (or its draft:
+  // a guest's is reviewed and posted on App's Create page).
   const receiptView = (bit, receipt) => receipt.draft
-    ? { ...receipt, claimed: true, url: `${bitURL(bit)}/draft`, expiresAt: bit.draft.expiresAt }
+    ? bit.owner ? { ...receipt, claimed: true, url: `${bitURL(bit)}/draft`, expiresAt: bit.draft.expiresAt } : { ...receipt, url: `https://app.test/create/${bit.id}`, expiresAt: bit.draft.expiresAt }
     : { ...receipt, runtimeUrl: runtimeURL(bit.id, receipt.versionId), url: bitURL(bit), ...(bit.owner ? { claimed: true } : { expiresAt: bit.expiresAt }) };
   // Control's caption rule, checked when a caption is sent: an upload's
   // caption is optional (the agent's suggestion) unless a person publishes it now.
@@ -100,12 +101,14 @@ export async function fakeControl() {
     if (!uuid.test(body.requestId) || !Array.isArray(body.files) || !body.files.every(file => only(file, ['path', 'content']))) reject(400, 'invalid_publication', 'Supply valid bit, request and expected version identifiers.');
     if (body.caption !== undefined && !validCaption(body.caption)) reject(400, 'invalid_caption', 'Supply a caption of 1–200 characters.');
     if (body.publish !== undefined && typeof body.publish !== 'boolean') reject(400, 'invalid_json', 'Supply one valid JSON request.');
-    const now = !!body.publish && !!as.handle;
-    if (now && body.caption === undefined) reject(400, 'caption_required', "Supply a caption: the maker's own words, 1–200 characters.");
+    // A person's upload is a draft unless it publishes now; a guest's when it
+    // says publish: false, and one that says nothing goes live as before.
+    const drafts = as.handle ? !body.publish : body.publish === false;
+    if (as.handle && body.publish && body.caption === undefined) reject(400, 'caption_required', "Supply a caption: the maker's own words, 1–200 characters.");
     const failure = failures.shift();
     if (failure && !failure.commit) reject(failure.status, failure.code, 'Injected failure.');
     const artifact = artifactId(body.files);
-    const fingerprint = JSON.stringify([artifact, body.caption ?? '', body.expectedVersionId, body.parentBitId ?? '', body.parentVersionId ?? '', now]);
+    const fingerprint = JSON.stringify([artifact, body.caption ?? '', body.expectedVersionId, body.parentBitId ?? '', body.parentVersionId ?? '', body.publish === true]);
     const saved = bit?.receipts.get(body.requestId);
     if (saved) {
       if (saved.fingerprint !== fingerprint) reject(409, 'request_conflict', 'This request identifier belongs to a different publication.');
@@ -113,9 +116,9 @@ export async function fakeControl() {
     }
     if (as.guest && bit.owner) reject(403, 'owner_conflict', 'This bit was claimed. Publish its changes as its owner.');
     // Control's checkPublication: the expected version is the bit's current
-    // one, or, for its creator, the pending draft made from that current one.
+    // one, or the pending draft made from that current one.
     const current = bit?.versions.at(-1)?.id ?? null, expected = body.expectedVersionId ?? null;
-    if (expected !== current && !(as.handle && bit?.draft && expected === bit.draft.id && bit.draft.basedOn === current)) reject(409, 'version_conflict', 'The bit changed after this draft.');
+    if (expected !== current && !(bit?.draft && expected === bit.draft.id && bit.draft.basedOn === current)) reject(409, 'version_conflict', 'The bit changed after this draft.');
     const parent = body.parentBitId ? { bitId: body.parentBitId, versionId: body.parentVersionId } : undefined;
     if (current && parent && (bit.parent?.bitId !== parent.bitId || bit.parent?.versionId !== parent.versionId)) reject(409, 'parent_conflict', 'A version cannot replace its original source.');
     const target = bit ?? { id, owner: as.handle, versions: [], receipts: new Map() };
@@ -125,11 +128,11 @@ export async function fakeControl() {
     bits.set(id, target);
     const versionId = randomUUID();
     const version = { id: versionId, caption: body.caption ?? '', createdAt: new Date().toISOString() };
-    // A person's upload waits as the bit's draft unless it publishes now,
-    // which replaces the draft.
-    if (as.handle && !now) target.draft = { ...version, basedOn: current, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() };
+    // A draft waits as the bit's one draft, a guest's for the rest of its
+    // day; going live replaces it.
+    if (drafts) target.draft = { ...version, basedOn: current, expiresAt: as.handle ? new Date(Date.now() + 7 * 86_400_000).toISOString() : target.expiresAt };
     else { target.versions.push(version); delete target.draft; }
-    const receipt = { state: 'succeeded', requestId: body.requestId, bitId: id, versionId, artifactId: artifact, ...(as.handle && !now ? { draft: true } : {}) };
+    const receipt = { state: 'succeeded', requestId: body.requestId, bitId: id, versionId, artifactId: artifact, ...(drafts ? { draft: true } : {}) };
     target.receipts.set(body.requestId, { fingerprint, receipt });
     if (failure) reject(failure.status, failure.code, 'Injected failure after commit.');
     return receiptView(target, receipt);
