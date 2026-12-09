@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.13
+
+- A guest's upload is a draft until they post it. The helper sends it with
+  `publish: false`, and its receipt says it is a draft only the maker can
+  see. The private claim link opens it on Differ's Create page, where they
+  look at it and post it; posting makes it public by link. `--publish`
+  posts at once, with the caption the maker confirmed.
+- Skills synced from Control: posting is public, and the draft comes first,
+  a guest's as much as a creator's. The connector's guests draft with
+  `draft_bit`, which answers a one-hour private preview link, and post with
+  `post_bit`; a change is drafted and posted on the same link.
+
 ## 0.9.12
 
 - Skills synced from Control: two new skills.

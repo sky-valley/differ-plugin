@@ -22,9 +22,12 @@ To install it, read [setup](references/setup.md).
 4. `publish_directory` / `publish APP --caption CAPTION` packages files, saves
    the request before mutation, publishes and stores the receipt. The caption
    is the maker's own words: suggest it and let them confirm it. Without one
-   it reuses the caption saved for the bit. A connected creator's upload is a
-   draft; add `publish: true` (`--publish`) only when the human explicitly
-   asked to publish now without previewing, with the caption they confirmed.
+   it reuses the caption saved for the bit. Every upload is a draft, a guest's
+   too: nothing is public until the human posts it. A guest's draft answers
+   with the private `claimUrl`, where they look at it and post it; a
+   connected creator's with the `url` where they preview and publish it. Add
+   `publish: true` (`--publish`) only when the human explicitly asked to
+   publish now without previewing, with the caption they confirmed.
 5. Return the result as the skill's rules require.
 6. A connected creator's place, made as [place](references/place.md) says, uploads with
    `publish_place` / `place APP` as its draft; `publish_place_draft` /
