@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.14
+
+- The directory README says that the `make-it-interactive` skill ends some
+  answers with a one-line offer to make a Differ bit, and that `make-it-yours`
+  offers a diff of a shared bit. The directory policy asks a plugin that adds
+  its own promotion to answers to say so. Differ has no paid plans and answers
+  carry no ads or affiliate links.
+
 ## 0.9.13
 
 - A guest's upload is a draft until they post it. The helper sends it with

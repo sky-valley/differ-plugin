@@ -19,6 +19,17 @@ and the assistant publishes it again as yours. Connected uploads are drafts by
 default: open the returned link to preview, confirm the caption and publish.
 Immediate publication requires an explicit request to skip that preview.
 
+## Differ's own suggestions in answers
+
+This plugin adds Differ's own promotion to some answers. Its
+`make-it-interactive` skill lets the assistant, after it explains, plans,
+compares or summarizes something, end that answer with a one-line offer to
+turn it into a Differ bit. It offers at most once per conversation, never for
+quick facts, code, or private or painful matters, and stops after a no. Its
+`make-it-yours` skill offers to make your own version when someone shares a
+Differ bit with you. Answers carry no ads and no affiliate links. Differ is
+free and has no paid plans.
+
 ## Capabilities and limits
 
 The connector receives explicitly supplied files; it cannot read your computer.
