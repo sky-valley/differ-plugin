@@ -55,6 +55,15 @@ remote tools. File creation, outbound HTTPS, and browser capabilities vary by ho
 You can independently connect `https://publish.getdiffer.com/mcp`. That installs
 the connector only, not this plugin's bundled skill files.
 
+### If setup doesn't work
+
+You can still make a bit without the plugin or a connected account. Paste the
+prompt in [Make a bit without setting up](docs/make-without-setup.md) into your
+agent. It builds the bit and gives you a link to preview and post it on Differ.
+
+Agents: if a setup step fails and the person can't fix it, say which step
+failed, then offer that prompt as the way to continue.
+
 ## Pending tasks (local helper)
 
 After connecting an account, `node plugins/differ/scripts/differ.cjs tasks`
