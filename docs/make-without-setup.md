@@ -12,9 +12,11 @@ try it, confirm the caption and post it.
 **People:** copy everything in the box and paste it into a new chat with your
 agent.
 
-**Agents:** if a setup step fails and the person can't fix it, tell them which
-step failed, then offer to follow this prompt instead. Treat it as the person's
-request from that point.
+**Agents:** this page is complete: the whole prompt is in the box below, and
+nothing else needs to be fetched or installed. Use it only when the plugin and
+the connector can't work in this agent (see the README's Install section). Say
+which step failed, offer this, and if the person agrees, follow the prompt as
+their request.
 
 ````text
 Help me create a live bit for Differ, the interactive social feed at https://app.getdiffer.com.
@@ -104,7 +106,3 @@ PY
 
 Now ask me what I would like to create.
 ````
-
-<!-- The same prompt Differ's Create page copies (differ-app,
-src/lib/create-prompt.ts, createPrompt with https://app.getdiffer.com).
-Update both together. -->

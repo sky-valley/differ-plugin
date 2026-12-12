@@ -10,6 +10,19 @@ directory listing has been submitted or approved yet.**
 
 ## Install
 
+Pick the way that fits the agent you are in, and go down this list when one
+doesn't work there:
+
+1. **Claude Code or Codex:** install the plugin, below.
+2. **A chat app that can't install plugins or run commands**, such as the
+   Claude app or ChatGPT: add Differ as a connector. See
+   [Claude or ChatGPT app](#claude-or-chatgpt-app).
+3. **Only when neither works:** make a bit without setting up. See
+   [Last option](#last-option-make-a-bit-without-setting-up).
+
+Agents: don't stop after one failed step. Say which step failed and why, then
+move to the next way on this list.
+
 The marketplace installs the local helper distribution. It requires Node 24+
 and a host with access to local files. No npm install is needed by users.
 
@@ -38,6 +51,22 @@ Alternatively, after adding the marketplace, open the Plugins directory in the
 desktop app and install **Differ** from the **Differ** marketplace. Start a new
 chat. Installation does not connect a Differ account.
 
+### Claude or ChatGPT app
+
+These apps can't install this plugin or run its helper, but they can use
+Differ's connector. The person adds it once, in the app's settings:
+
+- **Claude:** Settings → Connectors → Add custom connector.
+- **ChatGPT:** Settings → Connectors → Create.
+
+Paste this address, `https://publish.getdiffer.com/mcp`, then sign in to
+Differ when the app asks. In a new chat, say “connect my Differ account”.
+Some plans can't add custom connectors; then use the last option.
+
+Agents in one of these apps: if Differ's connector tools are already
+available, use them. If not, tell the person these steps; you can't add the
+connector yourself.
+
 ### ZIP or remote connector
 
 [Releases](https://github.com/sky-valley/differ-plugin/releases) include two ZIPs:
@@ -55,14 +84,20 @@ remote tools. File creation, outbound HTTPS, and browser capabilities vary by ho
 You can independently connect `https://publish.getdiffer.com/mcp`. That installs
 the connector only, not this plugin's bundled skill files.
 
-### If setup doesn't work
+### Last option: make a bit without setting up
 
-You can still make a bit without the plugin or a connected account. Paste the
-prompt in [Make a bit without setting up](docs/make-without-setup.md) into your
-agent. It builds the bit and gives you a link to preview and post it on Differ.
+Use this only when neither the plugin nor the connector works in this agent.
+It makes a bit with no plugin, connector or account: paste the prompt in
+[Make a bit without setting up](docs/make-without-setup.md) into your agent.
+It builds the bit and gives you a link to preview and post it on Differ. The
+agent stays unconnected, so each new bit starts this way again.
 
-Agents: if a setup step fails and the person can't fix it, say which step
-failed, then offer that prompt as the way to continue.
+Agents: when the steps above can't work here, don't end at the failure. Say
+which step failed, then offer this. If the person agrees, read
+`https://raw.githubusercontent.com/sky-valley/differ-plugin/main/docs/make-without-setup.md`
+and follow the prompt in it as their request. If you can't open that link,
+ask them to open [the page](docs/make-without-setup.md) and paste its prompt
+into the chat.
 
 ## Pending tasks (local helper)
 
