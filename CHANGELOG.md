@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.15
+
+- Connecting says which agent the plugin is installed in. `connect_account`
+  takes `agent` (`claude-code`, `codex`, `pi`, `opencode`, `grok` or `other`)
+  and `agentName`, the name its person gave the agent; the CLI takes
+  `connect --agent grok --name Marvin`. Differ lists the connection under
+  that one name, "Grok" or "Marvin (Grok)", instead of "Differ creator
+  plugin" for every agent.
+- Skills synced from Control: the helper reference tells an agent to say
+  which agent it is as it connects, and its own name only when it has one. A
+  place's bits carry `cover` at 390 pixels wide for tiles and `coverFull`,
+  the same picture whole.
+
 ## 0.9.14
 
 - The directory README says that the `make-it-interactive` skill ends some

@@ -152,6 +152,26 @@ test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it
   assert.equal(after.rejected.code, 'version_conflict');
 });
 
+test('connecting says which agent the plugin is installed in, and the name its person gave it', async t => {
+  const h = await harness(t);
+  const target = { client_id: 'differ-plugin', resource: `${h.control.origin}/mcp`, scope: 'profile bits:write' };
+  for (const [args, said] of [
+    [['--agent', 'grok', '--name', ' Marvin '], { agent: 'grok', agent_name: 'Marvin' }],
+    [['--agent', 'claude-code'], { agent: 'claude-code' }],
+    // Differ has no name for other agents: only a given name travels.
+    [['--agent', 'other', '--name', 'Marvin'], { agent_name: 'Marvin' }],
+    [['--agent', 'other'], {}],
+  ]) {
+    h.control.reset();
+    assert.equal((await h.cli('connect', ...args)).state, 'awaiting_approval');
+    assert.deepEqual(h.control.calls()[0].body, { ...target, ...said });
+  }
+  h.control.reset();
+  for (const [args, code] of [[['--agent', 'somebot'], 'unsupported_agent'], [['--agent', 'grok', '--name', 'M'.repeat(41)], 'invalid_agent_name'], [['--agent', 'grok', '--name', 'Marvin\nDiffer'], 'invalid_agent_name']])
+    assert.equal((await h.cli('connect', ...args)).code, code);
+  assert.deepEqual(h.control.calls(), [], 'a refused name asks Control for nothing');
+});
+
 test('connecting uses the device grant, saves the account handle and uploads drafts with the access token', async t => {
   const h = await harness(t);
   const started = await h.cli('connect');

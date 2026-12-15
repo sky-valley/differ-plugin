@@ -36,7 +36,9 @@ and say whether it is a draft or posted; the agent must show all of it. Claiming
 separate.
 
 To publish future bits as yourself, ask “connect my Differ account”, or run
-`connect`, approve the browser link, then `connection-status`. No repeated claim
+`connect`, approve the browser link, then `connection-status`. `connect --agent
+grok --name Marvin` says which agent this is and the name you gave it, so Differ
+lists the connection as "Marvin (Grok)". No repeated claim
 is needed for new account bits. Earlier guest bits still need their claim
 links; once claimed, new versions go up as you from their original directory.
 Connected uploads are saved as drafts. The receipt has `draft: true` and a `url`

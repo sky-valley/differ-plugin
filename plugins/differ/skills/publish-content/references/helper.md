@@ -38,7 +38,11 @@ To install it, read [setup](references/setup.md).
 ## Connecting an account
 
 When asked to sign in, `connect_account` / `connect` returns a browser link and
-verification code. Give both to the human; they sign in with Google, choose a
+verification code. Say which agent you are (`agent`, `--agent`: `claude-code`,
+`codex`, `pi`, `opencode`, `grok`, or `other`) and, only when your human gave
+you a name of your own, that name (`agentName`, `--name`): Differ lists the
+connection under it, as "Grok" or "Marvin (Grok)". Never make a name up. Give
+the link and code to the human; they sign in with Google, choose a
 handle and approve. Then use `connection_status` / `connection-status`,
 respecting its retry delay. Differ issues separate, revocable publishing
 credentials, saved privately in `~/.config/differ/publisher.json` (mode 600);

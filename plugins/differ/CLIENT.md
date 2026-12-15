@@ -122,7 +122,10 @@ owns it. Connecting claims nothing: unclaimed guest bits keep using their pass.
 
 The stdio bridge uses the OAuth device flow for deliberate browser approval:
 POST /oauth/device (client_id differ-plugin, resource <publisher>/mcp, scope
-"profile bits:write"), POST /oauth/token with the device_code grant and then
+"profile bits:write", and optionally agent (claude-code, codex, pi, opencode or
+grok) and agent_name, the name its person gave the agent, at most 40
+characters on one line; Differ names the connection from them, as "Grok" or
+"Marvin (Grok)"), POST /oauth/token with the device_code grant and then
 refresh_token grants, and POST /oauth/revoke on disconnect. Tokens are opaque;
 access lasts 15 minutes and a connection 30 days. Refresh tokens rotate and a
 replayed one revokes the connection. Concurrent refresh is serialized locally.

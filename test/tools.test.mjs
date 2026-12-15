@@ -18,6 +18,10 @@ test('the local tools speak of bits, versions and captions', async () => {
     assert.match(tools.publish_directory.inputSchema.properties.parentBitId.description, /Later uploads from the same directory update that diff/);
     assert.deepEqual(Object.keys(tools.bind_directory.inputSchema.properties).sort(), ['bitId', 'directory']);
     assert.deepEqual(Object.keys(tools.get_bit.inputSchema.properties), ['bitId']);
+    // Connecting names the agent, so its human can tell their connections apart.
+    assert.deepEqual(tools.connect_account.inputSchema.required, ['agent']);
+    assert.deepEqual(tools.connect_account.inputSchema.properties.agent.enum, ['claude-code', 'codex', 'pi', 'opencode', 'grok', 'other']);
+    assert.match(tools.connect_account.inputSchema.properties.agentName.description, /Never make one up/);
     assert.deepEqual(Object.keys(tools.publish_place.inputSchema.properties).sort(), ['directory', 'publish']);
     for (const name of ['publish_place', 'publish_place_draft']) {
       assert.equal(tools[name].annotations.destructiveHint, true, `${name} can replace the creator's live place`);
