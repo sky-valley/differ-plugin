@@ -39399,12 +39399,20 @@ async function activeConfiguration() {
     unlock();
   }
 }
-async function connect() {
+var connectingAgents = ["claude-code", "codex", "pi", "opencode", "grok", "other"];
+function connecting({ agent, name } = {}) {
+  if (agent !== void 0 && !connectingAgents.includes(agent)) throw problem("unsupported_agent", "That agent is not one Differ names.", `Use one of ${connectingAgents.join(", ")}.`);
+  const given = name?.trim();
+  if (given !== void 0 && (!given || [...given].length > 40 || new RegExp("\\p{Cc}", "u").test(given))) throw problem("invalid_agent_name", "An agent's name is one line of at most 40 characters.", "Send the name your human gave you, or none.");
+  return { ...agent && agent !== "other" ? { agent } : {}, ...given ? { agent_name: given } : {} };
+}
+async function connect(as) {
+  const named = connecting(as);
   const url2 = publisher();
   const unlock = connectionLock();
   try {
     const config2 = saved();
-    const device = await request(url2, "/oauth/device", { body: { client_id: client, resource: `${url2}/mcp`, scope: "profile bits:write" } });
+    const device = await request(url2, "/oauth/device", { body: { client_id: client, resource: `${url2}/mcp`, scope: "profile bits:write", ...named } });
     atomic(configPath(), { ...config2, pendingConnection: { url: url2, deviceCode: device.device_code, expiresAt: Date.now() + device.expires_in * 1e3, nextPollAt: Date.now() + device.interval * 1e3 } });
     return {
       state: "awaiting_approval",
@@ -39796,7 +39804,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.14",
+  version: "0.9.15",
   private: true,
   type: "module",
   engines: {
@@ -41107,7 +41115,14 @@ async function mcp() {
     inputSchema: {},
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
   }, wrap(publishPlaceDraft));
-  server.registerTool("connect_account", { description: "When the human asks to sign in/connect, start browser approval and return its private link and verification code. Do not approve it on their behalf. This authorizes future bits, not claims of earlier guest bits.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connect));
+  server.registerTool("connect_account", {
+    description: "When the human asks to sign in/connect, start browser approval and return its private link and verification code. Do not approve it on their behalf. This authorizes future bits, not claims of earlier guest bits.",
+    inputSchema: {
+      agent: external_exports.enum(connectingAgents).describe("Which agent you are. Differ lists this connection under it, so its human can tell their agents apart. Use other when you are none of these."),
+      agentName: external_exports.string().max(40).optional().describe('Only when your human gave you a name of your own, such as a named Grok bot: that name, shown as "Marvin (Grok)". Never make one up.')
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+  }, wrap(({ agent, agentName }) => connect({ agent, name: agentName })));
   server.registerTool("connection_status", { description: "Check the saved connection with Differ, or finish connecting after the human approves the connection link. Respect retryAfter; do not poll in a tight loop.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connectionStatus));
   server.registerTool("disconnect_account", { description: "Only when the human requests it, revoke this agent connection and explicitly return future publishing to guest mode. Existing bits keep their ownership.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } }, wrap(disconnect));
   server.registerTool("publication_status", { description: "Recover a pending publication or verify the saved receipt for a local directory.", inputSchema: { directory }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ directory: directory2 }) => status(directory2)));
@@ -41161,7 +41176,7 @@ async function main() {
     case "tasks":
       return output2(await pollTasks(taskCursor(args)));
     case "connect":
-      return output2(await connect());
+      return output2(await connect({ agent: option("agent"), name: option("name") }));
     case "connection-status":
       return output2(await connectionStatus());
     case "disconnect":
@@ -41202,7 +41217,7 @@ async function main() {
       return;
     }
     default:
-      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect", "connection-status", "disconnect", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
+      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
   }
 }
 main().catch((e) => {

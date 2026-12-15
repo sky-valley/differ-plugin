@@ -89,11 +89,23 @@ export async function activeConfiguration() {
     return configuration();
   } finally { unlock(); }
 }
-export async function connect() {
+// The agents Differ names a connection after. `other` is an agent it has no
+// name for: its connection goes by the name its person gave it, if any.
+export const connectingAgents = ['claude-code', 'codex', 'pi', 'opencode', 'grok', 'other'];
+// What this connection is called in Differ: the agent the plugin is installed
+// in and, when its person named it, that name ("Marvin (Grok)").
+function connecting({ agent, name } = {}) {
+  if (agent !== undefined && !connectingAgents.includes(agent)) throw problem('unsupported_agent', 'That agent is not one Differ names.', `Use one of ${connectingAgents.join(', ')}.`);
+  const given = name?.trim();
+  if (given !== undefined && (!given || [...given].length > 40 || /\p{Cc}/u.test(given))) throw problem('invalid_agent_name', "An agent's name is one line of at most 40 characters.", 'Send the name your human gave you, or none.');
+  return { ...(agent && agent !== 'other' ? { agent } : {}), ...(given ? { agent_name: given } : {}) };
+}
+export async function connect(as) {
+  const named = connecting(as);
   const url = publisher(); const unlock = connectionLock();
   try {
     const config = saved();
-    const device = await request(url, '/oauth/device', { body: { client_id: client, resource: `${url}/mcp`, scope: 'profile bits:write' } });
+    const device = await request(url, '/oauth/device', { body: { client_id: client, resource: `${url}/mcp`, scope: 'profile bits:write', ...named } });
     // The request remembers its publisher; any current connection stays usable until approval.
     atomic(configPath(), { ...config, pendingConnection: { url, deviceCode: device.device_code, expiresAt: Date.now() + device.expires_in * 1000, nextPollAt: Date.now() + device.interval * 1000 } });
     return { state: 'awaiting_approval', url: device.verification_uri_complete, code: device.user_code, expiresIn: device.expires_in,

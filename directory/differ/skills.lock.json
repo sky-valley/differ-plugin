@@ -47,8 +47,8 @@
     },
     {
       "uri": "skill://publish-content/references/helper.md",
-      "digest": "sha256:c8f47a2e8c049afc0eb8980eb8a8a9ac75a5d6106cd6d72885e26a4df20e3654",
-      "size": 4344
+      "digest": "sha256:e01c8043275d3b88aea3d1c5249e42ce178c1ceca753840dd8537ae03ce5b497",
+      "size": 4644
     },
     {
       "uri": "skill://publish-content/references/participation.md",
@@ -57,8 +57,8 @@
     },
     {
       "uri": "skill://publish-content/references/place.md",
-      "digest": "sha256:2db4604c6fd583b48aec725366b2ee19ccaa78ef295cb5f7104e4b915a920ccb",
-      "size": 8112
+      "digest": "sha256:a5a92919cb7a06398b49b57b17f4a25cac07eaaec2f0b9af628e37cdb706051c",
+      "size": 8286
     },
     {
       "uri": "skill://publish-content/references/setup.md",

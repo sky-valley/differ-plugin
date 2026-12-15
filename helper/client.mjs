@@ -9,7 +9,7 @@ import { previewPage, sdkStandIn } from './preview.mjs';
 
 import { atomic, configuration, activeConfiguration, request } from './connection.mjs';
 export { configuration };
-export { connect, connectionStatus, disconnect } from './connection.mjs';
+export { connect, connectingAgents, connectionStatus, disconnect } from './connection.mjs';
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 // The connected creator, read with the access token. Control refuses a token it
 // cannot authenticate (reconnect_required); nothing falls back to guest.

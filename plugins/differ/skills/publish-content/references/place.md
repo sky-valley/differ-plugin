@@ -28,10 +28,12 @@ never reference `/__differ/sdk.js`. Read the creator's data only through it:
 - `const { handle, pinnedBitId } = await differ.profile();`
 - `const { items, next } = await differ.bits({ limit: 24 });` then
   `differ.bits({ limit: 24, after: next })`. Items are
-  `{ id, caption, cover, url, preview }`: `caption` is the current
-  version's caption, `cover` is a picture URL or null, so
-  give it `loading="lazy"`; `url` is the bit's page and `preview` its 390×520
-  feed preview, or null when it has none.
+  `{ id, caption, cover, coverFull, url, preview }`: `caption` is the current
+  version's caption; `cover` is a picture URL or null, 390 pixels wide, the
+  size for a tile in a grid or a row, so give it `loading="lazy"`; `coverFull`
+  is the same picture whole, 780 wide, only for one shown wider than half a
+  phone's screen; `url` is the bit's page and `preview` its 390×520 feed
+  preview, or null when it has none.
 - `differ.followers()` and `differ.following()` page the same way; their items
   are handles.
 - To feature particular bits, ask the creator which ones: each bit's link ends

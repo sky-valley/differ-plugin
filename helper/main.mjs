@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { doctor, check, preview, publish, status, getBit, bind, connect, connectionStatus, disconnect, uploadPlace, publishPlaceDraft } from './client.mjs';
+import { doctor, check, preview, publish, status, getBit, bind, connect, connectingAgents, connectionStatus, disconnect, uploadPlace, publishPlaceDraft } from './client.mjs';
 import { errorResult } from './diagnostics.mjs';
 import {openTask} from './task-agents.mjs';
 import { watchTasks } from './task-watch.mjs';
@@ -44,7 +44,11 @@ async function mcp() {
   }, wrap(({ directory, publish }) => uploadPlace(directory, { publish })));
   server.registerTool('publish_place_draft', { description: "Publish the connected creator's place draft, replacing their live place. Only when the human asks to publish the place they looked at.", inputSchema: {},
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true } }, wrap(publishPlaceDraft));
-  server.registerTool('connect_account', { description: 'When the human asks to sign in/connect, start browser approval and return its private link and verification code. Do not approve it on their behalf. This authorizes future bits, not claims of earlier guest bits.', inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connect));
+  server.registerTool('connect_account', { description: 'When the human asks to sign in/connect, start browser approval and return its private link and verification code. Do not approve it on their behalf. This authorizes future bits, not claims of earlier guest bits.',
+    inputSchema: {
+      agent: z.enum(connectingAgents).describe('Which agent you are. Differ lists this connection under it, so its human can tell their agents apart. Use other when you are none of these.'),
+      agentName: z.string().max(40).optional().describe('Only when your human gave you a name of your own, such as a named Grok bot: that name, shown as "Marvin (Grok)". Never make one up.') },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(({ agent, agentName }) => connect({ agent, name: agentName })));
   server.registerTool('connection_status', { description: 'Check the saved connection with Differ, or finish connecting after the human approves the connection link. Respect retryAfter; do not poll in a tight loop.', inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connectionStatus));
   server.registerTool('disconnect_account', { description: 'Only when the human requests it, revoke this agent connection and explicitly return future publishing to guest mode. Existing bits keep their ownership.', inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } }, wrap(disconnect));
   server.registerTool('publication_status', { description: 'Recover a pending publication or verify the saved receipt for a local directory.', inputSchema: { directory }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ directory }) => status(directory)));
@@ -75,7 +79,7 @@ async function main() {
     case 'task-source': return output(await prepareTask(args[0]));
     case 'task-receive': return output(await receiveTask(args[0], args.length === 2 ? Number(args[1]) : NaN));
     case 'tasks': return output(await pollTasks(taskCursor(args)));
-    case 'connect': return output(await connect());
+    case 'connect': return output(await connect({ agent: option('agent'), name: option('name') }));
     case 'connection-status': return output(await connectionStatus());
     case 'disconnect': return output(await disconnect());
     case 'check': return output(check(args[0]));
@@ -100,7 +104,7 @@ async function main() {
       });
       return;
     }
-    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect', 'connection-status', 'disconnect', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
+    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
   }
 }
 main().catch(e => { output(error(e)); process.exitCode = 1; });

@@ -216,7 +216,7 @@ export async function fakeControl() {
     if (method === 'PUT' && path === '/v1/publishing/place/draft') return [200, uploadPlace(headers, body)];
     if (method === 'POST' && path === '/v1/publishing/place/draft/publish') return [200, publishPlace(headers, body)];
     if (method === 'POST' && path === '/oauth/device') {
-      if (!only(body, ['client_id', 'resource', 'scope']) || body.client_id !== 'differ-plugin') oauthReject(400, 'invalid_client', 'Device login is available for the Differ creator plugin.');
+      if (!only(body, ['client_id', 'resource', 'scope', 'agent', 'agent_name']) || body.client_id !== 'differ-plugin') oauthReject(400, 'invalid_client', 'Device login is available for the Differ creator plugin.');
       if (body.resource !== `${control.origin}/mcp` || body.scope !== 'profile bits:write') oauthReject(400, 'invalid_target', 'Use the Differ MCP resource.');
       const code = hex(), id = hex();
       devices.set(code, {});
