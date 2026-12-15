@@ -47,18 +47,15 @@ never reference `/__differ/sdk.js`. Read the creator's data only through it:
 - `differ.on("counts", ({ followers, following, bits }) => …)` gives the
   creator's counts at once, and again the instant someone follows. Use it for
   every count the place shows.
-- To let people use a bit right in the place, put its `url` in an iframe laid
-  out at 390×693 and scaled down, in a box of that same shape
-  (`aspect-ratio: 390 / 693`) so the bit fills it. It starts paused; don't
-  autoplay it: its first touch posts `{ v: 1, type: "differ:activity" }`, and
-  from then send it `{ v: 1, type: "differ:show" }` while it's on screen and
-  `{ v: 1, type: "differ:hide" }` when it leaves or the place is hidden. A
-  phone holds only a few at once: load frames from about a screen ahead, keep
-  the ones nearest the middle of the screen (at most six), remove the rest, and
-  show their covers; a tap on a cover loads it. Give every bit, live or not,
-  an open button of the place's own from the start that calls
-  `differ.showBit(id)`. Don't frame `preview` for this: it's the feed's teaser,
-  and a tap on it asks to open the bit.
+- To show a bit live, use `differ.card(bit)` with one of those items. It
+  gives an element in the preview's shape (390×520) at whatever width the
+  place gives it: the bit's cover at once, and its live preview over the cover
+  once the preview has drawn, so a card is never empty. Differ runs at most
+  three previews at a time, the ones nearest the middle of the screen, and a
+  tap on a card opens the bit. Put the card in a box of the place's own and
+  style that box, not the card's insides. Don't build frames of bits by hand,
+  and never frame `url`: in a place a bit is shown, not used, and its whole
+  page is far heavier than its preview.
 - `differ.showBit(id)` asks Differ to open one of the creator's bits. Show
   their bits however suits the place, or not at all.
 - `differ.showList("followers")`, `differ.showList("following")` and
@@ -72,6 +69,15 @@ never reference `/__differ/sdk.js`. Read the creator's data only through it:
   build around them.
 
 Outside Differ these calls still read, so the place can be tried on its own.
+
+## Opening fast
+
+- Ask for everything the place needs at once, never one after another: start
+  `differ.profile()` and the first page of bits together
+  (`Promise.all`), and draw each as it arrives.
+- Differ sends a place's page the modules its scripts import, so they download
+  together instead of one after another. It finds only imports written
+  plainly, `import … from "./scene.js"`: never build a module's path in code.
 
 ## The rules
 

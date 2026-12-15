@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.16
+
+- Skills synced from Control: a place shows a bit with `differ.card(bit)`, its
+  cover at once and its live preview over it once that has drawn, and no
+  longer frames a bit's whole page. A place asks for its profile and bits
+  together, and names the modules it imports plainly so they download
+  together.
+
 ## 0.9.15
 
 - Connecting says which agent the plugin is installed in. `connect_account`
