@@ -26,7 +26,7 @@ const CARD = { width: 390, height: 520, fps: 30, dpr: 1.5 };
 const OPEN = { width: 390, height: 693, dpr: 2 };
 const SCALE = 2;
 export const budgets = {
-  card: 0.25, open: 0.7, // the share of the slowed processor a page may keep busy while shown
+  card: 0.2, open: 0.7, // the share of the slowed processor a page may keep busy while shown
   late: 0.1, frames: 20, // the share of a card's frames that may come late, once it drew enough to say
   cpu: 0.05, // the share of a processor a page may use at rest or hidden
   moved: 16, // pixels that may plainly change between two looks at a resting card
@@ -103,15 +103,50 @@ const now = () => performance.now();
 const round = (value, places = 2) => Number(Math.max(0, value).toFixed(places));
 
 // The work a computer is timed over, run in a page as this function's source
-// text: whole numbers copied between two arrays a hundred million times.
-// Nothing in it waits or is collected, so it tells the processor's speed alone.
+// text. It is four kinds of what a page's main thread does, each about a
+// quarter of the time on the computer the budgets were set on: whole numbers
+// copied between two arrays, text built a letter at a time, small objects
+// made, sorted and read, and boxes made, styled and laid out. One kind alone
+// misleads. A cloud machine copied the numbers as fast as that computer did
+// and took up to three times as long over the others (2026-12-16), so timed
+// by the copying alone it was slowed nearly twice too much. No text is laid
+// out, because that would time the computer's fonts.
 function work() {
-  var a = new Int32Array(100000), b = new Int32Array(100000), from, to, turn, at, began = performance.now();
-  for (turn = 0; turn < 1000; turn++) {
+  var began = performance.now(), turn, at, sum = 0;
+  var a = new Int32Array(100000), b = new Int32Array(100000), from, to;
+  for (turn = 0; turn < 250; turn++) {
     from = turn % 2 ? b : a; to = turn % 2 ? a : b;
     for (at = 0; at < 100000; at++) to[at] = from[at] + 1;
   }
-  return b[7] > 0 ? performance.now() - began : -1;
+  sum += a[7] + b[7];
+  var text;
+  for (turn = 0; turn < 600; turn++) {
+    text = '';
+    for (at = 0; at < 10000; at++) text += 'a';
+    sum += text.length;
+  }
+  var list;
+  for (turn = 0; turn < 8; turn++) {
+    list = [];
+    for (at = 0; at < 20000; at++) list.push({ id: at, key: 'k' + (at * 7919 % 1000), value: at % 13 });
+    list.sort(function (one, other) { return one.value - other.value || one.id - other.id; });
+    for (at = 0; at < list.length; at++) sum += list[at].key.length + list[at].value;
+  }
+  var host = document.createElement('div'), row;
+  (document.body || document.documentElement).appendChild(host);
+  for (turn = 0; turn < 7; turn++) {
+    host.textContent = '';
+    for (at = 0; at < 400; at++) {
+      row = document.createElement('div');
+      row.style.cssText = 'display:flex;padding:' + (at % 7) + 'px;width:' + (50 + at % 50) + '%';
+      row.appendChild(document.createElement('i')).style.cssText = 'flex:1;height:' + (4 + at % 9) + 'px';
+      row.appendChild(document.createElement('i')).style.cssText = 'flex:2;height:' + (2 + at % 5) + 'px';
+      host.appendChild(row);
+    }
+    sum += host.offsetHeight;
+  }
+  host.remove();
+  return sum > 0 ? performance.now() - began : -1;
 }
 // The budgets above are shares of one processor: a MacBook's M1 Pro, which
 // does that work in `reference` ms, slowed four times, about a Fairphone 4
@@ -120,7 +155,7 @@ function work() {
 // busy. So a computer that does the work faster is slowed more and one that
 // does it slower less, between not at all and the twenty times the browser's
 // own tools stop at.
-export const reference = 78;
+export const reference = 59;
 export const slowdown = ms => Math.min(20, Math.max(1, round(4 * reference / ms, 1)));
 // How long this computer takes over the work, the best of five tries in a tab
 // of its own at the computer's full speed, and what that slows it by.

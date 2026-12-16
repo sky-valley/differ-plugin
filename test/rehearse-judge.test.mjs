@@ -26,8 +26,8 @@ test('each thing a page does wrong is named once, for its page', () => {
     [['preview.html: page_left'], run => { run.card.left = '/level2.html'; run.card.restedAfter = null; run.card.atRest = null; run.card.wokeAtTouch = null; }, 'a card that left lost its rest with its address: said once, with the leaving'],
     [['preview.html: blank_until_shown'], run => { run.card.arrivedDrawn = false; }],
     [['preview.html: nothing_drawn'], run => { run.card.arrivedDrawn = false; run.card.drawn = false; }],
-    [['preview.html: heavy'], run => { run.card.shown.busy = 0.26; }],
-    [[], run => { run.card.shown.busy = 0.25; }],
+    [['preview.html: heavy'], run => { run.card.shown.busy = 0.21; }],
+    [[], run => { run.card.shown.busy = 0.2; }],
     [['preview.html: frames_late'], run => { run.card.shown.late = 31; }],
     [[], run => { run.card.shown.late = 29; }],
     [[], run => { run.card.shown.frames = 19; run.card.shown.late = 19; }, 'too few frames to say that they came late'],
@@ -62,9 +62,9 @@ test('each thing a page does wrong is named once, for its page', () => {
 test('a computer that draws with its processor weighs only what it can', () => {
   for (const [fix, unknown, change, why] of [
     [[], ['preview.html: weight_not_judged'], run => { run.card.shown.busy = 0.95; }, 'busy with drawing, light in its code'],
-    [[], [], run => { run.card.shown.busy = 0.25; }],
-    [['preview.html: heavy'], [], run => { run.card.shown.busy = 0.95; run.card.shown.code = 0.26; }, 'its own code is over what a card may use'],
-    [[], ['preview.html: weight_not_judged'], run => { run.card.shown.busy = 0.95; run.card.shown.code = 0.25; }],
+    [[], [], run => { run.card.shown.busy = 0.2; }],
+    [['preview.html: heavy'], [], run => { run.card.shown.busy = 0.95; run.card.shown.code = 0.21; }, 'its own code is over what a card may use'],
+    [[], ['preview.html: weight_not_judged'], run => { run.card.shown.busy = 0.95; run.card.shown.code = 0.2; }],
     [[], ['preview.html: weight_not_judged'], run => { run.card.shown.late = 31; }, 'late frames say little where the processor draws them'],
     [[], ['preview.html: weight_not_judged'], run => { run.card.webgl = true; }, 'WebGL without a chip says nothing, however it ran'],
     [[], ['preview.html: weight_not_judged'], run => { run.card.webgl = true; run.card.shown.busy = 1; run.card.shown.code = 0.9; }, 'even its code waits on the drawing there'],
@@ -92,7 +92,7 @@ test('every finding says what was seen, in numbers where there are any, and a wa
   plain(findings);
   assert.deepEqual(unjudged, []);
   const fix = said(findings);
-  assert.match(fix['preview.html: heavy'], /62% busy.*31% of it in its own code.*under 25%\. 40 of its 120 frames came late\.$/);
+  assert.match(fix['preview.html: heavy'], /62% busy.*31% of it in its own code.*under 20%\. 40 of its 120 frames came late\.$/);
   assert.match(fix['preview.html: never_rested'], /14 requests began after it was shown/);
   assert.match(fix['preview.html: moves_at_rest'], /an animated GIF plays by itself/);
   assert.match(fix['preview.html: works_at_rest'], /41%/);
@@ -105,7 +105,7 @@ test('every finding says what was seen, in numbers where there are any, and a wa
   // The same run where the processor draws: the code is still over, and says so in its own number.
   const drawn = judge(run, software);
   plain([...drawn.findings, ...drawn.unjudged]);
-  assert.match(said(drawn.findings)['preview.html: heavy'], /own code, styles and layout kept the slowed processor 31% busy.*under 25%\.$/);
+  assert.match(said(drawn.findings)['preview.html: heavy'], /own code, styles and layout kept the slowed processor 31% busy.*under 20%\.$/);
   assert.match(said(drawn.findings)['index.html: heavy'], /80% busy.*under 70%/);
 
   const one = (change, options) => { const fine = healthy(); change(fine); const result = judge(fine, options); plain([...result.findings, ...result.unjudged]); return result.findings[0] ?? result.unjudged[0]; };
@@ -158,8 +158,8 @@ test('the note says what the run stood in for and what this computer does not we
 
 // A page's share of the slowed processor is weighed against budgets set on
 // one computer. Left at four times everywhere, a card that kept that computer
-// 30% busy would keep one half again as fast 20% busy and pass, and one half
-// as fast 60%: so each computer is slowed by how fast it does the same work.
+// 27% busy would keep one half again as fast 18% busy and pass, and one half
+// as fast 54%: so each computer is slowed by how fast it does the same work.
 test('a computer is slowed by how fast it is against the one the budgets were set on', () => {
   assert.ok(reference > 1 && reference < 1000, `the work takes the reference computer ${reference} ms`);
   assert.equal(slowdown(reference), 4, 'the computer the budgets were set on is slowed four times');

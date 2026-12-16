@@ -43740,7 +43740,7 @@ var CARD = { width: 390, height: 520, fps: 30, dpr: 1.5 };
 var OPEN = { width: 390, height: 693, dpr: 2 };
 var SCALE = 2;
 var budgets = {
-  card: 0.25,
+  card: 0.2,
   open: 0.7,
   // the share of the slowed processor a page may keep busy while shown
   late: 0.1,
@@ -43842,15 +43842,46 @@ var sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 var now = () => performance.now();
 var round = (value, places = 2) => Number(Math.max(0, value).toFixed(places));
 function work() {
-  var a = new Int32Array(1e5), b = new Int32Array(1e5), from, to, turn, at, began = performance.now();
-  for (turn = 0; turn < 1e3; turn++) {
+  var began = performance.now(), turn, at, sum = 0;
+  var a = new Int32Array(1e5), b = new Int32Array(1e5), from, to;
+  for (turn = 0; turn < 250; turn++) {
     from = turn % 2 ? b : a;
     to = turn % 2 ? a : b;
     for (at = 0; at < 1e5; at++) to[at] = from[at] + 1;
   }
-  return b[7] > 0 ? performance.now() - began : -1;
+  sum += a[7] + b[7];
+  var text;
+  for (turn = 0; turn < 600; turn++) {
+    text = "";
+    for (at = 0; at < 1e4; at++) text += "a";
+    sum += text.length;
+  }
+  var list2;
+  for (turn = 0; turn < 8; turn++) {
+    list2 = [];
+    for (at = 0; at < 2e4; at++) list2.push({ id: at, key: "k" + at * 7919 % 1e3, value: at % 13 });
+    list2.sort(function(one, other) {
+      return one.value - other.value || one.id - other.id;
+    });
+    for (at = 0; at < list2.length; at++) sum += list2[at].key.length + list2[at].value;
+  }
+  var host2 = document.createElement("div"), row;
+  (document.body || document.documentElement).appendChild(host2);
+  for (turn = 0; turn < 7; turn++) {
+    host2.textContent = "";
+    for (at = 0; at < 400; at++) {
+      row = document.createElement("div");
+      row.style.cssText = "display:flex;padding:" + at % 7 + "px;width:" + (50 + at % 50) + "%";
+      row.appendChild(document.createElement("i")).style.cssText = "flex:1;height:" + (4 + at % 9) + "px";
+      row.appendChild(document.createElement("i")).style.cssText = "flex:2;height:" + (2 + at % 5) + "px";
+      host2.appendChild(row);
+    }
+    sum += host2.offsetHeight;
+  }
+  host2.remove();
+  return sum > 0 ? performance.now() - began : -1;
 }
-var reference = 78;
+var reference = 59;
 var slowdown = (ms) => Math.min(20, Math.max(1, round(4 * reference / ms, 1)));
 async function pace(chrome) {
   const { targetId } = await chrome.send("Target.createTarget", { url: "about:blank" });
