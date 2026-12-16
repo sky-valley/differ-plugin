@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test \"test/!(rehearse).test.mjs\" && node --test test/rehearse.test.mjs",
     "sync-skills": "node scripts/sync-skills.mjs",
     "check-skills": "node scripts/sync-skills.mjs --check",
     "check": "npm run build && npm test && node scripts/validate.mjs",

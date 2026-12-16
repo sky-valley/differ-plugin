@@ -48,6 +48,12 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
   weigh a page's drawing, so there the rehearsal judges a page's own code
   alone and lists the rest as not judged: do not make it call such a page
   heavy.
+- `test/rehearse.test.mjs` times a real browser, so `npm test` runs it after
+  every other test file, alone. Run beside them it reads the machine they
+  keep busy: on GitHub's runner one reading of the computer's speed came to
+  215 ms and the next, ten seconds on, to 125 ms, and the check failed with
+  nothing wrong. Keep it out of the first pass, and do not loosen a bound in
+  it to make a busy machine pass.
 - `helper/chrome.mjs` starts the browser with `--enable-unsafe-swiftshader`.
   A current Chrome that finds no graphics chip it will use (most cloud
   machines an agent runs on, and GitHub's runners) makes a page no WebGL
