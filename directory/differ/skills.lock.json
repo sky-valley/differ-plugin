@@ -2,8 +2,8 @@
   "files": [
     {
       "uri": "skill://interactive-content/SKILL.md",
-      "digest": "sha256:583b33554fdcd593c0520f93ff014b00c11d50f9c8d1030a6c87b57b2cacbace",
-      "size": 8647
+      "digest": "sha256:70e722c9a832f187820e5add8a53ddf6aa3a31e4dd9182c967d71988da01d847",
+      "size": 8882
     },
     {
       "uri": "skill://interactive-content/references/recording.md",
@@ -22,8 +22,8 @@
     },
     {
       "uri": "skill://publish-content/SKILL.md",
-      "digest": "sha256:bf84363d1fbf26427332ee261f1e4d6d1c01327b9da6c53dff9c6abe4699f73e",
-      "size": 13462
+      "digest": "sha256:fbc8c5f32891b86ac05e255a72e8dfd96cdfd8ea3999b19f3eaf7c64c9df4d4c",
+      "size": 14844
     },
     {
       "uri": "skill://publish-content/examples/board/README.md",
@@ -69,6 +69,11 @@
       "uri": "skill://publish-content/references/setup.md",
       "digest": "sha256:9ef176b8ba8f1e4c52f8903af7799c432f003eb086086c3f6dea2a5341cdcad0",
       "size": 1926
+    },
+    {
+      "uri": "skill://publish-content/references/weight.md",
+      "digest": "sha256:0dda43b580f5b5c1b25d295d3d835d500aa4452a6c2d4e0b586edb0b213b4092",
+      "size": 4937
     }
   ]
 }

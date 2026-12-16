@@ -12,6 +12,13 @@
   another site, with its hosts) and `minified_source` (the bit's own code,
   not `vendor/`). Each says what to do. They are text scans and advice:
   nothing is refused, and publishing is unchanged.
+- Skills synced from Control: the publishing skill says what a bit should
+  weigh and how to write files Differ can read, in short and in a new
+  reference, `publish-content/references/weight.md`: aim under 2 MiB, a
+  preview that loads only what its first picture needs, pictures sized to the
+  frame, MP3 or OGG and subset WOFF2, nothing inlined as base64, nothing
+  loaded from another site, and unminified source with what someone would
+  change kept in one place. The warnings above check the same things.
 
 ## 0.9.18
 
