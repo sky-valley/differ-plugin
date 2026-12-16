@@ -61,7 +61,8 @@ never reference `/__differ/sdk.js`. Read the creator's data only through it:
 - `differ.showList("followers")`, `differ.showList("following")` and
   `differ.showList("bits")` ask Differ to open that list, as the profile does.
   Make every count the place shows a button that calls it.
-- `differ.on("hide", …)` and `differ.on("show", …)`: pause everything, sound
+- `differ.on("hide", …)` and `differ.on("show", …)`: Differ does not hold a
+  place's page still as it holds a bit's, so pause everything, sound
   included, while the place is hidden. Sound may start as soon as the place
   opens.
 - `differ.on("layout", ({ handle, follow }) => …)` says where Differ drew the

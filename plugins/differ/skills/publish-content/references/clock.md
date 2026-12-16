@@ -1,0 +1,87 @@
+# How Differ runs a bit's pages
+
+Differ shows a bit inside its apps: `preview.html` as a card in the feed, in
+search and on profiles, `index.html` when someone opens it. There its SDK is
+first in every page and holds the page's clock: its frames, timers, idle
+callbacks, CSS, SVG and Web animations, Web Audio, and every `<audio>` and
+`<video>`, in the page and in each shadow tree. A bit needs no code for any of
+it. This is what it means for the code you write. Opened by its own link in a
+browser, a page starts shown and nothing is held.
+
+## While nobody sees a page
+
+- Nothing of it runs or sounds, and its time stands still:
+  `performance.now()`, the time each frame and event is given, and
+  `document.timeline`. Seen again, it goes on from the same moment: nothing
+  jumps and nothing has to catch up. Write no pause or resume code, and never
+  stop something on `hide` that `show` does not start again.
+- `Date` stays the real time of day. Show the hour with it; never time motion
+  with it, or the motion jumps ahead after every rest.
+- `differ.on('show', fn)` and `differ.on('hide', fn)` still say when. Use them
+  for what belongs to that moment, such as an intro that must be seen from
+  its beginning.
+
+## Before a page is first shown
+
+A card loads before anyone swipes to it. Until it is shown:
+
+- Its frame callbacks do not run (`requestAnimationFrame`, three.js's
+  `setAnimationLoop`). A page that draws only in its loop comes on screen
+  empty, and people look at its cover picture until its first frame. Draw
+  the first picture in plain code as the page loads (in three.js, one
+  `renderer.render(scene, camera)` when the scene is ready), then start the
+  loop.
+- Its timers and its CSS and Web animations do run, until about two seconds
+  after the page has loaded, so a first screen built by a timer or brought in
+  by an animation is up when the card arrives. Then the page stands still
+  until it is shown.
+- Nothing of it is heard.
+
+## While a page is shown
+
+- A card nobody touches for ten seconds stands still where it is, and goes on
+  at the next touch or the next time it is shown. The bit is not told: no
+  `hide`, and for it no time passes. Make the preview's point well inside ten
+  seconds and let wherever it stops look finished. A preview that runs by
+  itself (a clock face, a ticker) rests like any other. The open bit has no
+  such rest.
+- In the Android app a card draws at most 30 frames a second: frames are
+  passed over, time is not slowed. Move things by the time a frame is given,
+  or by `performance.now()`, never by a fixed step a frame, or they run at
+  half speed there.
+- `devicePixelRatio` reads at most 1.5 in a card in the Android app and 2 in
+  the open bit there, whatever the screen has. Size every canvas from it and
+  cap it yourself at 1.5: more pixels are heat nobody sees.
+- Draw only when something changes. A loop that redraws a still screen costs
+  what a moving one does.
+
+## What Differ cannot hold
+
+These run on behind a hidden card and through a rest, where they cost battery
+and nobody sees them:
+
+- a picture that animates by itself: an animated GIF, WebP or PNG, or an SVG
+  with its own animation used as an image. Use a `<video>`, a CSS animation
+  or a canvas instead;
+- a worker, `speechSynthesis`, `scheduler.postTask`, a timer given a string
+  of code, and a loop a page keeps going with messages to itself;
+- a frame of another site, or one the page fills itself (`srcdoc`, a `blob:`
+  or `data:` address);
+- a sound or video made in code and never put in the page, which starts by
+  `autoplay` instead of `play()`.
+
+Keep them out of a preview. In the open bit, stop them on `hide` and start
+them on `show`.
+
+## The camera and the microphone
+
+Ask only in the open bit, and only when someone taps for it: never as the
+page loads or is shown. After a no, go on without it and ask again only on
+another tap. A bit that asks every time it is shown makes the phone ask, or
+refuse, over and over.
+
+## Seeing it
+
+Your own browser checks and the helper's local preview run a page without
+this clock: nothing waits for the page to be shown, and nothing rests. To see
+a preview as the feed runs it, upload a draft and open its link in Differ.

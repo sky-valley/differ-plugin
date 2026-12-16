@@ -86,9 +86,11 @@ can do" lists what Differ can hold and enforce; promise nothing outside it.
   standing in for a character, object or place, and no default system styling.
 - Make the interface part of the world: few controls in thumb reach, made of
   the world's own materials and type.
-- Keep it smooth and cool on a mid-range phone: steady frame rate, pixel ratio
-  capped at 1.5, textures sized to their display, nothing redrawn while the
-  screen is still, and a first screen that appears at once.
+- Keep it smooth and cool on a mid-range phone: motion timed by the clock, not
+  by the frames drawn, pixel ratio capped at 1.5, textures sized to their
+  display, nothing redrawn while the screen is still, and a first screen
+  drawn as the page loads, before any frame callback. On Differ, the
+  publishing skill's reference on how Differ runs a bit's pages says why.
 
 ## Implement
 
