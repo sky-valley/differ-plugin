@@ -67,13 +67,18 @@ test('release ZIPs are reproducible, contain only runtime files and work after e
       if (variant === 'directory') {
         // OpenAI's portal requires the server's auth in the uploaded ZIP: guest
         // tools open, account tools by OAuth via DCR, with every endpoint named.
+        // It then takes the ZIP's word alone and discovers nothing more, so the
+        // ZIP names the resource too: without it the portal's sign-in names
+        // none (0.9.18, 2026-12-16).
         assert.deepEqual(json(join(plugin, 'mcp.json')).mcpServers.differ, {
           type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp',
           extensions: { 'com.openai': { auth: {
             type: 'mixed',
+            authorizationServerBase: 'https://publish.getdiffer.com',
             authorizationUrl: 'https://publish.getdiffer.com/oauth/authorize',
             tokenUrl: 'https://publish.getdiffer.com/oauth/token',
             registrationUrl: 'https://publish.getdiffer.com/oauth/register',
+            resource: 'https://publish.getdiffer.com/mcp',
             client: { mode: 'dcr' }, baseScopes: ['profile', 'bits:write'],
           } } },
         });

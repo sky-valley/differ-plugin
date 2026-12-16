@@ -21,6 +21,11 @@
 - The local preview puts its SDK stand-in where Differ puts the SDK: after the
   doctype of a page that has no head, so such a page keeps its rendering mode.
 - Skills synced from Control: the helper's steps name the rehearsal.
+- The OpenAI directory ZIP's `mcp.json` names the MCP resource and the
+  authorization server beside its OAuth endpoints. With the endpoints named,
+  OpenAI's portal takes the ZIP's word alone and stopped sending the resource
+  it used to discover, so 0.9.18's sign-in from the portal named none and was
+  refused. `npm run check-service` holds both against the publisher.
 
 ## 0.9.18
 

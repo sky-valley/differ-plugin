@@ -71,9 +71,14 @@ try {
   if (typeof oauth.registration_endpoint !== 'string') findings.push('OAuth discovery: no registration_endpoint (directory mcp.json declares DCR)');
   // The OpenAI ZIP names the endpoints itself; they must stay the ones discovery gives.
   const declared = JSON.parse(readFileSync(new URL('../submission/openai-mcp-auth.json', import.meta.url), 'utf8'));
-  for (const [key, field] of [['authorizationUrl', 'authorization_endpoint'], ['tokenUrl', 'token_endpoint'], ['registrationUrl', 'registration_endpoint']]) {
+  for (const [key, field] of [['authorizationUrl', 'authorization_endpoint'], ['tokenUrl', 'token_endpoint'], ['registrationUrl', 'registration_endpoint'], ['authorizationServerBase', 'issuer']]) {
     if (declared[key] !== oauth[field]) findings.push(`submission/openai-mcp-auth.json ${key} ${declared[key]} differs from discovery ${field} ${oauth[field]}`);
   }
+  // The portal sends the ZIP's resource on its sign-in, and discovers none.
+  const protectedResource = await fetch(`${origin}/.well-known/oauth-protected-resource/mcp`, { signal: AbortSignal.timeout(10000) });
+  if (!protectedResource.ok) throw new Error(`protected resource metadata HTTP ${protectedResource.status}`);
+  const served = (await protectedResource.json()).resource;
+  if (declared.resource !== served) findings.push(`submission/openai-mcp-auth.json resource ${declared.resource} differs from the protected resource metadata's ${served}`);
 
   // OpenAI rescans the server and keeps checking domain ownership.
   const token = await fetch(`${origin}/.well-known/openai-apps-challenge`, { signal: AbortSignal.timeout(10000) });
