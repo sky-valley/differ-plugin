@@ -2215,20 +2215,20 @@ var require_resolve = __commonJS({
       return false;
     }
     function countKeys(schema) {
-      let count = 0;
+      let count2 = 0;
       for (const key in schema) {
         if (key === "$ref")
           return Infinity;
-        count++;
+        count2++;
         if (SIMPLE_INLINED.has(key))
           continue;
         if (typeof schema[key] == "object") {
-          (0, util_1.eachItem)(schema[key], (sch) => count += countKeys(sch));
+          (0, util_1.eachItem)(schema[key], (sch) => count2 += countKeys(sch));
         }
-        if (count === Infinity)
+        if (count2 === Infinity)
           return Infinity;
       }
-      return count;
+      return count2;
     }
     function getFullPath(resolver, id = "", normalize) {
       if (normalize !== false)
@@ -2807,9 +2807,9 @@ var require_validate = __commonJS({
       }
       let expr = data;
       const segments = jsonPointer.split("/");
-      for (const segment of segments) {
-        if (segment) {
-          data = (0, codegen_1._)`${data}${(0, codegen_1.getProperty)((0, util_1.unescapeJsonPointer)(segment))}`;
+      for (const segment2 of segments) {
+        if (segment2) {
+          data = (0, codegen_1._)`${data}${(0, codegen_1.getProperty)((0, util_1.unescapeJsonPointer)(segment2))}`;
           expr = (0, codegen_1._)`${expr} && ${data}`;
         }
       }
@@ -3222,28 +3222,28 @@ var require_utils = __commonJS({
       for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
       return compressIPv6ZeroRun(expanded);
     }
-    function normalizeIPv6(host) {
-      const bracketed = host[0] === "[" && host[host.length - 1] === "]";
-      const hasBracket = host[0] === "[" || host[host.length - 1] === "]";
-      if (hasBracket && !bracketed) return { host, isIPV6: false, error: true };
-      let input2 = bracketed ? host.slice(1, -1) : host;
+    function normalizeIPv6(host2) {
+      const bracketed = host2[0] === "[" && host2[host2.length - 1] === "]";
+      const hasBracket = host2[0] === "[" || host2[host2.length - 1] === "]";
+      if (hasBracket && !bracketed) return { host: host2, isIPV6: false, error: true };
+      let input2 = bracketed ? host2.slice(1, -1) : host2;
       if (bracketed && isIPvFuture(input2)) {
         input2 = input2.toLowerCase();
         return { host: `[${input2}]`, escapedHost: input2, isIPV6: false, isIPVFuture: true };
       }
       if (findToken(input2, ":") < 2) {
-        return { host, isIPV6: false, error: bracketed };
+        return { host: host2, isIPV6: false, error: bracketed };
       }
       let zoneIdentifier = "";
       const zoneSeparator = input2.indexOf("%");
       if (zoneSeparator !== -1) {
         const separatorLength = input2.slice(zoneSeparator, zoneSeparator + 3).toLowerCase() === "%25" ? 3 : 1;
         zoneIdentifier = input2.slice(zoneSeparator + separatorLength);
-        if (!isZoneIdentifier(zoneIdentifier)) return { host, isIPV6: false, error: true };
+        if (!isZoneIdentifier(zoneIdentifier)) return { host: host2, isIPV6: false, error: true };
         input2 = input2.slice(0, zoneSeparator);
       }
       const address = normalizeIPv6Address(input2);
-      if (address === void 0) return { host, isIPV6: false, error: true };
+      if (address === void 0) return { host: host2, isIPV6: false, error: true };
       return {
         host: address + (zoneIdentifier ? "%" + zoneIdentifier : ""),
         escapedHost: address + (zoneIdentifier ? "%25" + zoneIdentifier : ""),
@@ -3341,9 +3341,9 @@ var require_utils = __commonJS({
       const output3 = [];
       let trailingDirectory = false;
       for (let i = 0; i <= last; i++) {
-        const segment = segments[i];
-        if (segment === "." || segment === "..") {
-          if (segment === "..") {
+        const segment2 = segments[i];
+        if (segment2 === "." || segment2 === "..") {
+          if (segment2 === "..") {
             if (output3.length !== 0 && output3[output3.length - 1] !== "..") {
               output3.pop();
             } else {
@@ -3352,7 +3352,7 @@ var require_utils = __commonJS({
           }
           trailingDirectory = i === last;
         } else {
-          output3.push(segment);
+          output3.push(segment2);
         }
       }
       if (trailingDirectory && output3[output3.length - 1] !== "..") {
@@ -3366,10 +3366,10 @@ var require_utils = __commonJS({
     var HOST_DELIMS = { "@": "%40", "/": "%2F", "?": "%3F", "#": "%23", ":": "%3A" };
     var HOST_DELIM_RE = /[@/?#:]/g;
     var HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
-    function reescapeHostDelimiters(host, isIP) {
+    function reescapeHostDelimiters(host2, isIP) {
       const re = isIP ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
       re.lastIndex = 0;
-      return host.replace(re, (ch) => HOST_DELIMS[ch]);
+      return host2.replace(re, (ch) => HOST_DELIMS[ch]);
     }
     function normalizePercentEncoding(input2, decodeUnreserved = false) {
       if (input2.indexOf("%") === -1) {
@@ -3585,20 +3585,20 @@ var require_utils = __commonJS({
         uriTokens.push("@");
       }
       if (component.host !== void 0) {
-        let host = component.host;
-        if (!isIPv4(host)) {
-          let ipV6res = normalizeIPv6(host);
+        let host2 = component.host;
+        if (!isIPv4(host2)) {
+          let ipV6res = normalizeIPv6(host2);
           if (ipV6res.isIPV6 !== true && ipV6res.isIPVFuture !== true) {
-            host = normalizePercentEncoding(host, true);
-            ipV6res = normalizeIPv6(host);
+            host2 = normalizePercentEncoding(host2, true);
+            ipV6res = normalizeIPv6(host2);
           }
           if (ipV6res.isIPV6 === true || ipV6res.isIPVFuture === true) {
-            host = `[${ipV6res.escapedHost}]`;
+            host2 = `[${ipV6res.escapedHost}]`;
           } else {
-            host = reescapeHostDelimiters(host, false);
+            host2 = reescapeHostDelimiters(host2, false);
           }
         }
-        uriTokens.push(host);
+        uriTokens.push(host2);
       }
       if (typeof component.port === "number" || typeof component.port === "string") {
         const port = String(component.port);
@@ -4057,12 +4057,12 @@ var require_fast_uri = __commonJS({
       }
       return false;
     }
-    function isIPLiteral(host) {
-      return host[0] === "[" && host[host.length - 1] === "]";
+    function isIPLiteral(host2) {
+      return host2[0] === "[" && host2[host2.length - 1] === "]";
     }
     function hasMalformedComponentPercentEncoding(matches) {
-      const host = matches[4];
-      return hasMalformedPercentEncoding(matches[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
+      const host2 = matches[4];
+      return hasMalformedPercentEncoding(matches[3]) || host2 !== void 0 && !isIPLiteral(host2) && hasMalformedPercentEncoding(host2) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
     }
     function canonicalizeHost(parsed, options, schemeHandler, isIP) {
       if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP)) {
@@ -4200,11 +4200,11 @@ var require_fast_uri = __commonJS({
           malformedHost = canonicalizeHost(parsed, options, schemeHandler, isIP);
         }
         if (uri.indexOf("%") !== -1 && parsed.host !== void 0 && !malformedIPLiteral) {
-          let host = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
+          let host2 = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
           if (!isIP) {
-            host = normalizePercentEncoding(host.toLowerCase());
+            host2 = normalizePercentEncoding(host2.toLowerCase());
           }
-          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host, isIP) : host;
+          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host2, isIP) : host2;
         }
         if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
           if (parsed.path) {
@@ -5766,8 +5766,8 @@ var require_contains = __commonJS({
         cxt.result(valid, () => cxt.reset());
         function validateItemsWithCount() {
           const schValid = gen.name("_valid");
-          const count = gen.let("count", 0);
-          validateItems(schValid, () => gen.if(schValid, () => checkLimits(count)));
+          const count2 = gen.let("count", 0);
+          validateItems(schValid, () => gen.if(schValid, () => checkLimits(count2)));
         }
         function validateItems(_valid, block) {
           gen.forRange("i", 0, len, (i) => {
@@ -5780,16 +5780,16 @@ var require_contains = __commonJS({
             block();
           });
         }
-        function checkLimits(count) {
-          gen.code((0, codegen_1._)`${count}++`);
+        function checkLimits(count2) {
+          gen.code((0, codegen_1._)`${count2}++`);
           if (max === void 0) {
-            gen.if((0, codegen_1._)`${count} >= ${min}`, () => gen.assign(valid, true).break());
+            gen.if((0, codegen_1._)`${count2} >= ${min}`, () => gen.assign(valid, true).break());
           } else {
-            gen.if((0, codegen_1._)`${count} > ${max}`, () => gen.assign(valid, false).break());
+            gen.if((0, codegen_1._)`${count2} > ${max}`, () => gen.assign(valid, false).break());
             if (min === 1)
               gen.assign(valid, true);
             else
-              gen.if((0, codegen_1._)`${count} >= ${min}`, () => gen.assign(valid, true));
+              gen.if((0, codegen_1._)`${count2} >= ${min}`, () => gen.assign(valid, true));
           }
         }
       }
@@ -7224,8 +7224,8 @@ var require_dist = __commonJS({
         return ajv;
       }
       const [formats, exportName] = opts.mode === "fast" ? [formats_1.fastFormats, fastName] : [formats_1.fullFormats, fullName];
-      const list = opts.formats || formats_1.formatNames;
-      addFormats(ajv, list, formats, exportName);
+      const list2 = opts.formats || formats_1.formatNames;
+      addFormats(ajv, list2, formats, exportName);
       if (opts.keywords)
         (0, limit_1.default)(ajv);
       return ajv;
@@ -7237,16 +7237,120 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs, exportName) {
+    function addFormats(ajv, list2, fs, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
-      for (const f of list)
+      for (const f of list2)
         ajv.addFormat(f, fs[f]);
     }
     module2.exports = exports2 = formatsPlugin;
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.default = formatsPlugin;
+  }
+});
+
+// node_modules/content-type/index.js
+var require_content_type = __commonJS({
+  "node_modules/content-type/index.js"(exports2) {
+    "use strict";
+    var PARAM_REGEXP = /; *([!#$%&'*+.^_`|~0-9A-Za-z-]+) *= *("(?:[\u000b\u0020\u0021\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\u000b\u0020-\u00ff])*"|[!#$%&'*+.^_`|~0-9A-Za-z-]+) */g;
+    var TEXT_REGEXP = /^[\u000b\u0020-\u007e\u0080-\u00ff]+$/;
+    var TOKEN_REGEXP = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+    var QESC_REGEXP = /\\([\u000b\u0020-\u00ff])/g;
+    var QUOTE_REGEXP = /([\\"])/g;
+    var TYPE_REGEXP = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+\/[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+    exports2.format = format;
+    exports2.parse = parse3;
+    function format(obj) {
+      if (!obj || typeof obj !== "object") {
+        throw new TypeError("argument obj is required");
+      }
+      var parameters = obj.parameters;
+      var type = obj.type;
+      if (!type || !TYPE_REGEXP.test(type)) {
+        throw new TypeError("invalid type");
+      }
+      var string4 = type;
+      if (parameters && typeof parameters === "object") {
+        var param;
+        var params = Object.keys(parameters).sort();
+        for (var i = 0; i < params.length; i++) {
+          param = params[i];
+          if (!TOKEN_REGEXP.test(param)) {
+            throw new TypeError("invalid parameter name");
+          }
+          string4 += "; " + param + "=" + qstring(parameters[param]);
+        }
+      }
+      return string4;
+    }
+    function parse3(string4) {
+      if (!string4) {
+        throw new TypeError("argument string is required");
+      }
+      var header = typeof string4 === "object" ? getcontenttype(string4) : string4;
+      if (typeof header !== "string") {
+        throw new TypeError("argument string is required to be a string");
+      }
+      var index = header.indexOf(";");
+      var type = index !== -1 ? header.slice(0, index).trim() : header.trim();
+      if (!TYPE_REGEXP.test(type)) {
+        throw new TypeError("invalid media type");
+      }
+      var obj = new ContentType(type.toLowerCase());
+      if (index !== -1) {
+        var key;
+        var match;
+        var value;
+        PARAM_REGEXP.lastIndex = index;
+        while (match = PARAM_REGEXP.exec(header)) {
+          if (match.index !== index) {
+            throw new TypeError("invalid parameter format");
+          }
+          index += match[0].length;
+          key = match[1].toLowerCase();
+          value = match[2];
+          if (value.charCodeAt(0) === 34) {
+            value = value.slice(1, -1);
+            if (value.indexOf("\\") !== -1) {
+              value = value.replace(QESC_REGEXP, "$1");
+            }
+          }
+          obj.parameters[key] = value;
+        }
+        if (index !== header.length) {
+          throw new TypeError("invalid parameter format");
+        }
+      }
+      return obj;
+    }
+    function getcontenttype(obj) {
+      var header;
+      if (typeof obj.getHeader === "function") {
+        header = obj.getHeader("content-type");
+      } else if (typeof obj.headers === "object") {
+        header = obj.headers && obj.headers["content-type"];
+      }
+      if (typeof header !== "string") {
+        throw new TypeError("content-type header is missing from object");
+      }
+      return header;
+    }
+    function qstring(val) {
+      var str = String(val);
+      if (TOKEN_REGEXP.test(str)) {
+        return str;
+      }
+      if (str.length > 0 && !TEXT_REGEXP.test(str)) {
+        throw new TypeError("invalid parameter value");
+      }
+      return '"' + str.replace(QUOTE_REGEXP, "\\$1") + '"';
+    }
+    function ContentType(type) {
+      this.parameters = /* @__PURE__ */ Object.create(null);
+      this.type = type;
+    }
   }
 });
 
@@ -12110,14 +12214,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count = units;
+  let count2 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count--;
+      count2--;
       i++;
     }
   }
-  return count;
+  return count2;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -16500,8 +16604,8 @@ function az_default() {
 }
 
 // node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -19148,8 +19252,8 @@ function hu_default() {
 }
 
 // node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count, one, many) {
-  return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+  return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -21887,8 +21991,8 @@ function ro_default() {
 }
 
 // node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -26595,8 +26699,8 @@ function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
   const _result = ctx.seen.get(schema);
   return _result.schema;
 }
-function encodeJSONPointerSegment(segment) {
-  return segment.replace(/~/g, "~0").replace(/\//g, "~1");
+function encodeJSONPointerSegment(segment2) {
+  return segment2.replace(/~/g, "~0").replace(/\//g, "~1");
 }
 function extractDefs(ctx, schema) {
   const root = ctx.seen.get(schema);
@@ -27088,8 +27192,8 @@ var contributors = {
 function aggregateChecks(schema) {
   const agg = {};
   const def = schema._zod.def;
-  const list = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
-  for (const ch of list)
+  const list2 = schema._zod.traits.has("$ZodCheck") ? [schema, ...def.checks ?? []] : def.checks ?? [];
+  for (const ch of list2)
     contributors[ch._zod.def.check]?.(agg, ch._zod.def);
   const bag = schema._zod.bag;
   if (bag.minimum !== void 0)
@@ -27950,21 +28054,21 @@ function visit(schema, fnOrHandlers) {
       case "object": {
         const oldShape = def.shape;
         const keys = Object.keys(oldShape);
-        let changed = false;
+        let changed2 = false;
         const newShape = {};
         for (const k of keys) {
           const mapped = run(oldShape[k]);
           if (mapped !== oldShape[k])
-            changed = true;
+            changed2 = true;
           newShape[k] = mapped;
         }
         let newCatchall = def.catchall;
         if (def.catchall) {
           newCatchall = run(def.catchall);
           if (newCatchall !== def.catchall)
-            changed = true;
+            changed2 = true;
         }
-        return changed ? clone(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
+        return changed2 ? clone(s, { ...def, shape: newShape, catchall: newCatchall }) : s;
       }
       case "array": {
         const mapped = run(def.element);
@@ -27972,21 +28076,21 @@ function visit(schema, fnOrHandlers) {
       }
       case "tuple": {
         const oldItems = def.items;
-        let changed = false;
+        let changed2 = false;
         const newItems = [];
         for (const item of oldItems) {
           const mapped = run(item);
           if (mapped !== item)
-            changed = true;
+            changed2 = true;
           newItems.push(mapped);
         }
         let newRest = def.rest;
         if (def.rest) {
           newRest = run(def.rest);
           if (newRest !== def.rest)
-            changed = true;
+            changed2 = true;
         }
-        return changed ? clone(s, { ...def, items: newItems, rest: newRest }) : s;
+        return changed2 ? clone(s, { ...def, items: newItems, rest: newRest }) : s;
       }
       case "record":
       case "map": {
@@ -28000,15 +28104,15 @@ function visit(schema, fnOrHandlers) {
       }
       case "union": {
         const oldOptions = def.options;
-        let changed = false;
+        let changed2 = false;
         const newOptions = [];
         for (const opt of oldOptions) {
           const mapped = run(opt);
           if (mapped !== opt)
-            changed = true;
+            changed2 = true;
           newOptions.push(mapped);
         }
-        return changed ? clone(s, { ...def, options: newOptions }) : s;
+        return changed2 ? clone(s, { ...def, options: newOptions }) : s;
       }
       case "intersection": {
         const newLeft = run(def.left);
@@ -30382,8 +30486,8 @@ function detectVersion(schema, defaultTarget) {
 function applyMinItems(items, minItems) {
   return items.map((item, index) => index < minItems ? item : item.optional());
 }
-function decodeJSONPointerSegment(segment) {
-  return segment.replace(/~1/g, "/").replace(/~0/g, "~");
+function decodeJSONPointerSegment(segment2) {
+  return segment2.replace(/~1/g, "/").replace(/~0/g, "~");
 }
 function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
@@ -31490,6 +31594,7 @@ var InitializedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/initialized"),
   params: NotificationsParamsSchema.optional()
 });
+var isInitializedNotification = (value) => InitializedNotificationSchema.safeParse(value).success;
 var PingRequestSchema = RequestSchema.extend({
   method: literal("ping"),
   params: BaseRequestParamsSchema.optional()
@@ -35704,7 +35809,7 @@ var ExperimentalMcpServerTasks = class {
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/server/mcp.js
 function toolInputElementCount(value, max) {
-  let count = 0;
+  let count2 = 0;
   const stack = [value];
   while (stack.length > 0) {
     const node2 = stack.pop();
@@ -35712,8 +35817,8 @@ function toolInputElementCount(value, max) {
       continue;
     if (Array.isArray(node2)) {
       for (const child of node2) {
-        if (++count > max)
-          return count;
+        if (++count2 > max)
+          return count2;
         if (child !== null && typeof child === "object")
           stack.push(child);
       }
@@ -35721,15 +35826,15 @@ function toolInputElementCount(value, max) {
       for (const key in node2) {
         if (!Object.prototype.hasOwnProperty.call(node2, key))
           continue;
-        if (++count > max)
-          return count;
+        if (++count2 > max)
+          return count2;
         const child = node2[key];
         if (child !== null && typeof child === "object")
           stack.push(child);
       }
     }
   }
-  return count;
+  return count2;
 }
 function resolveMaxToolInputElements(value) {
   if (value === void 0 || value === Infinity)
@@ -36641,6 +36746,9 @@ var StdioServerTransport = class {
   }
 };
 
+// helper/main.mjs
+var import_node_fs13 = require("node:fs");
+
 // helper/client.mjs
 var import_node_fs3 = require("node:fs");
 var import_node_path4 = require("node:path");
@@ -36725,10 +36833,10 @@ function decodeTrieDict(input2, resultLength, atomCount, dict1AtomCount, ngramCo
   single.fill(-1, dictSize + dict2AtomCount, slotCount);
   const start = new Int32Array(slotCount);
   const length = new Int32Array(slotCount);
-  function decodeDelta(count, off) {
+  function decodeDelta(count2, off) {
     let previous = 0;
     let slot = off;
-    const end = off + count;
+    const end = off + count2;
     while (slot < end) {
       const code = BASE91_INVERSE[input2.charCodeAt(pos++)];
       if (code < 89) {
@@ -36751,8 +36859,8 @@ function decodeTrieDict(input2, resultLength, atomCount, dict1AtomCount, ngramCo
   const references = new Int32Array(ngramCount * 2);
   let poolSize = 0;
   let ngramIndex = 0;
-  function readNgramReferences(count, startSlot) {
-    for (let index = 0; index < count; index++) {
+  function readNgramReferences(count2, startSlot) {
+    for (let index = 0; index < count2; index++) {
       const slot = startSlot + index;
       const a = readSlotCode();
       const b = readSlotCode();
@@ -36940,28 +37048,28 @@ var EntityDecoder = class {
    * @param offset The offset at which the entity begins. Should be 0 if this is not the first call.
    * @returns The number of characters that were consumed, or -1 if the entity is incomplete.
    */
-  write(input2, offset) {
+  write(input2, offset2) {
     switch (this.state) {
       case EntityDecoderState.EntityStart: {
-        if (input2.charCodeAt(offset) === CharCodes.NUM) {
+        if (input2.charCodeAt(offset2) === CharCodes.NUM) {
           this.state = EntityDecoderState.NumericStart;
           this.consumed += 1;
-          return this.stateNumericStart(input2, offset + 1);
+          return this.stateNumericStart(input2, offset2 + 1);
         }
         this.state = EntityDecoderState.NamedEntity;
-        return this.stateNamedEntity(input2, offset);
+        return this.stateNamedEntity(input2, offset2);
       }
       case EntityDecoderState.NumericStart: {
-        return this.stateNumericStart(input2, offset);
+        return this.stateNumericStart(input2, offset2);
       }
       case EntityDecoderState.NumericDecimal: {
-        return this.stateNumericDecimal(input2, offset);
+        return this.stateNumericDecimal(input2, offset2);
       }
       case EntityDecoderState.NumericHex: {
-        return this.stateNumericHex(input2, offset);
+        return this.stateNumericHex(input2, offset2);
       }
       default: {
-        return this.stateNamedEntity(input2, offset);
+        return this.stateNamedEntity(input2, offset2);
       }
     }
   }
@@ -36974,17 +37082,17 @@ var EntityDecoder = class {
    * @returns The number of characters that were consumed, or -1 if the entity is incomplete.
    */
   // eslint-disable-next-line unicorn/consistent-class-member-order
-  stateNumericStart(input2, offset) {
-    if (offset >= input2.length) {
+  stateNumericStart(input2, offset2) {
+    if (offset2 >= input2.length) {
       return -1;
     }
-    if ((input2.charCodeAt(offset) | TO_LOWER_BIT) === CharCodes.LOWER_X) {
+    if ((input2.charCodeAt(offset2) | TO_LOWER_BIT) === CharCodes.LOWER_X) {
       this.state = EntityDecoderState.NumericHex;
       this.consumed += 1;
-      return this.stateNumericHex(input2, offset + 1);
+      return this.stateNumericHex(input2, offset2 + 1);
     }
     this.state = EntityDecoderState.NumericDecimal;
-    return this.stateNumericDecimal(input2, offset);
+    return this.stateNumericDecimal(input2, offset2);
   }
   /**
    * Parses a hexadecimal numeric entity.
@@ -36996,17 +37104,17 @@ var EntityDecoder = class {
    * @param offset The current offset.
    * @returns The number of characters that were consumed, or -1 if the entity is incomplete.
    */
-  stateNumericHex(input2, offset) {
+  stateNumericHex(input2, offset2) {
     const inputLength = input2.length;
     let { result } = this;
     let { consumed } = this;
-    while (offset < inputLength) {
-      const char = input2.charCodeAt(offset);
+    while (offset2 < inputLength) {
+      const char = input2.charCodeAt(offset2);
       if (isNumber(char) || isHexadecimalCharacter(char)) {
         const digit = char <= CharCodes.NINE ? char - CharCodes.ZERO : (char | TO_LOWER_BIT) - CharCodes.LOWER_A + 10;
         result = result * 16 + digit;
         consumed += 1;
-        offset += 1;
+        offset2 += 1;
       } else {
         this.result = result;
         this.consumed = consumed;
@@ -37027,12 +37135,12 @@ var EntityDecoder = class {
    * @param offset The current offset.
    * @returns The number of characters that were consumed, or -1 if the entity is incomplete.
    */
-  stateNumericDecimal(input2, offset) {
+  stateNumericDecimal(input2, offset2) {
     const inputLength = input2.length;
     let { result } = this;
     let { consumed } = this;
-    while (offset < inputLength) {
-      const digit = input2.charCodeAt(offset) - CharCodes.ZERO;
+    while (offset2 < inputLength) {
+      const digit = input2.charCodeAt(offset2) - CharCodes.ZERO;
       if (digit >>> 0 > 9) {
         this.result = result;
         this.consumed = consumed;
@@ -37040,7 +37148,7 @@ var EntityDecoder = class {
       }
       result = result * 10 + digit;
       consumed += 1;
-      offset += 1;
+      offset2 += 1;
     }
     this.result = result;
     this.consumed = consumed;
@@ -37102,7 +37210,7 @@ var EntityDecoder = class {
    * @param offset The current offset.
    * @returns The number of characters that were consumed, or -1 if the entity is incomplete.
    */
-  stateNamedEntity(input2, offset) {
+  stateNamedEntity(input2, offset2) {
     const { decodeTree } = this;
     const inputLength = input2.length;
     const isStrict = this.decodeMode === DecodingMode.Strict;
@@ -37110,9 +37218,9 @@ var EntityDecoder = class {
     let { excess } = this;
     let { consumed } = this;
     let current = decodeTree[treeIndex];
-    while (offset < inputLength) {
+    while (offset2 < inputLength) {
       while ((current & (BinTrieFlags.VALUE_LENGTH | BinTrieFlags.FLAG13)) === 0 && (current & BinTrieFlags.JUMP_TABLE) !== 0) {
-        const char2 = input2.charCodeAt(offset);
+        const char2 = input2.charCodeAt(offset2);
         const jumpOffset = current & BinTrieFlags.JUMP_TABLE;
         const branchCount = (current & BinTrieFlags.BRANCH_LENGTH) >> 7;
         if (branchCount === 0) {
@@ -37132,27 +37240,27 @@ var EntityDecoder = class {
           treeIndex = treeIndex + branchCount + stored & 65535;
         }
         current = decodeTree[treeIndex];
-        offset += 1;
+        offset2 += 1;
         excess += 1;
-        if (offset >= inputLength)
+        if (offset2 >= inputLength)
           break;
       }
-      if (offset >= inputLength)
+      if (offset2 >= inputLength)
         break;
       if ((current & (BinTrieFlags.VALUE_LENGTH | BinTrieFlags.FLAG13)) === BinTrieFlags.FLAG13) {
         const runLength = (current & BinTrieFlags.BRANCH_LENGTH) >> 7;
         let { runConsumed } = this;
         if (runConsumed === 0) {
-          const char2 = input2.charCodeAt(offset);
+          const char2 = input2.charCodeAt(offset2);
           if (char2 !== (current & BinTrieFlags.JUMP_TABLE)) {
             return this.flushAndEmitLegacyOrReject(consumed, excess, char2, 0);
           }
-          offset += 1;
+          offset2 += 1;
           excess += 1;
           runConsumed = 1;
         }
         while (runConsumed < runLength) {
-          if (offset >= inputLength) {
+          if (offset2 >= inputLength) {
             this.treeIndex = treeIndex;
             this.excess = excess;
             this.consumed = consumed;
@@ -37162,12 +37270,12 @@ var EntityDecoder = class {
           const charIndexInPacked = runConsumed - 1;
           const packedWord = decodeTree[treeIndex + 1 + (charIndexInPacked >> 1)];
           const expectedChar = packedWord >> ((charIndexInPacked & 1) << 3) & 255;
-          const char2 = input2.charCodeAt(offset);
+          const char2 = input2.charCodeAt(offset2);
           if (char2 !== expectedChar) {
             this.runConsumed = 0;
             return this.flushAndEmitLegacyOrReject(consumed, excess, char2, 0);
           }
-          offset += 1;
+          offset2 += 1;
           excess += 1;
           runConsumed += 1;
         }
@@ -37177,7 +37285,7 @@ var EntityDecoder = class {
         continue;
       }
       const valueLength = current >>> 14;
-      const char = input2.charCodeAt(offset);
+      const char = input2.charCodeAt(offset2);
       if (valueLength !== 0) {
         if (!isStrict && (current & BinTrieFlags.FLAG13) === 0) {
           this.result = treeIndex;
@@ -37197,7 +37305,7 @@ var EntityDecoder = class {
       }
       treeIndex = next;
       current = decodeTree[treeIndex];
-      offset += 1;
+      offset2 += 1;
       excess += 1;
     }
     if (!isStrict && current >>> 14 !== 0 && (current & BinTrieFlags.FLAG13) === 0) {
@@ -37619,8 +37727,8 @@ var Tokenizer = class {
    * Emit a comment token and return to the text state.
    * @param offset Number of characters in the end sequence that have already been matched.
    */
-  emitComment(offset) {
-    this.cbs.oncomment(this.sectionStart, this.index, offset);
+  emitComment(offset2) {
+    this.cbs.oncomment(this.sectionStart, this.index, offset2);
     this.sequenceIndex = 0;
     this.sectionStart = this.index + 1;
     this.state = State.Text;
@@ -38161,8 +38269,8 @@ var Tokenizer = class {
         this.cbs.oncomment(cdataStart, endIndex, 0);
       }
     } else {
-      const offset = this.xmlMode ? 0 : Math.min(this.sequenceIndex, Sequences.CommentEnd.length - 1);
-      this.cbs.oncomment(this.sectionStart, endIndex, offset);
+      const offset2 = this.xmlMode ? 0 : Math.min(this.sequenceIndex, Sequences.CommentEnd.length - 1);
+      this.cbs.oncomment(this.sectionStart, endIndex, offset2);
     }
     return true;
   }
@@ -38694,9 +38802,9 @@ var Parser = class {
    * @param offset Offset applied when computing parser indices.
    * @internal
    */
-  oncomment(start, endIndex, offset) {
+  oncomment(start, endIndex, offset2) {
     this.endIndex = endIndex;
-    this.cbs.oncomment?.(this.getSlice(start, endIndex - offset));
+    this.cbs.oncomment?.(this.getSlice(start, endIndex - offset2));
     this.cbs.oncommentend?.();
     this.startIndex = endIndex + 1;
   }
@@ -38706,9 +38814,9 @@ var Parser = class {
    * @param offset Offset applied when computing parser indices.
    * @internal
    */
-  oncdata(start, endIndex, offset) {
+  oncdata(start, endIndex, offset2) {
     this.endIndex = endIndex;
-    const value = this.getSlice(start, endIndex - offset);
+    const value = this.getSlice(start, endIndex - offset2);
     if (!this.htmlMode || this.options.recognizeCDATA) {
       this.cbs.oncdatastart?.();
       this.cbs.ontext?.(value);
@@ -39030,15 +39138,15 @@ function assetReport(artifact) {
 // helper/preview.mjs
 function sdk() {
   "use strict";
-  var host = window.parent;
-  var inFeed = host !== window;
+  var host2 = window.parent;
+  var inFeed = host2 !== window;
   var page = /\/preview\.html$/.test(location.pathname) ? "preview" : "index";
   var hidden = inFeed;
   var visibility = inFeed ? null : "show";
   var opened = !inFeed && page === "index" ? { state: null } : null;
   var subscribers = { open: [], show: [], hide: [] };
   function send(message) {
-    if (inFeed) host.postMessage(message, "*");
+    if (inFeed) host2.postMessage(message, "*");
   }
   function call(fn, value) {
     try {
@@ -39071,15 +39179,15 @@ function sdk() {
   function on(name, fn) {
     if (!Object.prototype.hasOwnProperty.call(subscribers, name) || typeof fn !== "function") return function() {
     };
-    var list = subscribers[name], entry = { fn };
-    list.push(entry);
+    var list2 = subscribers[name], entry = { fn };
+    list2.push(entry);
     var replay = name === "open" ? opened : visibility === name ? {} : null;
     if (replay) Promise.resolve().then(function() {
-      if (list.indexOf(entry) >= 0) call(fn, replay.state);
+      if (list2.indexOf(entry) >= 0) call(fn, replay.state);
     });
     return function() {
-      var at = list.indexOf(entry);
-      if (at >= 0) list.splice(at, 1);
+      var at = list2.indexOf(entry);
+      if (at >= 0) list2.splice(at, 1);
     };
   }
   window.differ = Object.freeze({ page, inFeed, get hidden() {
@@ -39167,7 +39275,7 @@ var sdkStandIn = `(${sdk})();
 function feed() {
   var preview2 = document.getElementById("preview");
   var box = document.getElementById("open");
-  var frames = { preview: preview2, index: null };
+  var frames2 = { preview: preview2, index: null };
   var state = null, lastUp = -Infinity;
   function log(text) {
     var line = document.createElement("li");
@@ -39186,11 +39294,11 @@ function feed() {
     frame.title = "index.html";
     frame.width = 390;
     frame.height = 693;
-    frames.index = frame;
+    frames2.index = frame;
     box.replaceChildren(frame);
   }
   function closeIndex() {
-    frames.index = null;
+    frames2.index = null;
     var again = document.createElement("button");
     again.className = "reopen";
     again.textContent = "Closed. Open again";
@@ -39203,12 +39311,12 @@ function feed() {
   window.addEventListener("message", function(event) {
     var message = event.data;
     if (event.origin !== location.origin || message === null || typeof message !== "object" || message.v !== 1) return;
-    var page = preview2 && event.source === preview2.contentWindow ? "preview" : frames.index && event.source === frames.index.contentWindow ? "index" : null;
+    var page = preview2 && event.source === preview2.contentWindow ? "preview" : frames2.index && event.source === frames2.index.contentWindow ? "index" : null;
     if (!page) return;
     if (message.type === "differ:ready") {
       log(page + ".html: ready");
-      tell(frames[page], { type: "differ:show" });
-      if (page === "index") tell(frames.index, { type: "differ:open", state });
+      tell(frames2[page], { type: "differ:show" });
+      if (page === "index") tell(frames2.index, { type: "differ:open", state });
     } else if (message.type === "differ:open") {
       if (page !== "preview") return log("index.html: differ.open ignored, only preview.html opens the bit");
       if (performance.now() - lastUp > 1e3) return log("preview.html: open " + JSON.stringify(message.state) + " ignored, the feed opens only within 1 s of a tap");
@@ -39288,6 +39396,36 @@ function previewPage({ preview: preview2 }) {
 <section><h2>index.html <span>390\xD7693, the open bit</span></h2><div class="open" id="open"></div></section></main>
 <footer><p>A local stand-in for Differ's feed and SDK. Presses on the preview are forwarded as the feed forwards them; vertical drags belong to the feed. Restart preview after editing. Nothing is uploaded.</p><ol id="log"></ol></footer>
 <script>(${feed})();</script></body></html>`;
+}
+
+// helper/splice.mjs
+var search = 64 * 1024;
+var space = (character) => character === " " || character >= "	" && character <= "\r";
+function tagAt(html, at, name) {
+  if (html.slice(at, at + name.length + 1).toLowerCase() !== "<" + name) return false;
+  const next = html[at + name.length + 1];
+  return next === ">" || next === "/" || next !== void 0 && space(next);
+}
+function pageTop(html) {
+  let at = html[0] === "\uFEFF" ? 1 : 0;
+  while (at < html.length && space(html[at])) at++;
+  if (html.slice(at, at + 9).toLowerCase() !== "<!doctype") return 0;
+  const end = html.indexOf(">", at);
+  return end < 0 ? 0 : end + 1;
+}
+function offset(html) {
+  for (let at = html.indexOf("<"); at >= 0 && at < search; at = html.indexOf("<", at + 1)) {
+    if (tagAt(html, at, "head")) {
+      const end = html.indexOf(">", at);
+      return end < 0 ? pageTop(html) : end + 1;
+    }
+    if (tagAt(html, at, "body")) break;
+  }
+  return pageTop(html);
+}
+function withSDK(bytes, tag) {
+  const html = bytes.toString("utf8"), at = offset(html);
+  return html.slice(0, at) + tag + html.slice(at);
 }
 
 // helper/connection.mjs
@@ -39576,16 +39714,16 @@ async function status(directory) {
     unlock();
   }
 }
-async function publish(directory, caption2, { newBit = false, parentBitId, parentVersionId, publish: now = false } = {}) {
+async function publish(directory, caption2, { newBit = false, parentBitId, parentVersionId, publish: now2 = false } = {}) {
   directory = contentDirectory(directory);
   if (!!parentBitId !== !!parentVersionId) throw problem("invalid_diff", "A diff requires the source bit and version IDs.", "Read the source bit first.");
   const words = caption2 !== void 0 ? caption(caption2) : newBit || parentBitId ? "" : readBinding(directory)?.caption || "";
-  if (now && !words) throw problem("caption_required", "Publishing now needs the caption the maker confirmed.", "Ask the maker to confirm a caption and pass it with --caption, or upload a draft they publish in Differ.");
+  if (now2 && !words) throw problem("caption_required", "Publishing now needs the caption the maker confirmed.", "Ask the maker to confirm a caption and pass it with --caption, or upload a draft they publish in Differ.");
   const config2 = await activeConfiguration();
   const artifact = requirePreview(pack(directory));
   const unlock = lock(directory);
   try {
-    return await publishCreator(config2, stateFor(directory, config2), directory, artifact, words, { newBit, parentBitId, parentVersionId, now });
+    return await publishCreator(config2, stateFor(directory, config2), directory, artifact, words, { newBit, parentBitId, parentVersionId, now: now2 });
   } finally {
     unlock();
   }
@@ -39677,12 +39815,12 @@ async function creatorStatus(config2, state, directory, me) {
   }
   return claimReceipt(receipt, state);
 }
-async function publishCreator(config2, state, directory, artifact, caption2, { newBit, parentBitId, parentVersionId, now }) {
+async function publishCreator(config2, state, directory, artifact, caption2, { newBit, parentBitId, parentVersionId, now: now2 }) {
   const me = await account(config2);
   if (state.pending) {
     const recovered = await creatorStatus(config2, state, directory, me);
     if (recovered.state === "succeeded") return { ...recovered, recovered: true, recovery: "Recovered the previous upload. Run publish again only if more edits were requested." };
-    if (state.pending.artifactId !== artifact.artifactId || state.pending.caption !== caption2 || !!state.pending.publish !== now) throw problem("pending_changed", "Pending publication belongs to different content.", "Restore the pending content/caption and retry; never discard uncertain state.");
+    if (state.pending.artifactId !== artifact.artifactId || state.pending.caption !== caption2 || !!state.pending.publish !== now2) throw problem("pending_changed", "Pending publication belongs to different content.", "Restore the pending content/caption and retry; never discard uncertain state.");
   }
   const saved2 = state.bit?.parent ?? (state.lastInput?.parentBitId ? { bitId: state.lastInput.parentBitId, versionId: state.lastInput.parentVersionId } : void 0);
   const sameDiff = !!(parentBitId && saved2 && saved2.bitId === parentBitId && saved2.versionId === parentVersionId);
@@ -39709,7 +39847,7 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
     state.bit.claimUrl = reserved2.claimUrl;
     atomic(statePath(directory), state);
   }
-  if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption2 && !(now && state.receipt.draft)) return creatorStatus(config2, state, directory, me);
+  if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption2 && !(now2 && state.receipt.draft)) return creatorStatus(config2, state, directory, me);
   const bearer = await bearerFor(config2, state, me);
   const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? void 0 : saved2);
   const input2 = state.pending ?? {
@@ -39718,7 +39856,7 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
     caption: caption2,
     expectedVersionId: state.receipt?.versionId ?? null,
     ...parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {},
-    ...now ? { publish: true } : state.bit.mode === "guest" ? { publish: false } : {}
+    ...now2 ? { publish: true } : state.bit.mode === "guest" ? { publish: false } : {}
   };
   state.pending = input2;
   atomic(statePath(directory), state);
@@ -39749,22 +39887,18 @@ async function placeConfiguration() {
   return config2;
 }
 var placeResult = (place) => ({ ...place, notice: place.draft ? "Saved as a draft, not published yet. Open reviewUrl to look at it in your profile's frame and publish it." : "Published. Visitors see it behind your profile on their next visit." });
-async function uploadPlace(directory, { publish: now = false } = {}) {
+async function uploadPlace(directory, { publish: now2 = false } = {}) {
   const artifact = pack(directory);
   if (artifact.bytes > placeBytes) throw problem("place_too_large", "A place is at most 8 MiB.", "Compress media or remove unused assets.");
   const config2 = await placeConfiguration();
-  return placeResult(await request(config2.url, "/v1/publishing/place/draft", { bearer: config2.token, method: "PUT", body: { files: artifact.files, ...now ? { publish: true } : {} } }));
+  return placeResult(await request(config2.url, "/v1/publishing/place/draft", { bearer: config2.token, method: "PUT", body: { files: artifact.files, ...now2 ? { publish: true } : {} } }));
 }
 async function publishPlaceDraft() {
   const config2 = await placeConfiguration();
   return placeResult(await request(config2.url, "/v1/publishing/place/draft/publish", { bearer: config2.token, body: {} }));
 }
-function preview(directory, port = 0) {
-  const artifact = pack(directory);
-  const files = new Map(artifact.files.map((f) => [f.path, Buffer.from(f.content, "base64")]));
-  if (files.has("rules.html")) throw problem("runtime_preview_required", "This bit uses shared document state.", "Use a pagelike runtime preview; this local file server cannot verify shared writes or participation.");
-  const page = previewPage({ preview: files.has("preview.html") });
-  const server = (0, import_node_http.createServer)((request2, response) => {
+function serveFiles(files, tag, own2 = {}) {
+  return (0, import_node_http.createServer)((request2, response) => {
     const url2 = new URL(request2.url, "http://localhost");
     const send = (type, body) => {
       response.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -39777,8 +39911,7 @@ function preview(directory, port = 0) {
       path = "";
     }
     if (!["GET", "HEAD"].includes(request2.method)) path = "";
-    if (path === "__differ/") return send(mimeTypes[".html"], page);
-    if (path === "__differ/sdk.js") return send(mimeTypes[".js"], sdkStandIn);
+    if (own2[path]) return send(...own2[path]);
     if (!files.has(path)) {
       response.writeHead(404);
       response.end("Not found");
@@ -39786,16 +39919,19 @@ function preview(directory, port = 0) {
     }
     const ext = "." + path.split(".").pop().toLowerCase();
     const framed = ext === ".html" && ["document", "iframe"].includes(request2.headers["sec-fetch-dest"]);
-    send(mimeTypes[ext], framed ? withSDK(files.get(path)) : files.get(path));
+    send(mimeTypes[ext], framed ? withSDK(files.get(path), tag) : files.get(path));
+  });
+}
+function preview(directory, port = 0) {
+  const artifact = pack(directory);
+  const files = new Map(artifact.files.map((f) => [f.path, Buffer.from(f.content, "base64")]));
+  if (files.has("rules.html")) throw problem("runtime_preview_required", "This bit uses shared document state.", "Use a pagelike runtime preview; this local file server cannot verify shared writes or participation.");
+  const server = serveFiles(files, '<script src="/__differ/sdk.js"></script>', {
+    "__differ/": [mimeTypes[".html"], previewPage({ preview: files.has("preview.html") })],
+    "__differ/sdk.js": [mimeTypes[".js"], sdkStandIn]
   });
   server.listen(port, "127.0.0.1");
   return { server, mount: "/__differ/", pages: files.has("preview.html") ? ["index.html", "preview.html"] : ["index.html"] };
-}
-var sdkTag = '<script src="/__differ/sdk.js"></script>';
-function withSDK(bytes) {
-  const html = bytes.toString("utf8");
-  const head = /<head\b[^>]*>/i.exec(html);
-  return head ? html.slice(0, head.index + head[0].length) + sdkTag + html.slice(head.index + head[0].length) : sdkTag + html;
 }
 
 // helper/task-agents.mjs
@@ -40393,8 +40529,8 @@ function sourceImages(source) {
   if (!Array.isArray(source.images) || source.images.length > imageLimits.count) throw invalidSource("invalid_image");
   const images = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Set();
   for (const image of source.images) {
-    const extension = typeof image?.name === "string" ? /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.([A-Za-z]{3,4})$/.exec(image.name)?.[1]?.toLowerCase() : void 0;
-    if (!extension || !imageTypes.get(image.mediaType)?.includes(extension) || names.has(image.name.toLowerCase()) || typeof image.content !== "string") throw invalidSource("invalid_image");
+    const extension2 = typeof image?.name === "string" ? /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.([A-Za-z]{3,4})$/.exec(image.name)?.[1]?.toLowerCase() : void 0;
+    if (!extension2 || !imageTypes.get(image.mediaType)?.includes(extension2) || names.has(image.name.toLowerCase()) || typeof image.content !== "string") throw invalidSource("invalid_image");
     const bytes = Buffer.from(image.content, "base64");
     if (bytes.length === 0 || bytes.length > imageLimits.bytes || bytes.toString("base64") !== image.content) throw invalidSource("invalid_image");
     names.add(image.name.toLowerCase());
@@ -41048,9 +41184,9 @@ function imageCandidate(input2, output3, quality = 85) {
   if ((0, import_node_fs10.existsSync)(target)) throw problem("output_exists", "Candidate output already exists.", "Choose a new path; originals and previous candidates are never overwritten.");
   const original = (0, import_node_fs10.readFileSync)(source);
   if (/\.png$/i.test(source)) {
-    for (let offset = 8; offset + 12 <= original.length; ) {
-      if (original.toString("ascii", offset + 4, offset + 8) === "acTL") throw problem("animated_image", "Animated PNG requires a different encoder.", "Keep animation intact; do not convert it as a still image.");
-      offset += original.readUInt32BE(offset) + 12;
+    for (let offset2 = 8; offset2 + 12 <= original.length; ) {
+      if (original.toString("ascii", offset2 + 4, offset2 + 8) === "acTL") throw problem("animated_image", "Animated PNG requires a different encoder.", "Keep animation intact; do not convert it as a still image.");
+      offset2 += original.readUInt32BE(offset2) + 12;
     }
   }
   const candidate = command("cwebp", ["-preset", "photo", "-q", String(quality), "-m", "6", "-sharp_yuv", "-metadata", "icc", "-quiet", source, "-o", "-"], { stdio: ["ignore", "pipe", "pipe"] });
@@ -41073,6 +41209,2957 @@ function inspectVideo(input2) {
   return { file: file2, ...stream, ...data.format, review: "Encoding metadata does not prove smooth capture, visible gestures, pacing or legibility. Play the actual clip; do not certify stitched screenshots as real-time recording." };
 }
 
+// helper/rehearse.mjs
+var import_node_crypto9 = require("node:crypto");
+var import_node_events = require("node:events");
+var import_node_fs12 = require("node:fs");
+var import_node_os4 = require("node:os");
+var import_node_path14 = require("node:path");
+
+// helper/chrome.mjs
+var import_node_child_process6 = require("node:child_process");
+var import_node_fs11 = require("node:fs");
+var import_node_os3 = require("node:os");
+var import_node_path13 = require("node:path");
+var isFileOnDisk = (path) => {
+  try {
+    return (0, import_node_fs11.statSync)(path).isFile();
+  } catch {
+    return false;
+  }
+};
+var listOnDisk = (path) => {
+  try {
+    return (0, import_node_fs11.readdirSync)(path);
+  } catch {
+    return [];
+  }
+};
+var waysToABrowser = "Install Chrome, or set DIFFER_CHROME to the program of a Chrome, Chromium, Edge or Brave you have (or to a script that starts it with the flags it needs here). Without one, upload a draft and open its link in Differ, which runs it under the same clock.";
+function findChrome({ env = process.env, platform = process.platform, home = (0, import_node_os3.homedir)(), isFile = isFileOnDisk, list: list2 = listOnDisk } = {}) {
+  if (env.DIFFER_CHROME) {
+    if (isFile(env.DIFFER_CHROME)) return env.DIFFER_CHROME;
+    throw problem("browser_not_found", "DIFFER_CHROME names no file.", waysToABrowser);
+  }
+  const { join: join12 } = platform === "win32" ? import_node_path13.win32 : import_node_path13.posix;
+  const installed = platform === "darwin" ? ["Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser"].flatMap((name) => ["/Applications", join12(home, "Applications")].map((folder) => join12(folder, `${name}.app`, "Contents", "MacOS", name))) : platform === "win32" ? [["Google", "Chrome", "Application", "chrome.exe"], ["Chromium", "Application", "chrome.exe"], ["Microsoft", "Edge", "Application", "msedge.exe"], ["BraveSoftware", "Brave-Browser", "Application", "brave.exe"]].flatMap((parts) => [env.PROGRAMFILES, env["PROGRAMFILES(X86)"], env.LOCALAPPDATA].filter(Boolean).map((folder) => join12(folder, ...parts))) : ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"].flatMap((name) => (env.PATH ?? "").split(":").filter(Boolean).map((folder) => join12(folder, name)));
+  const found = installed.find(isFile);
+  if (found) return found;
+  const caches = [
+    env.PLAYWRIGHT_BROWSERS_PATH && env.PLAYWRIGHT_BROWSERS_PATH !== "0" ? env.PLAYWRIGHT_BROWSERS_PATH : null,
+    platform === "darwin" ? join12(home, "Library", "Caches", "ms-playwright") : platform === "win32" ? env.LOCALAPPDATA && join12(env.LOCALAPPDATA, "ms-playwright") : join12(env.XDG_CACHE_HOME || join12(home, ".cache"), "ms-playwright")
+  ];
+  const programs = [["chrome"], ["chrome.exe"], ["Chromium.app", "Contents", "MacOS", "Chromium"], ["Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"]];
+  for (const cache of caches.filter(Boolean)) {
+    const builds = list2(cache).filter((name) => /^chromium-\d+$/.test(name)).sort((a, b) => Number(b.slice(9)) - Number(a.slice(9)));
+    for (const build of builds) {
+      for (const folder of list2(join12(cache, build)).filter((name) => name.startsWith("chrome-"))) {
+        const program = programs.map((parts) => join12(cache, build, folder, ...parts)).find(isFile);
+        if (program) return program;
+      }
+    }
+  }
+  return null;
+}
+function requireChrome(options) {
+  const chrome = findChrome(options);
+  if (!chrome) throw problem("browser_not_found", "No Chrome, Chromium, Edge or Brave was found on this computer.", waysToABrowser);
+  return chrome;
+}
+function launch(binary) {
+  const profile = (0, import_node_fs11.mkdtempSync)((0, import_node_path13.join)((0, import_node_os3.tmpdir)(), "differ-chrome-"));
+  const child = (0, import_node_child_process6.spawn)(binary, [
+    "--headless=new",
+    "--remote-debugging-pipe",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-sync",
+    "--metrics-recording-only",
+    "--password-store=basic",
+    "--use-mock-keychain",
+    "--mute-audio",
+    "--hide-scrollbars",
+    `--user-data-dir=${profile}`,
+    // Chrome refuses to start its sandbox as root, which is who a cloud machine runs as.
+    ...process.getuid?.() === 0 ? ["--no-sandbox"] : [],
+    "about:blank"
+  ], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });
+  const [, , said, out, back] = child.stdio;
+  const waiting = /* @__PURE__ */ new Map(), listeners = /* @__PURE__ */ new Set();
+  let next = 0, buffer = Buffer.alloc(0), gone = null, last = "";
+  said.on("data", (chunk) => {
+    last = (last + chunk).slice(-600);
+  });
+  const end = (why) => {
+    if (gone) return;
+    const line = last.trim().split("\n").pop();
+    gone = problem("browser_failed", `The browser ${why}.${line ? ` It said: ${line}` : ""}`, waysToABrowser);
+    for (const { reject } of waiting.values()) reject(gone);
+    waiting.clear();
+  };
+  back.on("data", (chunk) => {
+    buffer = Buffer.concat([buffer, chunk]);
+    for (let at; (at = buffer.indexOf(0)) >= 0; ) {
+      const message = JSON.parse(buffer.subarray(0, at).toString("utf8"));
+      buffer = buffer.subarray(at + 1);
+      if (message.id === void 0) {
+        for (const fn of listeners) fn(message);
+        continue;
+      }
+      const asked = waiting.get(message.id);
+      waiting.delete(message.id);
+      if (message.error) asked?.reject(new Error(`${asked.method}: ${message.error.message}`));
+      else asked?.resolve(message.result);
+    }
+  });
+  out.on("error", () => {
+  });
+  child.once("exit", (code) => end(`stopped (${code ?? child.signalCode})`));
+  child.once("error", (error63) => end(`could not be started (${error63.code})`));
+  const send = (method, params = {}, sessionId) => new Promise((resolve6, reject) => {
+    if (gone) return reject(gone);
+    const id = ++next;
+    waiting.set(id, { resolve: resolve6, reject, method });
+    out.write(JSON.stringify({ id, method, params, ...sessionId ? { sessionId } : {} }) + "\0");
+  });
+  const close = async () => {
+    const exited = new Promise((done) => child.exitCode !== null || child.signalCode !== null ? done() : child.once("exit", done));
+    send("Browser.close").catch(() => {
+    });
+    const timer = setTimeout(() => child.kill("SIGKILL"), 3e3);
+    await exited;
+    clearTimeout(timer);
+    try {
+      (0, import_node_fs11.rmSync)(profile, { recursive: true, force: true, maxRetries: 3 });
+    } catch {
+    }
+  };
+  return { send, on: (fn) => {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }, close, child };
+}
+
+// helper/picture.mjs
+var import_node_zlib = require("node:zlib");
+function readPNG(bytes) {
+  let width = 0, height = 0, channels = 0;
+  const data = [];
+  for (let at = 8; at + 8 <= bytes.length; ) {
+    const length = bytes.readUInt32BE(at), type = bytes.toString("latin1", at + 4, at + 8);
+    if (type === "IHDR") {
+      width = bytes.readUInt32BE(at + 8);
+      height = bytes.readUInt32BE(at + 12);
+      channels = { 2: 3, 6: 4 }[bytes[at + 17]];
+      if (bytes[at + 16] !== 8 || !channels || bytes[at + 20]) throw new Error("Not a PNG of the kind a screenshot is.");
+    } else if (type === "IDAT") data.push(bytes.subarray(at + 8, at + 8 + length));
+    at += 12 + length;
+  }
+  if (!channels) throw new Error("Not a PNG.");
+  const raw = (0, import_node_zlib.inflateSync)(Buffer.concat(data)), stride = width * channels, pixels2 = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)], line = y * (stride + 1) + 1, out = y * stride;
+    for (let x = 0; x < stride; x++) {
+      const a = x >= channels ? pixels2[out + x - channels] : 0, b = y ? pixels2[out + x - stride] : 0, c = x >= channels && y ? pixels2[out + x - stride - channels] : 0;
+      let guess = 0;
+      if (filter === 1) guess = a;
+      else if (filter === 2) guess = b;
+      else if (filter === 3) guess = a + b >> 1;
+      else if (filter === 4) {
+        const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        guess = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      pixels2[out + x] = raw[line + x] + guess & 255;
+    }
+  }
+  return { width, height, channels, pixels: pixels2 };
+}
+function flatness({ width, height, channels, pixels: pixels2 }) {
+  const counts = /* @__PURE__ */ new Map();
+  let most = 0;
+  for (let at = 0; at < pixels2.length; at += channels) {
+    const colour = pixels2[at] << 16 | pixels2[at + 1] << 8 | pixels2[at + 2], count2 = (counts.get(colour) ?? 0) + 1;
+    counts.set(colour, count2);
+    if (count2 > most) most = count2;
+  }
+  return most / (width * height);
+}
+function changed(a, b) {
+  if (a.width !== b.width || a.height !== b.height) return Math.max(a.width * a.height, b.width * b.height);
+  let count2 = 0;
+  for (let i = 0, j = 0; i < a.pixels.length; i += a.channels, j += b.channels) {
+    const by = 0.299 * Math.abs(a.pixels[i] - b.pixels[j]) + 0.587 * Math.abs(a.pixels[i + 1] - b.pixels[j + 1]) + 0.114 * Math.abs(a.pixels[i + 2] - b.pixels[j + 2]);
+    if (by >= 25) count2++;
+  }
+  return count2;
+}
+
+// helper/skills.mjs
+var import_node_crypto8 = require("node:crypto");
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/client.js
+var ExperimentalClientTasks = class {
+  constructor(_client) {
+    this._client = _client;
+  }
+  /**
+   * Calls a tool and returns an AsyncGenerator that yields response messages.
+   * The generator is guaranteed to end with either a 'result' or 'error' message.
+   *
+   * This method provides streaming access to tool execution, allowing you to
+   * observe intermediate task status updates for long-running tool calls.
+   * Automatically validates structured output if the tool has an outputSchema.
+   *
+   * @example
+   * ```typescript
+   * const stream = client.experimental.tasks.callToolStream({ name: 'myTool', arguments: {} });
+   * for await (const message of stream) {
+   *   switch (message.type) {
+   *     case 'taskCreated':
+   *       console.log('Tool execution started:', message.task.taskId);
+   *       break;
+   *     case 'taskStatus':
+   *       console.log('Tool status:', message.task.status);
+   *       break;
+   *     case 'result':
+   *       console.log('Tool result:', message.result);
+   *       break;
+   *     case 'error':
+   *       console.error('Tool error:', message.error);
+   *       break;
+   *   }
+   * }
+   * ```
+   *
+   * @param params - Tool call parameters (name and arguments)
+   * @param resultSchema - Zod schema for validating the result (defaults to CallToolResultSchema)
+   * @param options - Optional request options (timeout, signal, task creation params, etc.)
+   * @returns AsyncGenerator that yields ResponseMessage objects
+   *
+   * @experimental
+   */
+  async *callToolStream(params, resultSchema = CallToolResultSchema, options) {
+    const clientInternal = this._client;
+    const optionsWithTask = {
+      ...options,
+      // We check if the tool is known to be a task during auto-configuration, but assume
+      // the caller knows what they're doing if they pass this explicitly
+      task: options?.task ?? (clientInternal.isToolTask(params.name) ? {} : void 0)
+    };
+    const stream = clientInternal.requestStream({ method: "tools/call", params }, resultSchema, optionsWithTask);
+    const validator = clientInternal.getToolOutputValidator(params.name);
+    for await (const message of stream) {
+      if (message.type === "result" && validator) {
+        const result = message.result;
+        if (!result.structuredContent && !result.isError) {
+          yield {
+            type: "error",
+            error: new McpError(ErrorCode.InvalidRequest, `Tool ${params.name} has an output schema but did not return structured content`)
+          };
+          return;
+        }
+        if (result.structuredContent) {
+          try {
+            const validationResult = validator(result.structuredContent);
+            if (!validationResult.valid) {
+              yield {
+                type: "error",
+                error: new McpError(ErrorCode.InvalidParams, `Structured content does not match the tool's output schema: ${validationResult.errorMessage}`)
+              };
+              return;
+            }
+          } catch (error63) {
+            if (error63 instanceof McpError) {
+              yield { type: "error", error: error63 };
+              return;
+            }
+            yield {
+              type: "error",
+              error: new McpError(ErrorCode.InvalidParams, `Failed to validate structured content: ${error63 instanceof Error ? error63.message : String(error63)}`)
+            };
+            return;
+          }
+        }
+      }
+      yield message;
+    }
+  }
+  /**
+   * Gets the current status of a task.
+   *
+   * @param taskId - The task identifier
+   * @param options - Optional request options
+   * @returns The task status
+   *
+   * @experimental
+   */
+  async getTask(taskId, options) {
+    return this._client.getTask({ taskId }, options);
+  }
+  /**
+   * Retrieves the result of a completed task.
+   *
+   * @param taskId - The task identifier
+   * @param resultSchema - Zod schema for validating the result
+   * @param options - Optional request options
+   * @returns The task result
+   *
+   * @experimental
+   */
+  async getTaskResult(taskId, resultSchema, options) {
+    return this._client.getTaskResult({ taskId }, resultSchema, options);
+  }
+  /**
+   * Lists tasks with optional pagination.
+   *
+   * @param cursor - Optional pagination cursor
+   * @param options - Optional request options
+   * @returns List of tasks with optional next cursor
+   *
+   * @experimental
+   */
+  async listTasks(cursor, options) {
+    return this._client.listTasks(cursor ? { cursor } : void 0, options);
+  }
+  /**
+   * Cancels a running task.
+   *
+   * @param taskId - The task identifier
+   * @param options - Optional request options
+   *
+   * @experimental
+   */
+  async cancelTask(taskId, options) {
+    return this._client.cancelTask({ taskId }, options);
+  }
+  /**
+   * Sends a request and returns an AsyncGenerator that yields response messages.
+   * The generator is guaranteed to end with either a 'result' or 'error' message.
+   *
+   * This method provides streaming access to request processing, allowing you to
+   * observe intermediate task status updates for task-augmented requests.
+   *
+   * @param request - The request to send
+   * @param resultSchema - Zod schema for validating the result
+   * @param options - Optional request options (timeout, signal, task creation params, etc.)
+   * @returns AsyncGenerator that yields ResponseMessage objects
+   *
+   * @experimental
+   */
+  requestStream(request2, resultSchema, options) {
+    return this._client.requestStream(request2, resultSchema, options);
+  }
+};
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js
+function applyElicitationDefaults(schema, data) {
+  if (!schema || data === null || typeof data !== "object")
+    return;
+  if (schema.type === "object" && schema.properties && typeof schema.properties === "object") {
+    const obj = data;
+    const props = schema.properties;
+    for (const key of Object.keys(props)) {
+      const propSchema = props[key];
+      if (obj[key] === void 0 && Object.prototype.hasOwnProperty.call(propSchema, "default")) {
+        obj[key] = propSchema.default;
+      }
+      if (obj[key] !== void 0) {
+        applyElicitationDefaults(propSchema, obj[key]);
+      }
+    }
+  }
+  if (Array.isArray(schema.anyOf)) {
+    for (const sub of schema.anyOf) {
+      if (typeof sub !== "boolean") {
+        applyElicitationDefaults(sub, data);
+      }
+    }
+  }
+  if (Array.isArray(schema.oneOf)) {
+    for (const sub of schema.oneOf) {
+      if (typeof sub !== "boolean") {
+        applyElicitationDefaults(sub, data);
+      }
+    }
+  }
+}
+function getSupportedElicitationModes(capabilities) {
+  if (!capabilities) {
+    return { supportsFormMode: false, supportsUrlMode: false };
+  }
+  const hasFormCapability = capabilities.form !== void 0;
+  const hasUrlCapability = capabilities.url !== void 0;
+  const supportsFormMode = hasFormCapability || !hasFormCapability && !hasUrlCapability;
+  const supportsUrlMode = hasUrlCapability;
+  return { supportsFormMode, supportsUrlMode };
+}
+var Client = class extends Protocol {
+  /**
+   * Initializes this client with the given name and version information.
+   */
+  constructor(_clientInfo, options) {
+    super(options);
+    this._clientInfo = _clientInfo;
+    this._cachedToolOutputValidators = /* @__PURE__ */ new Map();
+    this._cachedKnownTaskTools = /* @__PURE__ */ new Set();
+    this._cachedRequiredTaskTools = /* @__PURE__ */ new Set();
+    this._listChangedDebounceTimers = /* @__PURE__ */ new Map();
+    this._capabilities = options?.capabilities ?? {};
+    this._jsonSchemaValidator = options?.jsonSchemaValidator ?? new AjvJsonSchemaValidator();
+    if (options?.listChanged) {
+      this._pendingListChangedConfig = options.listChanged;
+    }
+  }
+  /**
+   * Set up handlers for list changed notifications based on config and server capabilities.
+   * This should only be called after initialization when server capabilities are known.
+   * Handlers are silently skipped if the server doesn't advertise the corresponding listChanged capability.
+   * @internal
+   */
+  _setupListChangedHandlers(config2) {
+    if (config2.tools && this._serverCapabilities?.tools?.listChanged) {
+      this._setupListChangedHandler("tools", ToolListChangedNotificationSchema, config2.tools, async () => {
+        const result = await this.listTools();
+        return result.tools;
+      });
+    }
+    if (config2.prompts && this._serverCapabilities?.prompts?.listChanged) {
+      this._setupListChangedHandler("prompts", PromptListChangedNotificationSchema, config2.prompts, async () => {
+        const result = await this.listPrompts();
+        return result.prompts;
+      });
+    }
+    if (config2.resources && this._serverCapabilities?.resources?.listChanged) {
+      this._setupListChangedHandler("resources", ResourceListChangedNotificationSchema, config2.resources, async () => {
+        const result = await this.listResources();
+        return result.resources;
+      });
+    }
+  }
+  /**
+   * Access experimental features.
+   *
+   * WARNING: These APIs are experimental and may change without notice.
+   *
+   * @experimental
+   */
+  get experimental() {
+    if (!this._experimental) {
+      this._experimental = {
+        tasks: new ExperimentalClientTasks(this)
+      };
+    }
+    return this._experimental;
+  }
+  /**
+   * Registers new capabilities. This can only be called before connecting to a transport.
+   *
+   * The new capabilities will be merged with any existing capabilities previously given (e.g., at initialization).
+   */
+  registerCapabilities(capabilities) {
+    if (this.transport) {
+      throw new Error("Cannot register capabilities after connecting to transport");
+    }
+    this._capabilities = mergeCapabilities(this._capabilities, capabilities);
+  }
+  /**
+   * Override request handler registration to enforce client-side validation for elicitation.
+   */
+  setRequestHandler(requestSchema, handler) {
+    const shape = getObjectShape(requestSchema);
+    const methodSchema = shape?.method;
+    if (!methodSchema) {
+      throw new Error("Schema is missing a method literal");
+    }
+    const methodValue = getLiteralValue(methodSchema);
+    if (typeof methodValue !== "string") {
+      throw new Error("Schema method literal must be a string");
+    }
+    const method = methodValue;
+    if (method === "elicitation/create") {
+      const wrappedHandler = async (request2, extra) => {
+        const validatedRequest = safeParse2(ElicitRequestSchema, request2);
+        if (!validatedRequest.success) {
+          const errorMessage = validatedRequest.error instanceof Error ? validatedRequest.error.message : String(validatedRequest.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid elicitation request: ${errorMessage}`);
+        }
+        const { params } = validatedRequest.data;
+        params.mode = params.mode ?? "form";
+        const { supportsFormMode, supportsUrlMode } = getSupportedElicitationModes(this._capabilities.elicitation);
+        if (params.mode === "form" && !supportsFormMode) {
+          throw new McpError(ErrorCode.InvalidParams, "Client does not support form-mode elicitation requests");
+        }
+        if (params.mode === "url" && !supportsUrlMode) {
+          throw new McpError(ErrorCode.InvalidParams, "Client does not support URL-mode elicitation requests");
+        }
+        const result = await Promise.resolve(handler(request2, extra));
+        if (params.task) {
+          const taskValidationResult = safeParse2(CreateTaskResultSchema, result);
+          if (!taskValidationResult.success) {
+            const errorMessage = taskValidationResult.error instanceof Error ? taskValidationResult.error.message : String(taskValidationResult.error);
+            throw new McpError(ErrorCode.InvalidParams, `Invalid task creation result: ${errorMessage}`);
+          }
+          return taskValidationResult.data;
+        }
+        const validationResult = safeParse2(ElicitResultSchema, result);
+        if (!validationResult.success) {
+          const errorMessage = validationResult.error instanceof Error ? validationResult.error.message : String(validationResult.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid elicitation result: ${errorMessage}`);
+        }
+        const validatedResult = validationResult.data;
+        const requestedSchema = params.mode === "form" ? params.requestedSchema : void 0;
+        if (params.mode === "form" && validatedResult.action === "accept" && validatedResult.content && requestedSchema) {
+          if (this._capabilities.elicitation?.form?.applyDefaults) {
+            try {
+              applyElicitationDefaults(requestedSchema, validatedResult.content);
+            } catch {
+            }
+          }
+        }
+        return validatedResult;
+      };
+      return super.setRequestHandler(requestSchema, wrappedHandler);
+    }
+    if (method === "sampling/createMessage") {
+      const wrappedHandler = async (request2, extra) => {
+        const validatedRequest = safeParse2(CreateMessageRequestSchema, request2);
+        if (!validatedRequest.success) {
+          const errorMessage = validatedRequest.error instanceof Error ? validatedRequest.error.message : String(validatedRequest.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid sampling request: ${errorMessage}`);
+        }
+        const { params } = validatedRequest.data;
+        const result = await Promise.resolve(handler(request2, extra));
+        if (params.task) {
+          const taskValidationResult = safeParse2(CreateTaskResultSchema, result);
+          if (!taskValidationResult.success) {
+            const errorMessage = taskValidationResult.error instanceof Error ? taskValidationResult.error.message : String(taskValidationResult.error);
+            throw new McpError(ErrorCode.InvalidParams, `Invalid task creation result: ${errorMessage}`);
+          }
+          return taskValidationResult.data;
+        }
+        const hasTools = params.tools || params.toolChoice;
+        const resultSchema = hasTools ? CreateMessageResultWithToolsSchema : CreateMessageResultSchema;
+        const validationResult = safeParse2(resultSchema, result);
+        if (!validationResult.success) {
+          const errorMessage = validationResult.error instanceof Error ? validationResult.error.message : String(validationResult.error);
+          throw new McpError(ErrorCode.InvalidParams, `Invalid sampling result: ${errorMessage}`);
+        }
+        return validationResult.data;
+      };
+      return super.setRequestHandler(requestSchema, wrappedHandler);
+    }
+    return super.setRequestHandler(requestSchema, handler);
+  }
+  assertCapability(capability, method) {
+    if (!this._serverCapabilities?.[capability]) {
+      throw new Error(`Server does not support ${capability} (required for ${method})`);
+    }
+  }
+  async connect(transport, options) {
+    await super.connect(transport);
+    if (transport.sessionId !== void 0) {
+      return;
+    }
+    try {
+      const result = await this.request({
+        method: "initialize",
+        params: {
+          protocolVersion: LATEST_PROTOCOL_VERSION,
+          capabilities: this._capabilities,
+          clientInfo: this._clientInfo
+        }
+      }, InitializeResultSchema, options);
+      if (result === void 0) {
+        throw new Error(`Server sent invalid initialize result: ${result}`);
+      }
+      if (!SUPPORTED_PROTOCOL_VERSIONS.includes(result.protocolVersion)) {
+        throw new Error(`Server's protocol version is not supported: ${result.protocolVersion}`);
+      }
+      this._serverCapabilities = result.capabilities;
+      this._serverVersion = result.serverInfo;
+      if (transport.setProtocolVersion) {
+        transport.setProtocolVersion(result.protocolVersion);
+      }
+      this._instructions = result.instructions;
+      await this.notification({
+        method: "notifications/initialized"
+      });
+      if (this._pendingListChangedConfig) {
+        this._setupListChangedHandlers(this._pendingListChangedConfig);
+        this._pendingListChangedConfig = void 0;
+      }
+    } catch (error63) {
+      void this.close();
+      throw error63;
+    }
+  }
+  /**
+   * After initialization has completed, this will be populated with the server's reported capabilities.
+   */
+  getServerCapabilities() {
+    return this._serverCapabilities;
+  }
+  /**
+   * After initialization has completed, this will be populated with information about the server's name and version.
+   */
+  getServerVersion() {
+    return this._serverVersion;
+  }
+  /**
+   * After initialization has completed, this may be populated with information about the server's instructions.
+   */
+  getInstructions() {
+    return this._instructions;
+  }
+  assertCapabilityForMethod(method) {
+    switch (method) {
+      case "logging/setLevel":
+        if (!this._serverCapabilities?.logging) {
+          throw new Error(`Server does not support logging (required for ${method})`);
+        }
+        break;
+      case "prompts/get":
+      case "prompts/list":
+        if (!this._serverCapabilities?.prompts) {
+          throw new Error(`Server does not support prompts (required for ${method})`);
+        }
+        break;
+      case "resources/list":
+      case "resources/templates/list":
+      case "resources/read":
+      case "resources/subscribe":
+      case "resources/unsubscribe":
+        if (!this._serverCapabilities?.resources) {
+          throw new Error(`Server does not support resources (required for ${method})`);
+        }
+        if (method === "resources/subscribe" && !this._serverCapabilities.resources.subscribe) {
+          throw new Error(`Server does not support resource subscriptions (required for ${method})`);
+        }
+        break;
+      case "tools/call":
+      case "tools/list":
+        if (!this._serverCapabilities?.tools) {
+          throw new Error(`Server does not support tools (required for ${method})`);
+        }
+        break;
+      case "completion/complete":
+        if (!this._serverCapabilities?.completions) {
+          throw new Error(`Server does not support completions (required for ${method})`);
+        }
+        break;
+      case "initialize":
+        break;
+      case "ping":
+        break;
+    }
+  }
+  assertNotificationCapability(method) {
+    switch (method) {
+      case "notifications/roots/list_changed":
+        if (!this._capabilities.roots?.listChanged) {
+          throw new Error(`Client does not support roots list changed notifications (required for ${method})`);
+        }
+        break;
+      case "notifications/initialized":
+        break;
+      case "notifications/cancelled":
+        break;
+      case "notifications/progress":
+        break;
+    }
+  }
+  assertRequestHandlerCapability(method) {
+    if (!this._capabilities) {
+      return;
+    }
+    switch (method) {
+      case "sampling/createMessage":
+        if (!this._capabilities.sampling) {
+          throw new Error(`Client does not support sampling capability (required for ${method})`);
+        }
+        break;
+      case "elicitation/create":
+        if (!this._capabilities.elicitation) {
+          throw new Error(`Client does not support elicitation capability (required for ${method})`);
+        }
+        break;
+      case "roots/list":
+        if (!this._capabilities.roots) {
+          throw new Error(`Client does not support roots capability (required for ${method})`);
+        }
+        break;
+      case "tasks/get":
+      case "tasks/list":
+      case "tasks/result":
+      case "tasks/cancel":
+        if (!this._capabilities.tasks) {
+          throw new Error(`Client does not support tasks capability (required for ${method})`);
+        }
+        break;
+      case "ping":
+        break;
+    }
+  }
+  assertTaskCapability(method) {
+    assertToolsCallTaskCapability(this._serverCapabilities?.tasks?.requests, method, "Server");
+  }
+  assertTaskHandlerCapability(method) {
+    if (!this._capabilities) {
+      return;
+    }
+    assertClientRequestTaskCapability(this._capabilities.tasks?.requests, method, "Client");
+  }
+  async ping(options) {
+    return this.request({ method: "ping" }, EmptyResultSchema, options);
+  }
+  async complete(params, options) {
+    return this.request({ method: "completion/complete", params }, CompleteResultSchema, options);
+  }
+  async setLoggingLevel(level, options) {
+    return this.request({ method: "logging/setLevel", params: { level } }, EmptyResultSchema, options);
+  }
+  async getPrompt(params, options) {
+    return this.request({ method: "prompts/get", params }, GetPromptResultSchema, options);
+  }
+  async listPrompts(params, options) {
+    return this.request({ method: "prompts/list", params }, ListPromptsResultSchema, options);
+  }
+  async listResources(params, options) {
+    return this.request({ method: "resources/list", params }, ListResourcesResultSchema, options);
+  }
+  async listResourceTemplates(params, options) {
+    return this.request({ method: "resources/templates/list", params }, ListResourceTemplatesResultSchema, options);
+  }
+  async readResource(params, options) {
+    return this.request({ method: "resources/read", params }, ReadResourceResultSchema, options);
+  }
+  async subscribeResource(params, options) {
+    return this.request({ method: "resources/subscribe", params }, EmptyResultSchema, options);
+  }
+  async unsubscribeResource(params, options) {
+    return this.request({ method: "resources/unsubscribe", params }, EmptyResultSchema, options);
+  }
+  /**
+   * Calls a tool and waits for the result. Automatically validates structured output if the tool has an outputSchema.
+   *
+   * For task-based execution with streaming behavior, use client.experimental.tasks.callToolStream() instead.
+   */
+  async callTool(params, resultSchema = CallToolResultSchema, options) {
+    if (this.isToolTaskRequired(params.name)) {
+      throw new McpError(ErrorCode.InvalidRequest, `Tool "${params.name}" requires task-based execution. Use client.experimental.tasks.callToolStream() instead.`);
+    }
+    const result = await this.request({ method: "tools/call", params }, resultSchema, options);
+    const validator = this.getToolOutputValidator(params.name);
+    if (validator) {
+      if (!result.structuredContent && !result.isError) {
+        throw new McpError(ErrorCode.InvalidRequest, `Tool ${params.name} has an output schema but did not return structured content`);
+      }
+      if (result.structuredContent) {
+        try {
+          const validationResult = validator(result.structuredContent);
+          if (!validationResult.valid) {
+            throw new McpError(ErrorCode.InvalidParams, `Structured content does not match the tool's output schema: ${validationResult.errorMessage}`);
+          }
+        } catch (error63) {
+          if (error63 instanceof McpError) {
+            throw error63;
+          }
+          throw new McpError(ErrorCode.InvalidParams, `Failed to validate structured content: ${error63 instanceof Error ? error63.message : String(error63)}`);
+        }
+      }
+    }
+    return result;
+  }
+  isToolTask(toolName) {
+    if (!this._serverCapabilities?.tasks?.requests?.tools?.call) {
+      return false;
+    }
+    return this._cachedKnownTaskTools.has(toolName);
+  }
+  /**
+   * Check if a tool requires task-based execution.
+   * Unlike isToolTask which includes 'optional' tools, this only checks for 'required'.
+   */
+  isToolTaskRequired(toolName) {
+    return this._cachedRequiredTaskTools.has(toolName);
+  }
+  /**
+   * Cache validators for tool output schemas.
+   * Called after listTools() to pre-compile validators for better performance.
+   */
+  cacheToolMetadata(tools) {
+    this._cachedToolOutputValidators.clear();
+    this._cachedKnownTaskTools.clear();
+    this._cachedRequiredTaskTools.clear();
+    for (const tool of tools) {
+      if (tool.outputSchema) {
+        const toolValidator = this._jsonSchemaValidator.getValidator(tool.outputSchema);
+        this._cachedToolOutputValidators.set(tool.name, toolValidator);
+      }
+      const taskSupport = tool.execution?.taskSupport;
+      if (taskSupport === "required" || taskSupport === "optional") {
+        this._cachedKnownTaskTools.add(tool.name);
+      }
+      if (taskSupport === "required") {
+        this._cachedRequiredTaskTools.add(tool.name);
+      }
+    }
+  }
+  /**
+   * Get cached validator for a tool
+   */
+  getToolOutputValidator(toolName) {
+    return this._cachedToolOutputValidators.get(toolName);
+  }
+  async listTools(params, options) {
+    const result = await this.request({ method: "tools/list", params }, ListToolsResultSchema, options);
+    this.cacheToolMetadata(result.tools);
+    return result;
+  }
+  /**
+   * Set up a single list changed handler.
+   * @internal
+   */
+  _setupListChangedHandler(listType, notificationSchema, options, fetcher) {
+    const parseResult = ListChangedOptionsBaseSchema.safeParse(options);
+    if (!parseResult.success) {
+      throw new Error(`Invalid ${listType} listChanged options: ${parseResult.error.message}`);
+    }
+    if (typeof options.onChanged !== "function") {
+      throw new Error(`Invalid ${listType} listChanged options: onChanged must be a function`);
+    }
+    const { autoRefresh, debounceMs } = parseResult.data;
+    const { onChanged } = options;
+    const refresh = async () => {
+      if (!autoRefresh) {
+        onChanged(null, null);
+        return;
+      }
+      try {
+        const items = await fetcher();
+        onChanged(null, items);
+      } catch (e) {
+        const error63 = e instanceof Error ? e : new Error(String(e));
+        onChanged(error63, null);
+      }
+    };
+    const handler = () => {
+      if (debounceMs) {
+        const existingTimer = this._listChangedDebounceTimers.get(listType);
+        if (existingTimer) {
+          clearTimeout(existingTimer);
+        }
+        const timer = setTimeout(refresh, debounceMs);
+        this._listChangedDebounceTimers.set(listType, timer);
+      } else {
+        refresh();
+      }
+    };
+    this.setNotificationHandler(notificationSchema, handler);
+  }
+  async sendRootsListChanged() {
+    return this.notification({ method: "notifications/roots/list_changed" });
+  }
+};
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/mediaType.js
+var import_content_type = __toESM(require_content_type(), 1);
+function mediaTypeEssence(header) {
+  if (!header) {
+    return void 0;
+  }
+  try {
+    return import_content_type.default.parse(header).type;
+  } catch {
+    const essence = (header.split(";", 1)[0] ?? "").trim().toLowerCase();
+    if (essence === "" || header.slice(essence.length).includes(",")) {
+      return void 0;
+    }
+    return essence;
+  }
+}
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/transport.js
+function normalizeHeaders(headers) {
+  if (!headers)
+    return {};
+  if (headers instanceof Headers) {
+    return Object.fromEntries(headers.entries());
+  }
+  if (Array.isArray(headers)) {
+    return Object.fromEntries(headers);
+  }
+  return { ...headers };
+}
+function createFetchWithInit(baseFetch = fetch, baseInit) {
+  if (!baseInit) {
+    return baseFetch;
+  }
+  return async (url2, init) => {
+    const mergedInit = {
+      ...baseInit,
+      ...init,
+      // Headers need special handling - merge instead of replace
+      headers: init?.headers ? { ...normalizeHeaders(baseInit.headers), ...normalizeHeaders(init.headers) } : baseInit.headers
+    };
+    return baseFetch(url2, mergedInit);
+  };
+}
+var MAX_REDIRECTS = 5;
+var REDIRECT_STATUSES = [301, 302, 303, 307, 308];
+function isWithinOrigin(from, to) {
+  if (from.protocol === to.protocol && from.hostname === to.hostname && from.port === to.port) {
+    return true;
+  }
+  return from.hostname === to.hostname && from.protocol === "http:" && from.port === "" && to.protocol === "https:" && to.port === "";
+}
+function redirectTarget(response, requestUrl) {
+  const location2 = REDIRECT_STATUSES.includes(response.status) ? response.headers.get("location") : null;
+  try {
+    return location2 ? new URL(location2, requestUrl) : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function followWithinOrigin(baseFetch, url2, init, response, followed = 0) {
+  const target = redirectTarget(response, url2);
+  const keepsMethod = response.status === 307 || response.status === 308 || (init?.method ?? "GET").toUpperCase() === "GET";
+  if (!target || followed === MAX_REDIRECTS || !keepsMethod) {
+    return void 0;
+  }
+  const from = new URL(url2);
+  const addsUserinfo = (target.username || target.password) && (target.username !== from.username || target.password !== from.password);
+  if (addsUserinfo || !isWithinOrigin(from, target)) {
+    return void 0;
+  }
+  return Promise.resolve(response.body?.cancel()).then(() => baseFetch(target, { ...init, redirect: "manual" })).then((next) => followWithinOrigin(baseFetch, target, init, next, followed + 1) ?? next);
+}
+var followingFetches = /* @__PURE__ */ new WeakSet();
+function fetchLeavingRedirects(baseFetch) {
+  const following = (url2, init) => (baseFetch ?? fetch)(url2, init);
+  followingFetches.add(following);
+  return following;
+}
+function fetchWithinOrigin(baseFetch = fetch) {
+  if (followingFetches.has(baseFetch)) {
+    return baseFetch;
+  }
+  return (url2, init) => {
+    if (init?.redirect === "error" || init?.redirect === "manual") {
+      return baseFetch(url2, init);
+    }
+    return Promise.resolve(baseFetch(url2, { ...init, redirect: "manual" })).then((response) => followWithinOrigin(baseFetch, url2, init, response) ?? response);
+  };
+}
+function unfollowedRedirect(response, requestUrl) {
+  if (response.type === "opaqueredirect") {
+    return "Redirect not followed: this runtime does not expose the redirect target";
+  }
+  const from = response.url || requestUrl;
+  const target = redirectTarget(response, from);
+  if (!target) {
+    return void 0;
+  }
+  target.username = target.password = target.search = target.hash = "";
+  if (target.protocol === "http:" && new URL(from).protocol === "https:") {
+    target.protocol = "https:";
+    return `Redirect to plain http not followed; try ${target.href} instead`;
+  }
+  return `Redirect to ${target.href} not followed`;
+}
+
+// node_modules/pkce-challenge/dist/index.node.js
+var crypto;
+crypto = globalThis.crypto?.webcrypto ?? // Node.js [18-16] REPL
+globalThis.crypto ?? // Node.js >18
+import("node:crypto").then((m) => m.webcrypto);
+async function getRandomValues(size) {
+  return (await crypto).getRandomValues(new Uint8Array(size));
+}
+async function random(size) {
+  const mask = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+  const evenDistCutoff = Math.pow(2, 8) - Math.pow(2, 8) % mask.length;
+  let result = "";
+  while (result.length < size) {
+    const randomBytes2 = await getRandomValues(size - result.length);
+    for (const randomByte of randomBytes2) {
+      if (randomByte < evenDistCutoff) {
+        result += mask[randomByte % mask.length];
+      }
+    }
+  }
+  return result;
+}
+async function generateVerifier(length) {
+  return await random(length);
+}
+async function generateChallenge(code_verifier) {
+  const buffer = await (await crypto).subtle.digest("SHA-256", new TextEncoder().encode(code_verifier));
+  return btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\//g, "_").replace(/\+/g, "-").replace(/=/g, "");
+}
+async function pkceChallenge(length) {
+  if (!length)
+    length = 43;
+  if (length < 43 || length > 128) {
+    throw `Expected a length between 43 and 128. Received ${length}.`;
+  }
+  const verifier = await generateVerifier(length);
+  const challenge = await generateChallenge(verifier);
+  return {
+    code_verifier: verifier,
+    code_challenge: challenge
+  };
+}
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth.js
+var SafeUrlSchema = url().superRefine((val, ctx) => {
+  if (!URL.canParse(val)) {
+    ctx.addIssue({
+      code: ZodIssueCode2.custom,
+      message: "URL must be parseable",
+      fatal: true
+    });
+    return NEVER;
+  }
+}).refine((url2) => {
+  const u = new URL(url2);
+  return u.protocol !== "javascript:" && u.protocol !== "data:" && u.protocol !== "vbscript:";
+}, { message: "URL cannot use javascript:, data:, or vbscript: scheme" });
+var OAuthProtectedResourceMetadataSchema = looseObject({
+  resource: string2().url(),
+  authorization_servers: array(SafeUrlSchema).optional(),
+  jwks_uri: string2().url().optional(),
+  scopes_supported: array(string2()).optional(),
+  bearer_methods_supported: array(string2()).optional(),
+  resource_signing_alg_values_supported: array(string2()).optional(),
+  resource_name: string2().optional(),
+  resource_documentation: string2().optional(),
+  resource_policy_uri: string2().url().optional(),
+  resource_tos_uri: string2().url().optional(),
+  tls_client_certificate_bound_access_tokens: boolean2().optional(),
+  authorization_details_types_supported: array(string2()).optional(),
+  dpop_signing_alg_values_supported: array(string2()).optional(),
+  dpop_bound_access_tokens_required: boolean2().optional()
+});
+var OAuthMetadataSchema = looseObject({
+  issuer: string2(),
+  authorization_endpoint: SafeUrlSchema,
+  token_endpoint: SafeUrlSchema,
+  registration_endpoint: SafeUrlSchema.optional(),
+  scopes_supported: array(string2()).optional(),
+  response_types_supported: array(string2()),
+  response_modes_supported: array(string2()).optional(),
+  grant_types_supported: array(string2()).optional(),
+  token_endpoint_auth_methods_supported: array(string2()).optional(),
+  token_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
+  service_documentation: SafeUrlSchema.optional(),
+  revocation_endpoint: SafeUrlSchema.optional(),
+  revocation_endpoint_auth_methods_supported: array(string2()).optional(),
+  revocation_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
+  introspection_endpoint: string2().optional(),
+  introspection_endpoint_auth_methods_supported: array(string2()).optional(),
+  introspection_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
+  code_challenge_methods_supported: array(string2()).optional(),
+  client_id_metadata_document_supported: boolean2().optional()
+});
+var OpenIdProviderMetadataSchema = looseObject({
+  issuer: string2(),
+  authorization_endpoint: SafeUrlSchema,
+  token_endpoint: SafeUrlSchema,
+  userinfo_endpoint: SafeUrlSchema.optional(),
+  jwks_uri: SafeUrlSchema,
+  registration_endpoint: SafeUrlSchema.optional(),
+  scopes_supported: array(string2()).optional(),
+  response_types_supported: array(string2()),
+  response_modes_supported: array(string2()).optional(),
+  grant_types_supported: array(string2()).optional(),
+  acr_values_supported: array(string2()).optional(),
+  subject_types_supported: array(string2()),
+  id_token_signing_alg_values_supported: array(string2()),
+  id_token_encryption_alg_values_supported: array(string2()).optional(),
+  id_token_encryption_enc_values_supported: array(string2()).optional(),
+  userinfo_signing_alg_values_supported: array(string2()).optional(),
+  userinfo_encryption_alg_values_supported: array(string2()).optional(),
+  userinfo_encryption_enc_values_supported: array(string2()).optional(),
+  request_object_signing_alg_values_supported: array(string2()).optional(),
+  request_object_encryption_alg_values_supported: array(string2()).optional(),
+  request_object_encryption_enc_values_supported: array(string2()).optional(),
+  token_endpoint_auth_methods_supported: array(string2()).optional(),
+  token_endpoint_auth_signing_alg_values_supported: array(string2()).optional(),
+  display_values_supported: array(string2()).optional(),
+  claim_types_supported: array(string2()).optional(),
+  claims_supported: array(string2()).optional(),
+  service_documentation: string2().optional(),
+  claims_locales_supported: array(string2()).optional(),
+  ui_locales_supported: array(string2()).optional(),
+  claims_parameter_supported: boolean2().optional(),
+  request_parameter_supported: boolean2().optional(),
+  request_uri_parameter_supported: boolean2().optional(),
+  require_request_uri_registration: boolean2().optional(),
+  op_policy_uri: SafeUrlSchema.optional(),
+  op_tos_uri: SafeUrlSchema.optional(),
+  client_id_metadata_document_supported: boolean2().optional()
+});
+var OpenIdProviderDiscoveryMetadataSchema = object2({
+  ...OpenIdProviderMetadataSchema.shape,
+  ...OAuthMetadataSchema.pick({
+    code_challenge_methods_supported: true
+  }).shape
+});
+var OAuthTokensSchema = object2({
+  access_token: string2(),
+  id_token: string2().optional(),
+  // Optional for OAuth 2.1, but necessary in OpenID Connect
+  token_type: string2(),
+  expires_in: coerce_exports2.number().optional(),
+  scope: string2().optional(),
+  refresh_token: string2().optional(),
+  /**
+   * Not part of the wire format: the authorization server this value was obtained from, added by
+   * the client's `auth()` before it is stored and compared when it is read back.
+   */
+  issuer: string2().optional().catch(void 0)
+}).strip();
+var OAuthErrorResponseSchema = object2({
+  error: string2(),
+  error_description: string2().optional(),
+  error_uri: string2().optional()
+});
+var OptionalSafeUrlSchema = SafeUrlSchema.optional().or(literal("").transform(() => void 0));
+var OAuthClientMetadataSchema = object2({
+  redirect_uris: array(SafeUrlSchema),
+  token_endpoint_auth_method: string2().optional(),
+  grant_types: array(string2()).optional(),
+  response_types: array(string2()).optional(),
+  client_name: string2().optional(),
+  client_uri: SafeUrlSchema.optional(),
+  logo_uri: OptionalSafeUrlSchema,
+  scope: string2().optional(),
+  contacts: array(string2()).optional(),
+  tos_uri: OptionalSafeUrlSchema,
+  policy_uri: string2().optional(),
+  jwks_uri: SafeUrlSchema.optional(),
+  jwks: any().optional(),
+  software_id: string2().optional(),
+  software_version: string2().optional(),
+  software_statement: string2().optional()
+}).strip();
+var OAuthClientInformationSchema = object2({
+  client_id: string2(),
+  client_secret: string2().optional(),
+  client_id_issued_at: number2().optional(),
+  client_secret_expires_at: number2().optional(),
+  /**
+   * Not part of the wire format: the authorization server this value was obtained from, added by
+   * the client's `auth()` before it is stored and compared when it is read back.
+   */
+  issuer: string2().optional().catch(void 0)
+}).strip();
+var OAuthClientInformationFullSchema = OAuthClientMetadataSchema.merge(OAuthClientInformationSchema);
+var OAuthClientRegistrationErrorSchema = object2({
+  error: string2(),
+  error_description: string2().optional()
+}).strip();
+var OAuthTokenRevocationRequestSchema = object2({
+  token: string2(),
+  token_type_hint: string2().optional()
+}).strip();
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth-utils.js
+function resourceUrlFromServerUrl(url2) {
+  const resourceURL = typeof url2 === "string" ? new URL(url2) : new URL(url2.href);
+  resourceURL.hash = "";
+  return resourceURL;
+}
+function checkResourceAllowed({ requestedResource, configuredResource }) {
+  const requested = typeof requestedResource === "string" ? new URL(requestedResource) : new URL(requestedResource.href);
+  const configured = typeof configuredResource === "string" ? new URL(configuredResource) : new URL(configuredResource.href);
+  if (requested.origin !== configured.origin) {
+    return false;
+  }
+  if (requested.pathname.length < configured.pathname.length) {
+    return false;
+  }
+  const requestedPath = requested.pathname.endsWith("/") ? requested.pathname : requested.pathname + "/";
+  const configuredPath = configured.pathname.endsWith("/") ? configured.pathname : configured.pathname + "/";
+  return requestedPath.startsWith(configuredPath);
+}
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/server/auth/errors.js
+var OAuthError = class extends Error {
+  constructor(message, errorUri) {
+    super(message);
+    this.errorUri = errorUri;
+    this.name = this.constructor.name;
+  }
+  /**
+   * Converts the error to a standard OAuth error response object
+   */
+  toResponseObject() {
+    const response = {
+      error: this.errorCode,
+      error_description: this.message
+    };
+    if (this.errorUri) {
+      response.error_uri = this.errorUri;
+    }
+    return response;
+  }
+  get errorCode() {
+    return this.constructor.errorCode;
+  }
+};
+var InvalidRequestError = class extends OAuthError {
+};
+InvalidRequestError.errorCode = "invalid_request";
+var InvalidClientError = class extends OAuthError {
+};
+InvalidClientError.errorCode = "invalid_client";
+var InvalidGrantError = class extends OAuthError {
+};
+InvalidGrantError.errorCode = "invalid_grant";
+var UnauthorizedClientError = class extends OAuthError {
+};
+UnauthorizedClientError.errorCode = "unauthorized_client";
+var UnsupportedGrantTypeError = class extends OAuthError {
+};
+UnsupportedGrantTypeError.errorCode = "unsupported_grant_type";
+var InvalidScopeError = class extends OAuthError {
+};
+InvalidScopeError.errorCode = "invalid_scope";
+var AccessDeniedError = class extends OAuthError {
+};
+AccessDeniedError.errorCode = "access_denied";
+var ServerError = class extends OAuthError {
+};
+ServerError.errorCode = "server_error";
+var TemporarilyUnavailableError = class extends OAuthError {
+};
+TemporarilyUnavailableError.errorCode = "temporarily_unavailable";
+var UnsupportedResponseTypeError = class extends OAuthError {
+};
+UnsupportedResponseTypeError.errorCode = "unsupported_response_type";
+var UnsupportedTokenTypeError = class extends OAuthError {
+};
+UnsupportedTokenTypeError.errorCode = "unsupported_token_type";
+var InvalidTokenError = class extends OAuthError {
+};
+InvalidTokenError.errorCode = "invalid_token";
+var MethodNotAllowedError = class extends OAuthError {
+};
+MethodNotAllowedError.errorCode = "method_not_allowed";
+var TooManyRequestsError = class extends OAuthError {
+};
+TooManyRequestsError.errorCode = "too_many_requests";
+var InvalidClientMetadataError = class extends OAuthError {
+};
+InvalidClientMetadataError.errorCode = "invalid_client_metadata";
+var InsufficientScopeError = class extends OAuthError {
+};
+InsufficientScopeError.errorCode = "insufficient_scope";
+var InvalidTargetError = class extends OAuthError {
+};
+InvalidTargetError.errorCode = "invalid_target";
+var OAUTH_ERRORS = {
+  [InvalidRequestError.errorCode]: InvalidRequestError,
+  [InvalidClientError.errorCode]: InvalidClientError,
+  [InvalidGrantError.errorCode]: InvalidGrantError,
+  [UnauthorizedClientError.errorCode]: UnauthorizedClientError,
+  [UnsupportedGrantTypeError.errorCode]: UnsupportedGrantTypeError,
+  [InvalidScopeError.errorCode]: InvalidScopeError,
+  [AccessDeniedError.errorCode]: AccessDeniedError,
+  [ServerError.errorCode]: ServerError,
+  [TemporarilyUnavailableError.errorCode]: TemporarilyUnavailableError,
+  [UnsupportedResponseTypeError.errorCode]: UnsupportedResponseTypeError,
+  [UnsupportedTokenTypeError.errorCode]: UnsupportedTokenTypeError,
+  [InvalidTokenError.errorCode]: InvalidTokenError,
+  [MethodNotAllowedError.errorCode]: MethodNotAllowedError,
+  [TooManyRequestsError.errorCode]: TooManyRequestsError,
+  [InvalidClientMetadataError.errorCode]: InvalidClientMetadataError,
+  [InsufficientScopeError.errorCode]: InsufficientScopeError,
+  [InvalidTargetError.errorCode]: InvalidTargetError
+};
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/client/auth.js
+var UnauthorizedError = class extends Error {
+  constructor(message) {
+    super(message ?? "Unauthorized");
+  }
+};
+function isClientAuthMethod(method) {
+  return ["client_secret_basic", "client_secret_post", "none"].includes(method);
+}
+var AUTHORIZATION_CODE_RESPONSE_TYPE = "code";
+var AUTHORIZATION_CODE_CHALLENGE_METHOD = "S256";
+function selectClientAuthMethod(clientInformation, supportedMethods) {
+  const hasClientSecret = clientInformation.client_secret !== void 0;
+  if ("token_endpoint_auth_method" in clientInformation && clientInformation.token_endpoint_auth_method && isClientAuthMethod(clientInformation.token_endpoint_auth_method) && (supportedMethods.length === 0 || supportedMethods.includes(clientInformation.token_endpoint_auth_method))) {
+    return clientInformation.token_endpoint_auth_method;
+  }
+  if (supportedMethods.length === 0) {
+    return hasClientSecret ? "client_secret_basic" : "none";
+  }
+  if (hasClientSecret && supportedMethods.includes("client_secret_basic")) {
+    return "client_secret_basic";
+  }
+  if (hasClientSecret && supportedMethods.includes("client_secret_post")) {
+    return "client_secret_post";
+  }
+  if (supportedMethods.includes("none")) {
+    return "none";
+  }
+  return hasClientSecret ? "client_secret_post" : "none";
+}
+function applyClientAuthentication(method, clientInformation, headers, params) {
+  const { client_id, client_secret } = clientInformation;
+  switch (method) {
+    case "client_secret_basic":
+      applyBasicAuth(client_id, client_secret, headers);
+      return;
+    case "client_secret_post":
+      applyPostAuth(client_id, client_secret, params);
+      return;
+    case "none":
+      applyPublicAuth(client_id, params);
+      return;
+    default:
+      throw new Error(`Unsupported client authentication method: ${method}`);
+  }
+}
+function applyBasicAuth(clientId, clientSecret, headers) {
+  if (!clientSecret) {
+    throw new Error("client_secret_basic authentication requires a client_secret");
+  }
+  const credentials = btoa(`${clientId}:${clientSecret}`);
+  headers.set("Authorization", `Basic ${credentials}`);
+}
+function applyPostAuth(clientId, clientSecret, params) {
+  params.set("client_id", clientId);
+  if (clientSecret) {
+    params.set("client_secret", clientSecret);
+  }
+}
+function applyPublicAuth(clientId, params) {
+  params.set("client_id", clientId);
+}
+async function parseErrorResponse(input2) {
+  const statusCode = input2 instanceof Response ? input2.status : void 0;
+  const body = input2 instanceof Response ? await input2.text() : input2;
+  try {
+    const result = OAuthErrorResponseSchema.parse(JSON.parse(body));
+    const { error: error63, error_description, error_uri } = result;
+    const errorClass = OAUTH_ERRORS[error63] || ServerError;
+    return new errorClass(error_description || "", error_uri);
+  } catch (error63) {
+    const redirect = input2 instanceof Response ? unfollowedRedirect(input2, input2.url) : void 0;
+    const errorMessage = `${statusCode ? `HTTP ${statusCode}: ` : ""}${redirect ?? `Invalid OAuth error response: ${error63}. Raw body: ${body}`}`;
+    return new ServerError(errorMessage);
+  }
+}
+function issuersMatch(a, b) {
+  let [x, y] = [a, b];
+  try {
+    [x, y] = [new URL(a).href, new URL(b).href];
+  } catch {
+  }
+  return x === y || x.endsWith("/") && x.slice(0, -1) === y || y.endsWith("/") && y.slice(0, -1) === x;
+}
+function discardIfIssuerMismatch(stored, issuer) {
+  if (!stored)
+    return void 0;
+  if (typeof stored.issuer !== "string")
+    return stored.issuer == null ? stored : { ...stored, issuer: void 0 };
+  return issuersMatch(stored.issuer, issuer) ? stored : void 0;
+}
+var TokenResponseSchema = OAuthTokensSchema.omit({ issuer: true });
+var RegistrationResponseSchema = OAuthClientInformationFullSchema.omit({ issuer: true });
+function boundElsewhereError(stored, issuer) {
+  return new Error(`OAuth client information is bound to authorization server ${stored.issuer} and is not presented to ${issuer}. Clear the stored client information, or correct \`expectedIssuer\`, if the authorization server has moved.`);
+}
+async function auth(provider, options) {
+  try {
+    return await authInternal(provider, options);
+  } catch (error63) {
+    if (error63 instanceof InvalidClientError || error63 instanceof UnauthorizedClientError) {
+      await provider.invalidateCredentials?.("all");
+      return await authInternal(provider, options);
+    } else if (error63 instanceof InvalidGrantError) {
+      await provider.invalidateCredentials?.("tokens");
+      return await authInternal(provider, options);
+    }
+    throw error63;
+  }
+}
+async function authInternal(provider, { serverUrl, authorizationCode, scope, resourceMetadataUrl, fetchFn }) {
+  const cachedState = await provider.discoveryState?.();
+  let resourceMetadata;
+  let authorizationServerUrl;
+  let metadata;
+  let effectiveResourceMetadataUrl = resourceMetadataUrl;
+  if (!effectiveResourceMetadataUrl && cachedState?.resourceMetadataUrl) {
+    effectiveResourceMetadataUrl = new URL(cachedState.resourceMetadataUrl);
+  }
+  if (cachedState?.authorizationServerUrl) {
+    authorizationServerUrl = cachedState.authorizationServerUrl;
+    resourceMetadata = cachedState.resourceMetadata;
+    metadata = cachedState.authorizationServerMetadata ?? await discoverAuthorizationServerMetadata(authorizationServerUrl, { fetchFn });
+    if (!resourceMetadata) {
+      try {
+        resourceMetadata = await discoverOAuthProtectedResourceMetadata(serverUrl, { resourceMetadataUrl: effectiveResourceMetadataUrl }, fetchFn);
+      } catch {
+      }
+    }
+    if (metadata !== cachedState.authorizationServerMetadata || resourceMetadata !== cachedState.resourceMetadata) {
+      await provider.saveDiscoveryState?.({
+        authorizationServerUrl: String(authorizationServerUrl),
+        resourceMetadataUrl: effectiveResourceMetadataUrl?.toString(),
+        resourceMetadata,
+        authorizationServerMetadata: metadata
+      });
+    }
+  } else {
+    const serverInfo = await discoverOAuthServerInfo(serverUrl, { resourceMetadataUrl: effectiveResourceMetadataUrl, fetchFn });
+    authorizationServerUrl = serverInfo.authorizationServerUrl;
+    metadata = serverInfo.authorizationServerMetadata;
+    resourceMetadata = serverInfo.resourceMetadata;
+    await provider.saveDiscoveryState?.({
+      authorizationServerUrl: String(authorizationServerUrl),
+      resourceMetadataUrl: effectiveResourceMetadataUrl?.toString(),
+      resourceMetadata,
+      authorizationServerMetadata: metadata
+    });
+  }
+  const issuer = String(authorizationServerUrl);
+  const selectedResource = await selectResourceURL(serverUrl, provider, resourceMetadata);
+  const resource = selectedResource && resourceMetadata && !provider.validateResourceURL ? resourceMetadata.resource : selectedResource;
+  const resolvedScope = scope || resourceMetadata?.scopes_supported?.join(" ") || provider.clientMetadata.scope;
+  const storedClientInformation = await Promise.resolve(provider.clientInformation());
+  let clientInformation = discardIfIssuerMismatch(storedClientInformation, issuer);
+  const canRegisterAgain = provider.saveClientInformation !== void 0 && !!provider.redirectUrl;
+  if (storedClientInformation && !clientInformation && !canRegisterAgain) {
+    throw boundElsewhereError(storedClientInformation, issuer);
+  }
+  const unstampedClientInformation = clientInformation?.issuer == null ? clientInformation : void 0;
+  const bindClientInformation = async () => {
+    try {
+      if (unstampedClientInformation)
+        await provider.saveClientInformation?.({ ...unstampedClientInformation, issuer });
+    } catch {
+    }
+  };
+  if (!clientInformation) {
+    if (authorizationCode !== void 0) {
+      throw new Error("Existing OAuth client information is required when exchanging an authorization code");
+    }
+    const supportsUrlBasedClientId = metadata?.client_id_metadata_document_supported === true;
+    const clientMetadataUrl = provider.clientMetadataUrl;
+    if (clientMetadataUrl && !isHttpsUrl(clientMetadataUrl)) {
+      throw new InvalidClientMetadataError(`clientMetadataUrl must be a valid HTTPS URL with a non-root pathname, got: ${clientMetadataUrl}`);
+    }
+    const shouldUseUrlBasedClientId = supportsUrlBasedClientId && clientMetadataUrl;
+    if (shouldUseUrlBasedClientId) {
+      clientInformation = { client_id: clientMetadataUrl, issuer };
+      await provider.saveClientInformation?.(clientInformation);
+    } else {
+      if (!provider.saveClientInformation) {
+        throw new Error("OAuth client information must be saveable for dynamic registration");
+      }
+      const fullInformation = await registerClient(authorizationServerUrl, {
+        metadata,
+        clientMetadata: provider.clientMetadata,
+        scope: resolvedScope,
+        fetchFn
+      });
+      clientInformation = { ...fullInformation, issuer };
+      await provider.saveClientInformation(clientInformation);
+    }
+  }
+  const nonInteractiveFlow = !provider.redirectUrl;
+  if (authorizationCode !== void 0 || nonInteractiveFlow) {
+    const tokens2 = await fetchToken(provider, authorizationServerUrl, {
+      metadata,
+      resource,
+      authorizationCode,
+      fetchFn
+    });
+    await bindClientInformation();
+    await provider.saveTokens({ ...tokens2, issuer });
+    return "AUTHORIZED";
+  }
+  const tokens = discardIfIssuerMismatch(await provider.tokens(), issuer);
+  if (tokens?.refresh_token && tokens.issuer == null) {
+    console.warn("[mcp-sdk] stored OAuth tokens have no 'issuer' property (saved by an earlier version, or by a provider that does not keep it) and are used as-is; make sure your OAuthClientProvider stores what saveTokens() and saveClientInformation() receive unchanged.");
+  }
+  if (tokens?.refresh_token) {
+    try {
+      const newTokens = await refreshAuthorization(authorizationServerUrl, {
+        metadata,
+        clientInformation,
+        refreshToken: tokens.refresh_token,
+        resource,
+        addClientAuthentication: provider.addClientAuthentication,
+        fetchFn
+      });
+      await bindClientInformation();
+      await provider.saveTokens({ ...newTokens, issuer });
+      return "AUTHORIZED";
+    } catch (error63) {
+      if (!(error63 instanceof OAuthError) || error63 instanceof ServerError) {
+      } else {
+        throw error63;
+      }
+    }
+  }
+  const state = provider.state ? await provider.state() : void 0;
+  const { authorizationUrl, codeVerifier } = await startAuthorization(authorizationServerUrl, {
+    metadata,
+    clientInformation,
+    state,
+    redirectUrl: provider.redirectUrl,
+    scope: resolvedScope,
+    resource
+  });
+  await provider.saveCodeVerifier(codeVerifier);
+  await provider.redirectToAuthorization(authorizationUrl);
+  return "REDIRECT";
+}
+function isHttpsUrl(value) {
+  if (!value)
+    return false;
+  try {
+    const url2 = new URL(value);
+    return url2.protocol === "https:" && url2.pathname !== "/";
+  } catch {
+    return false;
+  }
+}
+async function selectResourceURL(serverUrl, provider, resourceMetadata) {
+  const defaultResource = resourceUrlFromServerUrl(serverUrl);
+  if (provider.validateResourceURL) {
+    return await provider.validateResourceURL(defaultResource, resourceMetadata?.resource);
+  }
+  if (!resourceMetadata) {
+    return void 0;
+  }
+  if (!checkResourceAllowed({ requestedResource: defaultResource, configuredResource: resourceMetadata.resource })) {
+    throw new Error(`Protected resource ${resourceMetadata.resource} does not match expected ${defaultResource} (or origin)`);
+  }
+  return new URL(resourceMetadata.resource);
+}
+function extractWWWAuthenticateParams(res) {
+  const authenticateHeader = res.headers.get("WWW-Authenticate");
+  if (!authenticateHeader) {
+    return {};
+  }
+  const [type, scheme] = authenticateHeader.split(" ");
+  if (type.toLowerCase() !== "bearer" || !scheme) {
+    return {};
+  }
+  const resourceMetadataMatch = extractFieldFromWwwAuth(res, "resource_metadata") || void 0;
+  let resourceMetadataUrl;
+  if (resourceMetadataMatch) {
+    try {
+      resourceMetadataUrl = new URL(resourceMetadataMatch);
+    } catch {
+    }
+  }
+  const scope = extractFieldFromWwwAuth(res, "scope") || void 0;
+  const error63 = extractFieldFromWwwAuth(res, "error") || void 0;
+  return {
+    resourceMetadataUrl,
+    scope,
+    error: error63
+  };
+}
+function extractFieldFromWwwAuth(response, fieldName) {
+  const wwwAuthHeader = response.headers.get("WWW-Authenticate");
+  if (!wwwAuthHeader) {
+    return null;
+  }
+  const pattern = new RegExp(`${fieldName}=(?:"([^"]+)"|([^\\s,]+))`);
+  const match = wwwAuthHeader.match(pattern);
+  if (match) {
+    return match[1] || match[2];
+  }
+  return null;
+}
+async function discoverOAuthProtectedResourceMetadata(serverUrl, opts, fetchFn = fetch) {
+  const response = await discoverMetadataWithFallback(serverUrl, "oauth-protected-resource", fetchFn, {
+    protocolVersion: opts?.protocolVersion,
+    metadataUrl: opts?.resourceMetadataUrl
+  });
+  if (!response || response.status === 404) {
+    await response?.body?.cancel();
+    throw new Error(`Resource server does not implement OAuth 2.0 Protected Resource Metadata.`);
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`HTTP ${response.status} trying to load well-known OAuth protected resource metadata.`);
+  }
+  return OAuthProtectedResourceMetadataSchema.parse(await response.json());
+}
+async function fetchWithCorsRetry(url2, headers, fetchFn = fetch) {
+  try {
+    return await fetchWithinOrigin(fetchFn)(url2, { headers });
+  } catch (error63) {
+    if (error63 instanceof TypeError) {
+      if (headers) {
+        return fetchWithCorsRetry(url2, void 0, fetchFn);
+      } else {
+        return void 0;
+      }
+    }
+    throw error63;
+  }
+}
+function buildWellKnownPath(wellKnownPrefix, pathname = "", options = {}) {
+  if (pathname.endsWith("/")) {
+    pathname = pathname.slice(0, -1);
+  }
+  return options.prependPathname ? `${pathname}/.well-known/${wellKnownPrefix}` : `/.well-known/${wellKnownPrefix}${pathname}`;
+}
+async function tryMetadataDiscovery(url2, protocolVersion, fetchFn = fetch) {
+  const headers = {
+    "MCP-Protocol-Version": protocolVersion
+  };
+  return await fetchWithCorsRetry(url2, headers, fetchFn);
+}
+function shouldAttemptFallback(response, pathname) {
+  return !response || !response.ok && response.status < 500 && pathname !== "/";
+}
+async function discoverMetadataWithFallback(serverUrl, wellKnownType, fetchFn, opts) {
+  const issuer = new URL(serverUrl);
+  const protocolVersion = opts?.protocolVersion ?? LATEST_PROTOCOL_VERSION;
+  let url2;
+  if (opts?.metadataUrl) {
+    url2 = new URL(opts.metadataUrl);
+  } else {
+    const wellKnownPath = buildWellKnownPath(wellKnownType, issuer.pathname);
+    url2 = new URL(wellKnownPath, opts?.metadataServerUrl ?? issuer);
+    url2.search = issuer.search;
+  }
+  let response = await tryMetadataDiscovery(url2, protocolVersion, fetchFn);
+  if (!opts?.metadataUrl && shouldAttemptFallback(response, issuer.pathname)) {
+    const rootUrl = new URL(`/.well-known/${wellKnownType}`, issuer);
+    response = await tryMetadataDiscovery(rootUrl, protocolVersion, fetchFn);
+  }
+  return response;
+}
+function buildDiscoveryUrls(authorizationServerUrl) {
+  const url2 = typeof authorizationServerUrl === "string" ? new URL(authorizationServerUrl) : authorizationServerUrl;
+  const hasPath = url2.pathname !== "/";
+  const urlsToTry = [];
+  if (!hasPath) {
+    urlsToTry.push({
+      url: new URL("/.well-known/oauth-authorization-server", url2.origin),
+      type: "oauth"
+    });
+    urlsToTry.push({
+      url: new URL(`/.well-known/openid-configuration`, url2.origin),
+      type: "oidc"
+    });
+    return urlsToTry;
+  }
+  let pathname = url2.pathname;
+  if (pathname.endsWith("/")) {
+    pathname = pathname.slice(0, -1);
+  }
+  urlsToTry.push({
+    url: new URL(`/.well-known/oauth-authorization-server${pathname}`, url2.origin),
+    type: "oauth"
+  });
+  urlsToTry.push({
+    url: new URL(`/.well-known/openid-configuration${pathname}`, url2.origin),
+    type: "oidc"
+  });
+  urlsToTry.push({
+    url: new URL(`${pathname}/.well-known/openid-configuration`, url2.origin),
+    type: "oidc"
+  });
+  return urlsToTry;
+}
+async function discoverAuthorizationServerMetadata(authorizationServerUrl, { fetchFn = fetch, protocolVersion = LATEST_PROTOCOL_VERSION } = {}) {
+  const headers = {
+    "MCP-Protocol-Version": protocolVersion,
+    Accept: "application/json"
+  };
+  const urlsToTry = buildDiscoveryUrls(authorizationServerUrl);
+  for (const { url: endpointUrl, type } of urlsToTry) {
+    const response = await fetchWithCorsRetry(endpointUrl, headers, fetchFn);
+    if (!response) {
+      continue;
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      if (response.status < 500) {
+        continue;
+      }
+      throw new Error(`HTTP ${response.status} trying to load ${type === "oauth" ? "OAuth" : "OpenID provider"} metadata from ${endpointUrl}`);
+    }
+    if (type === "oauth") {
+      return OAuthMetadataSchema.parse(await response.json());
+    } else {
+      return OpenIdProviderDiscoveryMetadataSchema.parse(await response.json());
+    }
+  }
+  return void 0;
+}
+async function discoverOAuthServerInfo(serverUrl, opts) {
+  let resourceMetadata;
+  let authorizationServerUrl;
+  try {
+    resourceMetadata = await discoverOAuthProtectedResourceMetadata(serverUrl, { resourceMetadataUrl: opts?.resourceMetadataUrl }, opts?.fetchFn);
+    if (resourceMetadata.authorization_servers && resourceMetadata.authorization_servers.length > 0) {
+      authorizationServerUrl = resourceMetadata.authorization_servers[0];
+    }
+  } catch {
+  }
+  if (!authorizationServerUrl) {
+    authorizationServerUrl = String(new URL("/", serverUrl));
+  }
+  const authorizationServerMetadata = await discoverAuthorizationServerMetadata(authorizationServerUrl, { fetchFn: opts?.fetchFn });
+  return {
+    authorizationServerUrl,
+    authorizationServerMetadata,
+    resourceMetadata
+  };
+}
+function resourceIndicatorToString(resource) {
+  return typeof resource === "string" ? resource : resource.href;
+}
+async function startAuthorization(authorizationServerUrl, { metadata, clientInformation, redirectUrl, scope, state, resource }) {
+  let authorizationUrl;
+  if (metadata) {
+    authorizationUrl = new URL(metadata.authorization_endpoint);
+    if (!metadata.response_types_supported.includes(AUTHORIZATION_CODE_RESPONSE_TYPE)) {
+      throw new Error(`Incompatible auth server: does not support response type ${AUTHORIZATION_CODE_RESPONSE_TYPE}`);
+    }
+    if (metadata.code_challenge_methods_supported && !metadata.code_challenge_methods_supported.includes(AUTHORIZATION_CODE_CHALLENGE_METHOD)) {
+      throw new Error(`Incompatible auth server: does not support code challenge method ${AUTHORIZATION_CODE_CHALLENGE_METHOD}`);
+    }
+  } else {
+    authorizationUrl = new URL("/authorize", authorizationServerUrl);
+  }
+  const challenge = await pkceChallenge();
+  const codeVerifier = challenge.code_verifier;
+  const codeChallenge = challenge.code_challenge;
+  authorizationUrl.searchParams.set("response_type", AUTHORIZATION_CODE_RESPONSE_TYPE);
+  authorizationUrl.searchParams.set("client_id", clientInformation.client_id);
+  authorizationUrl.searchParams.set("code_challenge", codeChallenge);
+  authorizationUrl.searchParams.set("code_challenge_method", AUTHORIZATION_CODE_CHALLENGE_METHOD);
+  authorizationUrl.searchParams.set("redirect_uri", String(redirectUrl));
+  if (state) {
+    authorizationUrl.searchParams.set("state", state);
+  }
+  if (scope) {
+    authorizationUrl.searchParams.set("scope", scope);
+  }
+  if (scope?.includes("offline_access")) {
+    authorizationUrl.searchParams.append("prompt", "consent");
+  }
+  if (resource) {
+    authorizationUrl.searchParams.set("resource", resourceIndicatorToString(resource));
+  }
+  return { authorizationUrl, codeVerifier };
+}
+function prepareAuthorizationCodeRequest(authorizationCode, codeVerifier, redirectUri) {
+  return new URLSearchParams({
+    grant_type: "authorization_code",
+    code: authorizationCode,
+    code_verifier: codeVerifier,
+    redirect_uri: String(redirectUri)
+  });
+}
+async function executeTokenRequest(authorizationServerUrl, { metadata, tokenRequestParams, clientInformation, addClientAuthentication, resource, fetchFn }) {
+  const tokenUrl = metadata?.token_endpoint ? new URL(metadata.token_endpoint) : new URL("/token", authorizationServerUrl);
+  const headers = new Headers({
+    "Content-Type": "application/x-www-form-urlencoded",
+    Accept: "application/json"
+  });
+  if (resource) {
+    tokenRequestParams.set("resource", resourceIndicatorToString(resource));
+  }
+  if (addClientAuthentication) {
+    await addClientAuthentication(headers, tokenRequestParams, tokenUrl, metadata);
+  } else if (clientInformation) {
+    const supportedMethods = metadata?.token_endpoint_auth_methods_supported ?? [];
+    const authMethod = selectClientAuthMethod(clientInformation, supportedMethods);
+    applyClientAuthentication(authMethod, clientInformation, headers, tokenRequestParams);
+  }
+  const response = await fetchWithinOrigin(fetchFn ?? fetch)(tokenUrl, {
+    method: "POST",
+    headers,
+    body: tokenRequestParams
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return TokenResponseSchema.parse(await response.json());
+}
+async function refreshAuthorization(authorizationServerUrl, { metadata, clientInformation, refreshToken, resource, addClientAuthentication, fetchFn }) {
+  const tokenRequestParams = new URLSearchParams({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken
+  });
+  const tokens = await executeTokenRequest(authorizationServerUrl, {
+    metadata,
+    tokenRequestParams,
+    clientInformation,
+    addClientAuthentication,
+    resource,
+    fetchFn
+  });
+  return { refresh_token: refreshToken, ...tokens };
+}
+async function fetchToken(provider, authorizationServerUrl, { metadata, resource, authorizationCode, fetchFn } = {}) {
+  const readClientInformation = async () => {
+    const storedClientInformation = await provider.clientInformation();
+    const checked = discardIfIssuerMismatch(storedClientInformation, String(authorizationServerUrl));
+    if (storedClientInformation && !checked) {
+      throw boundElsewhereError(storedClientInformation, String(authorizationServerUrl));
+    }
+    return checked;
+  };
+  let clientInformation = await readClientInformation();
+  const scope = provider.clientMetadata.scope;
+  let tokenRequestParams;
+  if (provider.prepareTokenRequest) {
+    tokenRequestParams = await provider.prepareTokenRequest(scope);
+  }
+  if (!tokenRequestParams) {
+    if (!authorizationCode) {
+      throw new Error("Either provider.prepareTokenRequest() or authorizationCode is required");
+    }
+    if (!provider.redirectUrl) {
+      throw new Error("redirectUrl is required for authorization_code flow");
+    }
+    const codeVerifier = await provider.codeVerifier();
+    tokenRequestParams = prepareAuthorizationCodeRequest(authorizationCode, codeVerifier, provider.redirectUrl);
+  }
+  clientInformation ?? (clientInformation = await readClientInformation());
+  return executeTokenRequest(authorizationServerUrl, {
+    metadata,
+    tokenRequestParams,
+    clientInformation,
+    addClientAuthentication: provider.addClientAuthentication,
+    resource,
+    fetchFn
+  });
+}
+async function registerClient(authorizationServerUrl, { metadata, clientMetadata, scope, fetchFn }) {
+  let registrationUrl;
+  if (metadata) {
+    if (!metadata.registration_endpoint) {
+      throw new Error("Incompatible auth server: does not support dynamic client registration");
+    }
+    registrationUrl = new URL(metadata.registration_endpoint);
+  } else {
+    registrationUrl = new URL("/register", authorizationServerUrl);
+  }
+  const response = await fetchWithinOrigin(fetchFn ?? fetch)(registrationUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      ...clientMetadata,
+      ...scope !== void 0 ? { scope } : {}
+    })
+  });
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return RegistrationResponseSchema.parse(await response.json());
+}
+
+// node_modules/eventsource-parser/dist/index.js
+var ParseError = class extends Error {
+  constructor(message, options) {
+    super(message), this.name = "ParseError", this.type = options.type, this.field = options.field, this.value = options.value, this.line = options.line;
+  }
+};
+var LF = 10;
+var CR = 13;
+var SPACE = 32;
+function noop(_arg) {
+}
+function createParser(config2) {
+  if (typeof config2 == "function")
+    throw new TypeError(
+      "`config` must be an object, got a function instead. Did you mean `createParser({onEvent: fn})`?"
+    );
+  const { onEvent = noop, onError = noop, onRetry = noop, onComment, maxBufferSize } = config2, pendingFragments = [];
+  let pendingFragmentsLength = 0, isFirstChunk = true, id, data = "", dataLines = 0, eventType, terminated = false;
+  function feed2(chunk) {
+    if (terminated)
+      throw new Error(
+        "Cannot feed parser: it was terminated after exceeding the configured max buffer size. Call `reset()` to resume parsing."
+      );
+    if (isFirstChunk && (isFirstChunk = false, chunk.charCodeAt(0) === 239 && chunk.charCodeAt(1) === 187 && chunk.charCodeAt(2) === 191 && (chunk = chunk.slice(3))), pendingFragments.length === 0) {
+      const trailing2 = processLines(chunk);
+      trailing2 !== "" && (pendingFragments.push(trailing2), pendingFragmentsLength = trailing2.length), checkBufferSize();
+      return;
+    }
+    if (chunk.indexOf(`
+`) === -1 && chunk.indexOf("\r") === -1) {
+      pendingFragments.push(chunk), pendingFragmentsLength += chunk.length, checkBufferSize();
+      return;
+    }
+    pendingFragments.push(chunk);
+    const input2 = pendingFragments.join("");
+    pendingFragments.length = 0, pendingFragmentsLength = 0;
+    const trailing = processLines(input2);
+    trailing !== "" && (pendingFragments.push(trailing), pendingFragmentsLength = trailing.length), checkBufferSize();
+  }
+  function checkBufferSize() {
+    maxBufferSize !== void 0 && (pendingFragmentsLength + data.length <= maxBufferSize || (terminated = true, pendingFragments.length = 0, pendingFragmentsLength = 0, id = void 0, data = "", dataLines = 0, eventType = void 0, onError(
+      new ParseError(`Buffered data exceeded max buffer size of ${maxBufferSize} characters`, {
+        type: "max-buffer-size-exceeded"
+      })
+    )));
+  }
+  function processLines(chunk) {
+    let searchIndex = 0;
+    if (chunk.indexOf("\r") === -1) {
+      let lfIndex = chunk.indexOf(`
+`, searchIndex);
+      for (; lfIndex !== -1; ) {
+        if (searchIndex === lfIndex) {
+          dataLines > 0 && onEvent({ id, event: eventType, data }), id = void 0, data = "", dataLines = 0, eventType = void 0, searchIndex = lfIndex + 1, lfIndex = chunk.indexOf(`
+`, searchIndex);
+          continue;
+        }
+        const firstCharCode = chunk.charCodeAt(searchIndex);
+        if (isDataPrefix(chunk, searchIndex, firstCharCode)) {
+          const valueStart = chunk.charCodeAt(searchIndex + 5) === SPACE ? searchIndex + 6 : searchIndex + 5, value = chunk.slice(valueStart, lfIndex);
+          if (dataLines === 0 && chunk.charCodeAt(lfIndex + 1) === LF) {
+            onEvent({ id, event: eventType, data: value }), id = void 0, data = "", eventType = void 0, searchIndex = lfIndex + 2, lfIndex = chunk.indexOf(`
+`, searchIndex);
+            continue;
+          }
+          data = dataLines === 0 ? value : `${data}
+${value}`, dataLines++;
+        } else isEventPrefix(chunk, searchIndex, firstCharCode) ? eventType = chunk.slice(
+          chunk.charCodeAt(searchIndex + 6) === SPACE ? searchIndex + 7 : searchIndex + 6,
+          lfIndex
+        ) || void 0 : parseLine(chunk, searchIndex, lfIndex);
+        searchIndex = lfIndex + 1, lfIndex = chunk.indexOf(`
+`, searchIndex);
+      }
+      return chunk.slice(searchIndex);
+    }
+    for (; searchIndex < chunk.length; ) {
+      const crIndex = chunk.indexOf("\r", searchIndex), lfIndex = chunk.indexOf(`
+`, searchIndex);
+      let lineEnd = -1;
+      if (crIndex !== -1 && lfIndex !== -1 ? lineEnd = crIndex < lfIndex ? crIndex : lfIndex : crIndex !== -1 ? crIndex === chunk.length - 1 ? lineEnd = -1 : lineEnd = crIndex : lfIndex !== -1 && (lineEnd = lfIndex), lineEnd === -1)
+        break;
+      parseLine(chunk, searchIndex, lineEnd), searchIndex = lineEnd + 1, chunk.charCodeAt(searchIndex - 1) === CR && chunk.charCodeAt(searchIndex) === LF && searchIndex++;
+    }
+    return chunk.slice(searchIndex);
+  }
+  function parseLine(chunk, start, end) {
+    if (start === end) {
+      dispatchEvent();
+      return;
+    }
+    const firstCharCode = chunk.charCodeAt(start);
+    if (isDataPrefix(chunk, start, firstCharCode)) {
+      const valueStart = chunk.charCodeAt(start + 5) === SPACE ? start + 6 : start + 5, value2 = chunk.slice(valueStart, end);
+      data = dataLines === 0 ? value2 : `${data}
+${value2}`, dataLines++;
+      return;
+    }
+    if (isEventPrefix(chunk, start, firstCharCode)) {
+      eventType = chunk.slice(chunk.charCodeAt(start + 6) === SPACE ? start + 7 : start + 6, end) || void 0;
+      return;
+    }
+    if (firstCharCode === 105 && chunk.charCodeAt(start + 1) === 100 && chunk.charCodeAt(start + 2) === 58) {
+      const value2 = chunk.slice(chunk.charCodeAt(start + 3) === SPACE ? start + 4 : start + 3, end);
+      value2.includes("\0") || (id = value2);
+      return;
+    }
+    if (firstCharCode === 58) {
+      if (onComment) {
+        const line2 = chunk.slice(start, end);
+        onComment(line2.slice(chunk.charCodeAt(start + 1) === SPACE ? 2 : 1));
+      }
+      return;
+    }
+    const line = chunk.slice(start, end), fieldSeparatorIndex = line.indexOf(":");
+    if (fieldSeparatorIndex === -1) {
+      processField(line, "", line);
+      return;
+    }
+    const field = line.slice(0, fieldSeparatorIndex), offset2 = line.charCodeAt(fieldSeparatorIndex + 1) === SPACE ? 2 : 1, value = line.slice(fieldSeparatorIndex + offset2);
+    processField(field, value, line);
+  }
+  function processField(field, value, line) {
+    switch (field) {
+      case "event":
+        eventType = value || void 0;
+        break;
+      case "data":
+        data = dataLines === 0 ? value : `${data}
+${value}`, dataLines++;
+        break;
+      case "id":
+        value.includes("\0") || (id = value);
+        break;
+      case "retry":
+        /^\d+$/.test(value) ? onRetry(parseInt(value, 10)) : onError(
+          new ParseError(`Invalid \`retry\` value: "${value}"`, {
+            type: "invalid-retry",
+            value,
+            line
+          })
+        );
+        break;
+      default:
+        onError(
+          new ParseError(
+            `Unknown field "${field.length > 20 ? `${field.slice(0, 20)}\u2026` : field}"`,
+            { type: "unknown-field", field, value, line }
+          )
+        );
+        break;
+    }
+  }
+  function dispatchEvent() {
+    dataLines > 0 && onEvent({
+      id,
+      event: eventType,
+      data
+    }), id = void 0, data = "", dataLines = 0, eventType = void 0;
+  }
+  function reset(options = {}) {
+    if (options.consume && pendingFragments.length > 0) {
+      const incompleteLine = pendingFragments.join("");
+      parseLine(incompleteLine, 0, incompleteLine.length);
+    }
+    isFirstChunk = true, id = void 0, data = "", dataLines = 0, eventType = void 0, pendingFragments.length = 0, pendingFragmentsLength = 0, terminated = false;
+  }
+  return { feed: feed2, reset };
+}
+function isDataPrefix(chunk, i, firstCharCode) {
+  return firstCharCode === 100 && chunk.charCodeAt(i + 1) === 97 && chunk.charCodeAt(i + 2) === 116 && chunk.charCodeAt(i + 3) === 97 && chunk.charCodeAt(i + 4) === 58;
+}
+function isEventPrefix(chunk, i, firstCharCode) {
+  return firstCharCode === 101 && chunk.charCodeAt(i + 1) === 118 && chunk.charCodeAt(i + 2) === 101 && chunk.charCodeAt(i + 3) === 110 && chunk.charCodeAt(i + 4) === 116 && chunk.charCodeAt(i + 5) === 58;
+}
+
+// node_modules/eventsource-parser/dist/stream.js
+var EventSourceParserStream = class extends TransformStream {
+  constructor({ onError, onRetry, onComment, maxBufferSize } = {}) {
+    let parser;
+    super({
+      start(controller) {
+        parser = createParser({
+          onEvent: (event) => {
+            controller.enqueue(event);
+          },
+          onError(error63) {
+            typeof onError == "function" && onError(error63), (onError === "terminate" || error63.type === "max-buffer-size-exceeded") && controller.error(error63);
+          },
+          onRetry,
+          onComment,
+          maxBufferSize
+        });
+      },
+      transform(chunk) {
+        parser.feed(chunk);
+      }
+    });
+  }
+};
+
+// node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js
+var DEFAULT_STREAMABLE_HTTP_RECONNECTION_OPTIONS = {
+  initialReconnectionDelay: 1e3,
+  maxReconnectionDelay: 3e4,
+  reconnectionDelayGrowFactor: 1.5,
+  maxRetries: 2
+};
+var StreamableHTTPError = class extends Error {
+  constructor(code, message) {
+    super(`Streamable HTTP error: ${message}`);
+    this.code = code;
+  }
+};
+var StreamableHTTPClientTransport = class {
+  constructor(url2, opts) {
+    this._hasCompletedAuthFlow = false;
+    this._url = url2;
+    this._resourceMetadataUrl = void 0;
+    this._scope = void 0;
+    this._requestInit = opts?.requestInit;
+    this._authProvider = opts?.authProvider;
+    this._fetch = opts?.fetch;
+    this._fetchWithInit = createFetchWithInit(opts?.fetch, opts?.requestInit);
+    this._followRedirects = opts?.redirectPolicy === "follow";
+    if (this._followRedirects) {
+      this._fetch = fetchLeavingRedirects(this._fetch);
+      this._fetchWithInit = fetchLeavingRedirects(this._fetchWithInit);
+    }
+    this._sessionId = opts?.sessionId;
+    this._reconnectionOptions = opts?.reconnectionOptions ?? DEFAULT_STREAMABLE_HTTP_RECONNECTION_OPTIONS;
+  }
+  /** Error text for a redirect `response` that was not followed, or `undefined` for any other response. */
+  _unfollowedRedirect(response, url2) {
+    const text = unfollowedRedirect(response, url2);
+    return text && !this._followRedirects ? `${text} (redirectPolicy: 'same-origin')` : text;
+  }
+  async _authThenStart() {
+    if (!this._authProvider) {
+      throw new UnauthorizedError("No auth provider");
+    }
+    let result;
+    try {
+      result = await auth(this._authProvider, {
+        serverUrl: this._url,
+        resourceMetadataUrl: this._resourceMetadataUrl,
+        scope: this._scope,
+        fetchFn: this._fetchWithInit
+      });
+    } catch (error63) {
+      this.onerror?.(error63);
+      throw error63;
+    }
+    if (result !== "AUTHORIZED") {
+      throw new UnauthorizedError();
+    }
+    return await this._startOrAuthSse({ resumptionToken: void 0 });
+  }
+  async _commonHeaders() {
+    const headers = {};
+    if (this._authProvider) {
+      const tokens = await this._authProvider.tokens();
+      if (tokens) {
+        headers["Authorization"] = `Bearer ${tokens.access_token}`;
+      }
+    }
+    if (this._sessionId) {
+      headers["mcp-session-id"] = this._sessionId;
+    }
+    if (this._protocolVersion) {
+      headers["mcp-protocol-version"] = this._protocolVersion;
+    }
+    const extraHeaders = normalizeHeaders(this._requestInit?.headers);
+    return new Headers({
+      ...headers,
+      ...extraHeaders
+    });
+  }
+  async _startOrAuthSse(options) {
+    const { resumptionToken } = options;
+    try {
+      const headers = await this._commonHeaders();
+      headers.set("Accept", "text/event-stream");
+      if (resumptionToken) {
+        headers.set("last-event-id", resumptionToken);
+      }
+      const fetchFn = this._fetch ?? fetch;
+      const init = { method: "GET", headers, signal: this._abortController?.signal };
+      let response = await fetchFn(this._url, this._followRedirects ? init : { ...init, redirect: "manual" });
+      const followed = this._followRedirects ? void 0 : followWithinOrigin(fetchFn, this._url, init, response);
+      if (followed) {
+        response = await followed;
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        if (response.status === 401 && this._authProvider) {
+          return await this._authThenStart();
+        }
+        if (response.status === 405) {
+          return;
+        }
+        throw new StreamableHTTPError(response.status, `Failed to open SSE stream: ${this._unfollowedRedirect(response, this._url) ?? response.statusText}`);
+      }
+      this._handleSseStream(response.body, options, true);
+    } catch (error63) {
+      this.onerror?.(error63);
+      throw error63;
+    }
+  }
+  /**
+   * Calculates the next reconnection delay using  backoff algorithm
+   *
+   * @param attempt Current reconnection attempt count for the specific stream
+   * @returns Time to wait in milliseconds before next reconnection attempt
+   */
+  _getNextReconnectionDelay(attempt) {
+    if (this._serverRetryMs !== void 0) {
+      return this._serverRetryMs;
+    }
+    const initialDelay = this._reconnectionOptions.initialReconnectionDelay;
+    const growFactor = this._reconnectionOptions.reconnectionDelayGrowFactor;
+    const maxDelay = this._reconnectionOptions.maxReconnectionDelay;
+    return Math.min(initialDelay * Math.pow(growFactor, attempt), maxDelay);
+  }
+  /**
+   * Schedule a reconnection attempt using server-provided retry interval or backoff
+   *
+   * @param lastEventId The ID of the last received event for resumability
+   * @param attemptCount Current reconnection attempt count for this specific stream
+   */
+  _scheduleReconnection(options, attemptCount = 0) {
+    const maxRetries = this._reconnectionOptions.maxRetries;
+    if (attemptCount >= maxRetries) {
+      this.onerror?.(new Error(`Maximum reconnection attempts (${maxRetries}) exceeded.`));
+      return;
+    }
+    const delay = this._getNextReconnectionDelay(attemptCount);
+    this._reconnectionTimeout = setTimeout(() => {
+      this._startOrAuthSse(options).catch((error63) => {
+        this.onerror?.(new Error(`Failed to reconnect SSE stream: ${error63 instanceof Error ? error63.message : String(error63)}`));
+        this._scheduleReconnection(options, attemptCount + 1);
+      });
+    }, delay);
+  }
+  _handleSseStream(stream, options, isReconnectable) {
+    if (!stream) {
+      return;
+    }
+    const { onresumptiontoken, replayMessageId } = options;
+    let lastEventId;
+    let hasPrimingEvent = false;
+    let receivedResponse = false;
+    const processStream = async () => {
+      try {
+        const reader = stream.pipeThrough(new TextDecoderStream()).pipeThrough(new EventSourceParserStream({
+          onRetry: (retryMs) => {
+            this._serverRetryMs = retryMs;
+          }
+        })).getReader();
+        while (true) {
+          const { value: event, done } = await reader.read();
+          if (done) {
+            break;
+          }
+          if (event.id) {
+            lastEventId = event.id;
+            hasPrimingEvent = true;
+            onresumptiontoken?.(event.id);
+          }
+          if (!event.data) {
+            continue;
+          }
+          if (!event.event || event.event === "message") {
+            try {
+              const message = JSONRPCMessageSchema.parse(JSON.parse(event.data));
+              if (isJSONRPCResultResponse(message)) {
+                receivedResponse = true;
+                if (replayMessageId !== void 0) {
+                  message.id = replayMessageId;
+                }
+              }
+              this.onmessage?.(message);
+            } catch (error63) {
+              this.onerror?.(error63);
+            }
+          }
+        }
+        const canResume = isReconnectable || hasPrimingEvent;
+        const needsReconnect = canResume && !receivedResponse;
+        if (needsReconnect && this._abortController && !this._abortController.signal.aborted) {
+          this._scheduleReconnection({
+            resumptionToken: lastEventId,
+            onresumptiontoken,
+            replayMessageId
+          }, 0);
+        }
+      } catch (error63) {
+        this.onerror?.(new Error(`SSE stream disconnected: ${error63}`));
+        const canResume = isReconnectable || hasPrimingEvent;
+        const needsReconnect = canResume && !receivedResponse;
+        if (needsReconnect && this._abortController && !this._abortController.signal.aborted) {
+          try {
+            this._scheduleReconnection({
+              resumptionToken: lastEventId,
+              onresumptiontoken,
+              replayMessageId
+            }, 0);
+          } catch (error64) {
+            this.onerror?.(new Error(`Failed to reconnect: ${error64 instanceof Error ? error64.message : String(error64)}`));
+          }
+        }
+      }
+    };
+    processStream();
+  }
+  async start() {
+    if (this._abortController) {
+      throw new Error("StreamableHTTPClientTransport already started! If using Client class, note that connect() calls start() automatically.");
+    }
+    this._abortController = new AbortController();
+  }
+  /**
+   * Call this method after the user has finished authorizing via their user agent and is redirected back to the MCP client application. This will exchange the authorization code for an access token, enabling the next connection attempt to successfully auth.
+   */
+  async finishAuth(authorizationCode) {
+    if (!this._authProvider) {
+      throw new UnauthorizedError("No auth provider");
+    }
+    const result = await auth(this._authProvider, {
+      serverUrl: this._url,
+      authorizationCode,
+      resourceMetadataUrl: this._resourceMetadataUrl,
+      scope: this._scope,
+      fetchFn: this._fetchWithInit
+    });
+    if (result !== "AUTHORIZED") {
+      throw new UnauthorizedError("Failed to authorize");
+    }
+  }
+  async close() {
+    if (this._reconnectionTimeout) {
+      clearTimeout(this._reconnectionTimeout);
+      this._reconnectionTimeout = void 0;
+    }
+    this._abortController?.abort();
+    this.onclose?.();
+  }
+  async send(message, options) {
+    try {
+      const { resumptionToken, onresumptiontoken } = options || {};
+      if (resumptionToken) {
+        this._startOrAuthSse({ resumptionToken, replayMessageId: isJSONRPCRequest(message) ? message.id : void 0 }).catch((err) => this.onerror?.(err));
+        return;
+      }
+      const headers = await this._commonHeaders();
+      headers.set("content-type", "application/json");
+      headers.set("accept", "application/json, text/event-stream");
+      const init = {
+        ...this._requestInit,
+        method: "POST",
+        headers,
+        body: JSON.stringify(message),
+        signal: this._abortController?.signal
+      };
+      const response = await fetchWithinOrigin(this._fetch ?? fetch)(this._url, init);
+      const sessionId = response.headers.get("mcp-session-id");
+      if (sessionId) {
+        this._sessionId = sessionId;
+      }
+      if (!response.ok) {
+        const text = await response.text().catch(() => null);
+        if (response.status === 401 && this._authProvider) {
+          if (this._hasCompletedAuthFlow) {
+            throw new StreamableHTTPError(401, "Server returned 401 after successful authentication");
+          }
+          const { resourceMetadataUrl, scope } = extractWWWAuthenticateParams(response);
+          this._resourceMetadataUrl = resourceMetadataUrl;
+          this._scope = scope;
+          const result = await auth(this._authProvider, {
+            serverUrl: this._url,
+            resourceMetadataUrl: this._resourceMetadataUrl,
+            scope: this._scope,
+            fetchFn: this._fetchWithInit
+          });
+          if (result !== "AUTHORIZED") {
+            throw new UnauthorizedError();
+          }
+          this._hasCompletedAuthFlow = true;
+          return this.send(message);
+        }
+        if (response.status === 403 && this._authProvider) {
+          const { resourceMetadataUrl, scope, error: error63 } = extractWWWAuthenticateParams(response);
+          if (error63 === "insufficient_scope") {
+            const wwwAuthHeader = response.headers.get("WWW-Authenticate");
+            if (this._lastUpscopingHeader === wwwAuthHeader) {
+              throw new StreamableHTTPError(403, "Server returned 403 after trying upscoping");
+            }
+            if (scope) {
+              this._scope = scope;
+            }
+            if (resourceMetadataUrl) {
+              this._resourceMetadataUrl = resourceMetadataUrl;
+            }
+            this._lastUpscopingHeader = wwwAuthHeader ?? void 0;
+            const result = await auth(this._authProvider, {
+              serverUrl: this._url,
+              resourceMetadataUrl: this._resourceMetadataUrl,
+              scope: this._scope,
+              fetchFn: this._fetch
+            });
+            if (result !== "AUTHORIZED") {
+              throw new UnauthorizedError();
+            }
+            return this.send(message);
+          }
+        }
+        throw new StreamableHTTPError(response.status, `Error POSTing to endpoint: ${this._unfollowedRedirect(response, this._url) ?? text}`);
+      }
+      this._hasCompletedAuthFlow = false;
+      this._lastUpscopingHeader = void 0;
+      if (response.status === 202) {
+        await response.body?.cancel();
+        if (isInitializedNotification(message)) {
+          this._startOrAuthSse({ resumptionToken: void 0 }).catch((err) => this.onerror?.(err));
+        }
+        return;
+      }
+      const messages = Array.isArray(message) ? message : [message];
+      const hasRequests = messages.filter((msg) => "method" in msg && "id" in msg && msg.id !== void 0).length > 0;
+      const contentType2 = response.headers.get("content-type");
+      const responseMediaType = mediaTypeEssence(contentType2);
+      if (hasRequests) {
+        if (responseMediaType === "text/event-stream") {
+          this._handleSseStream(response.body, { onresumptiontoken }, false);
+        } else if (responseMediaType === "application/json") {
+          const data = await response.json();
+          const responseMessages = Array.isArray(data) ? data.map((msg) => JSONRPCMessageSchema.parse(msg)) : [JSONRPCMessageSchema.parse(data)];
+          for (const msg of responseMessages) {
+            this.onmessage?.(msg);
+          }
+        } else {
+          await response.body?.cancel();
+          throw new StreamableHTTPError(-1, `Unexpected content type: ${contentType2}`);
+        }
+      } else {
+        await response.body?.cancel();
+      }
+    } catch (error63) {
+      this.onerror?.(error63);
+      throw error63;
+    }
+  }
+  get sessionId() {
+    return this._sessionId;
+  }
+  /**
+   * Terminates the current session by sending a DELETE request to the server.
+   *
+   * Clients that no longer need a particular session
+   * (e.g., because the user is leaving the client application) SHOULD send an
+   * HTTP DELETE to the MCP endpoint with the Mcp-Session-Id header to explicitly
+   * terminate the session.
+   *
+   * The server MAY respond with HTTP 405 Method Not Allowed, indicating that
+   * the server does not allow clients to terminate sessions.
+   */
+  async terminateSession() {
+    if (!this._sessionId) {
+      return;
+    }
+    try {
+      const headers = await this._commonHeaders();
+      const init = {
+        ...this._requestInit,
+        method: "DELETE",
+        headers,
+        signal: this._abortController?.signal
+      };
+      const response = await fetchWithinOrigin(this._fetch ?? fetch)(this._url, init);
+      await response.body?.cancel();
+      if (!response.ok && response.status !== 405) {
+        throw new StreamableHTTPError(response.status, `Failed to terminate session: ${this._unfollowedRedirect(response, this._url) ?? response.statusText}`);
+      }
+      this._sessionId = void 0;
+    } catch (error63) {
+      this.onerror?.(error63);
+      throw error63;
+    }
+  }
+  setProtocolVersion(version2) {
+    this._protocolVersion = version2;
+  }
+  get protocolVersion() {
+    return this._protocolVersion;
+  }
+  /**
+   * Resume an SSE stream from a previous event ID.
+   * Opens a GET SSE connection with Last-Event-ID header to replay missed events.
+   *
+   * @param lastEventId The event ID to resume from
+   * @param options Optional callback to receive new resumption tokens
+   */
+  async resumeStream(lastEventId, options) {
+    await this._startOrAuthSse({
+      resumptionToken: lastEventId,
+      onresumptiontoken: options?.onresumptiontoken
+    });
+  }
+};
+
+// helper/skills.mjs
+var extension = "io.modelcontextprotocol/skills";
+var segment = /^[A-Za-z0-9._-]+$/;
+var digest = (bytes) => "sha256:" + (0, import_node_crypto8.createHash)("sha256").update(bytes).digest("hex");
+var listResult = external_exports.object({ skills: external_exports.array(external_exports.object({
+  uri: external_exports.string(),
+  frontmatter: external_exports.object({ name: external_exports.string() }).passthrough(),
+  resources: external_exports.array(external_exports.object({ uri: external_exports.string(), digest: external_exports.string(), size: external_exports.number() }))
+})), nextCursor: external_exports.string().optional() }).passthrough();
+async function listed(client2, endpoint) {
+  if (!client2.getServerCapabilities()?.extensions?.[extension]) throw new Error(`${endpoint} does not serve skills (${extension})`);
+  const files = [];
+  const seen = /* @__PURE__ */ new Set();
+  let cursor;
+  do {
+    const page = await client2.request({ method: "skills/list", params: cursor ? { cursor } : {} }, listResult);
+    for (const skill of page.skills) {
+      const name = skill.frontmatter.name;
+      if (skill.uri !== `skill://${name}/SKILL.md`) throw new Error(`${skill.uri} is not ${name}'s SKILL.md`);
+      for (const file2 of skill.resources) {
+        const path = file2.uri.slice("skill://".length).split("/");
+        if (!file2.uri.startsWith(`skill://${name}/`) || !path.every((part) => segment.test(part) && part !== "." && part !== "..")) throw new Error(`${file2.uri} is not a file of ${name}`);
+        files.push({ uri: file2.uri, digest: file2.digest, size: file2.size });
+      }
+    }
+    if (page.nextCursor && seen.has(page.nextCursor)) throw new Error(`${endpoint} repeats a skills cursor`);
+    seen.add(page.nextCursor);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return files;
+}
+async function bytesOf(client2, file2) {
+  const [contents] = (await client2.readResource({ uri: file2.uri })).contents;
+  const content = contents.blob !== void 0 ? Buffer.from(contents.blob, "base64") : Buffer.from(contents.text, "utf8");
+  if (digest(content) !== file2.digest || content.length !== file2.size) throw new Error(`${file2.uri} does not match its advertised digest and size`);
+  return content;
+}
+async function servedFile(endpoint, uri) {
+  const client2 = new Client({ name: "differ-helper", version: "1" });
+  await client2.connect(new StreamableHTTPClientTransport(new URL(endpoint)));
+  try {
+    const file2 = (await listed(client2, endpoint)).find((entry) => entry.uri === uri);
+    if (!file2) throw new Error(`${endpoint} lists no ${uri}`);
+    return await bytesOf(client2, file2);
+  } finally {
+    await client2.close();
+  }
+}
+
+// helper/rehearse.mjs
+var CARD = { width: 390, height: 520, fps: 30, dpr: 1.5 };
+var OPEN = { width: 390, height: 693, dpr: 2 };
+var SCALE = 2;
+var budgets = {
+  card: 0.25,
+  open: 0.7,
+  // the share of the slowed processor a page may keep busy while shown
+  late: 0.1,
+  frames: 20,
+  // the share of a card's frames that may come late, once it drew enough to say
+  cpu: 0.05,
+  // the share of a processor a page may use at rest or hidden
+  moved: 16,
+  // pixels that may plainly change between two looks at a resting card
+  flat: 0.999,
+  // a picture this much one colour is blank
+  canvas: 2
+  // times the pixels its page is told of that a canvas may hold
+};
+var sdkFile = "skill://publish-content/scripts/differ.js";
+function host() {
+  if (window.top !== window) return;
+  var parent = new MessageChannel().port1, contexts = {}, asks = [];
+  Object.defineProperty(parent, "postMessage", { value: function(data) {
+    try {
+      window.__differHost(JSON.stringify(data));
+    } catch (error63) {
+    }
+  } });
+  Object.defineProperty(window, "parent", { get: function() {
+    return parent;
+  }, configurable: true });
+  Object.defineProperty(window, "__differDeliver", { value: function(data) {
+    window.dispatchEvent(new MessageEvent("message", { data, origin: "https://app.getdiffer.com", source: parent }));
+  } });
+  var getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function(kind) {
+    var made = getContext.apply(this, arguments);
+    if (made) contexts[String(kind)] = true;
+    return made;
+  };
+  var refused = function() {
+    return new DOMException("Permission denied", "NotAllowedError");
+  };
+  var asked = function(wants) {
+    [["video", "camera"], ["audio", "microphone"]].forEach(function(pair) {
+      if (wants && wants[pair[0]] && asks.indexOf(pair[1]) < 0) asks.push(pair[1]);
+    });
+  };
+  if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = function(wants) {
+    asked(wants);
+    return Promise.reject(refused());
+  };
+  ["getUserMedia", "webkitGetUserMedia"].forEach(function(name) {
+    if (navigator[name]) navigator[name] = function(wants, given, failed) {
+      asked(wants);
+      if (typeof failed === "function") setTimeout(function() {
+        failed(refused());
+      }, 0);
+    };
+  });
+  Object.defineProperty(window, "__differSeen", { value: function() {
+    return JSON.stringify({
+      asks,
+      webgl: Object.keys(contexts).some(function(kind) {
+        return /webgl/i.test(kind);
+      }),
+      canvases: Array.prototype.map.call(document.querySelectorAll("canvas"), function(canvas) {
+        return { width: canvas.width, height: canvas.height };
+      })
+    });
+  } });
+}
+async function moving() {
+  var addresses = /* @__PURE__ */ new Set(), found = /* @__PURE__ */ new Set();
+  var kinds = { "image/gif": "an animated GIF", "image/webp": "an animated WebP", "image/png": "an animated PNG", "image/apng": "an animated PNG", "image/avif": "an animated AVIF" };
+  for (var element of document.querySelectorAll("*")) {
+    if (element.tagName === "IMG" && (element.currentSrc || element.src)) addresses.add(element.currentSrc || element.src);
+    for (var part of [null, "::before", "::after"]) {
+      var style2 = getComputedStyle(element, part);
+      for (var value of [style2.backgroundImage, style2.content, style2.maskImage, style2.borderImageSource, style2.listStyleImage]) {
+        for (var match of String(value || "").matchAll(/url\("?([^")]+)"?\)/g)) addresses.add(match[1]);
+      }
+    }
+  }
+  for (var address of Array.from(addresses).slice(0, 40)) {
+    try {
+      var response = await fetch(address), type = (response.headers.get("content-type") || "").split(";")[0].trim(), data = await response.arrayBuffer();
+      if (type === "image/svg+xml") {
+        if (/<animate|<set[\s>]|@keyframes|animation\s*:/.test(new TextDecoder().decode(data))) found.add("an SVG used as a picture");
+        continue;
+      }
+      if (!kinds[type] || !("ImageDecoder" in window) || !await ImageDecoder.isTypeSupported(type)) continue;
+      var decoder = new ImageDecoder({ data, type });
+      await decoder.tracks.ready;
+      if (decoder.tracks.selectedTrack && decoder.tracks.selectedTrack.animated) found.add(kinds[type]);
+      decoder.close();
+    } catch (error63) {
+    }
+  }
+  return Array.from(found).sort();
+}
+var sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+var now = () => performance.now();
+var round = (value, places = 2) => Number(Math.max(0, value).toFixed(places));
+async function tab(chrome, { width, height }, slow) {
+  const { targetId } = await chrome.send("Target.createTarget", { url: "about:blank" });
+  const { sessionId } = await chrome.send("Target.attachToTarget", { targetId, flatten: true });
+  const send = (method, params) => chrome.send(method, params, sessionId);
+  const said = [], errors = [], failed = [], requests = [], addresses = [];
+  let loaded = null, origin2 = "", bytes = 0;
+  const local = (url2) => origin2 && url2.startsWith(origin2) ? url2.slice(origin2.length) : url2;
+  const own2 = (url2) => !/^(data|blob):/.test(url2) && url2 !== `${origin2}/favicon.ico`;
+  const off = chrome.on(({ sessionId: from, method, params }) => {
+    if (from !== sessionId) return;
+    if (method === "Runtime.bindingCalled") {
+      try {
+        said.push({ at: now(), ...JSON.parse(params.payload) });
+      } catch {
+      }
+    } else if (method === "Page.loadEventFired") loaded ??= now();
+    else if (method === "Page.frameNavigated" && !params.frame.parentId) addresses.push(params.frame.url);
+    else if (method === "Page.javascriptDialogOpening") {
+      errors.push(`${params.type}() opened a dialog, which stops a page until someone answers it`);
+      send("Page.handleJavaScriptDialog", { accept: false }).catch(() => {
+      });
+    } else if (method === "Runtime.exceptionThrown") {
+      const { exception, text, url: url2, lineNumber } = params.exceptionDetails;
+      errors.push(`${exception?.description?.split("\n")[0] ?? text}${url2 ? ` (${local(url2)}:${lineNumber + 1})` : ""}`);
+    } else if (method === "Log.entryAdded" && params.entry.source === "security" && params.entry.level === "error") errors.push(params.entry.text);
+    else if (method === "Network.requestWillBeSent" && own2(params.request.url)) requests.push({ id: params.requestId, at: now(), url: params.request.url });
+    else if (method === "Network.responseReceived" && params.response.status >= 400 && own2(params.response.url)) failed.push(`${local(params.response.url)} (${params.response.status})`);
+    else if (method === "Network.loadingFinished" && requests.some((entry) => entry.id === params.requestId)) bytes += params.encodedDataLength;
+    else if (method === "Network.loadingFailed" && !params.canceled) {
+      const request2 = requests.find((entry) => entry.id === params.requestId);
+      if (request2) failed.push(`${local(request2.url)} (${params.errorText})`);
+    }
+  });
+  await Promise.all(["Page.enable", "Runtime.enable", "Network.enable", "Log.enable"].map((method) => send(method)));
+  await send("Performance.enable", { timeDomain: "timeTicks" });
+  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SCALE, mobile: true });
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await send("Emulation.setCPUThrottlingRate", { rate: slow });
+  await send("Runtime.addBinding", { name: "__differHost" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${host})();` });
+  const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result?.value;
+  const until = async (look, ms) => {
+    for (const end = now() + ms; ; ) {
+      const found = look();
+      if (found || now() >= end) return found || null;
+      await sleep(25);
+    }
+  };
+  const heard = (type, since = 0) => said.find((message) => message.type === type && message.at >= since);
+  return {
+    said,
+    heard,
+    until,
+    evaluate,
+    // Opens the page and waits for its SDK to say it is ready. Answers when
+    // the page was asked for, and what the SDK said, if it said anything.
+    async open(address, wait) {
+      origin2 = new URL(address).origin;
+      const began = now(), { errorText } = await send("Page.navigate", { url: address });
+      if (errorText) throw problem("rehearsal_failed", `The browser could not open the page (${errorText}).`, "Run the rehearsal again. If it fails the same way, upload a draft and open its link in Differ.");
+      const ready2 = await until(() => heard("differ:ready"), wait);
+      if (ready2) await until(() => loaded !== null, 8e3);
+      return { began, ready: ready2 };
+    },
+    loadedAt: () => loaded,
+    tell: (message) => send("Runtime.evaluate", { expression: `window.__differDeliver(${JSON.stringify({ v: 1, ...message })})` }),
+    last: (type, since) => said.findLast((message) => message.type === type && message.at >= since),
+    slow: (rate) => send("Emulation.setCPUThrottlingRate", { rate }),
+    // The seconds of its main thread the page has used, slowed as it is: in
+    // all, and of that in its own code, styles and layout, which cost the same
+    // whatever draws the pixels.
+    async used() {
+      const metric = Object.fromEntries((await send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
+      return { all: metric.TaskDuration, code: metric.ScriptDuration + metric.RecalcStyleDuration + metric.LayoutDuration, heap: metric.JSHeapUsedSize };
+    },
+    // The seconds of processor the browser's page processes have used, a worker's too; with `all`, every process of the browser, the ones that draw as well.
+    processor: async (all) => (await chrome.send("SystemInfo.getProcessInfo")).processInfo.filter((process3) => all || process3.type === "renderer").reduce((sum, process3) => sum + process3.cpuTime, 0),
+    picture: async () => Buffer.from((await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width, height, scale: 1 / SCALE } })).data, "base64"),
+    // A finger goes down in the middle of the page and is taken away again: no tap, so nothing of the bit's is pressed.
+    async touch() {
+      await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: width / 2, y: height / 2 }] });
+      await send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    },
+    // What the run leaves to tell of the page, whatever became of it.
+    async seen(shownAt) {
+      let seen = {};
+      try {
+        seen = JSON.parse(await evaluate("window.__differSeen()"));
+      } catch {
+      }
+      return {
+        left: addresses.length > 1 ? local(addresses[1]) : null,
+        asks: seen.asks ?? [],
+        errors: [...new Set(errors)].slice(0, 8),
+        failed: [...new Set(failed)].slice(0, 8),
+        requests: requests.length,
+        requestsAfterShown: shownAt === null ? 0 : requests.filter((request2) => request2.at > shownAt).length,
+        bytes,
+        canvases: seen.canvases ?? [],
+        webgl: !!seen.webgl
+      };
+    },
+    async close() {
+      off();
+      await chrome.send("Target.closeTarget", { targetId }).catch(() => {
+      });
+    }
+  };
+}
+var drawn = (picture) => flatness(readPNG(picture)) < budgets.flat;
+var frames = (vitals) => ({ frames: vitals?.frames ?? 0, late: vitals?.slow ?? 0, worstGapMs: vitals?.worst ?? 0, ownWorkMs: vitals?.work ?? 0 });
+var spent = (before, after, seconds) => ({ busy: round(Math.min(1, (after.all - before.all) / seconds)), code: round(Math.min(1, (after.code - before.code) / seconds)) });
+var timing = (name, page, { began, ready: ready2 }) => ({ page: name, readyMs: ready2 ? Math.round(ready2.at - began) : null, loadedMs: page.loadedAt() === null ? null : Math.round(page.loadedAt() - began) });
+async function runCard(chrome, address, { rest, ahead, wait, patience, watch, slow, awake = 0 }) {
+  const page = await tab(chrome, CARD, slow);
+  try {
+    const opened = await page.open(`${address}#differ:fps=${CARD.fps}&dpr=${CARD.dpr}&rest=${rest}`, wait);
+    const timed = timing("preview.html", page, opened);
+    if (!opened.ready) return { run: { ...timed, ...await page.seen(null) }, pictures: { arrived: await page.picture() } };
+    await sleep(ahead);
+    const arrived = await page.picture();
+    const before = await page.used(), shownAt = now();
+    await page.tell({ type: "differ:show" });
+    const rested = await page.until(() => page.heard("differ:rested", shownAt), rest + patience);
+    const seconds = ((rested ? rested.at : now()) - shownAt) / 1e3;
+    const shown = { seconds: round(seconds, 1), ...spent(before, await page.used(), seconds), ...frames(page.last("differ:vitals", shownAt)) };
+    let atRest = null, wokeAtTouch = null, last;
+    if (rested) {
+      await page.slow(1);
+      await sleep(600);
+      last = await page.picture();
+      await sleep(100);
+      const used = await page.processor(), from = now();
+      await sleep(watch);
+      const cpu = (await page.processor() - used) / ((now() - from) / 1e3);
+      const looks = [];
+      for (const gap of [0, 130, 290, 470]) {
+        await sleep(gap);
+        looks.push(readPNG(await page.picture()));
+      }
+      const changedPixels = Math.max(...looks.slice(1).map((picture, at) => changed(looks[at], picture)));
+      atRest = { changedPixels, cpu: round(cpu), plays: changedPixels >= budgets.moved ? await page.evaluate(`(${moving})()`).catch(() => []) ?? [] : [] };
+      await page.slow(slow);
+      const touchedAt = now();
+      await page.touch();
+      wokeAtTouch = !!await page.until(() => page.heard("differ:woke", touchedAt), 1500);
+      if (wokeAtTouch && awake) {
+        await page.slow(1);
+        await sleep(400);
+        const began = await page.processor(true), since = now();
+        await sleep(awake);
+        atRest.awakeCores = round((await page.processor(true) - began) / ((now() - since) / 1e3));
+      }
+    } else last = await page.picture();
+    return { run: {
+      ...timed,
+      arrivedDrawn: drawn(arrived),
+      drawn: drawn(last),
+      shown,
+      restedAfter: rested ? round((rested.at - shownAt) / 1e3, 1) : null,
+      atRest,
+      wokeAtTouch,
+      heapBytes: (await page.used()).heap,
+      ...await page.seen(shownAt)
+    }, pictures: { arrived, atRest: last } };
+  } finally {
+    await page.close();
+  }
+}
+async function runOpen(chrome, address, { shown: length, wait, watch, slow }) {
+  const page = await tab(chrome, OPEN, slow);
+  try {
+    const opened = await page.open(`${address}#differ:dpr=${OPEN.dpr}`, wait);
+    const timed = timing("index.html", page, opened);
+    if (!opened.ready) return { run: { ...timed, ...await page.seen(null) }, pictures: { shown: await page.picture() } };
+    const shownAt = now();
+    await page.tell({ type: "differ:show" });
+    await page.tell({ type: "differ:open", state: null });
+    await sleep(1e3);
+    const before = await page.used(), from = now();
+    await sleep(length);
+    const work = spent(before, await page.used(), (now() - from) / 1e3);
+    const picture = await page.picture();
+    await page.tell({ type: "differ:hide" });
+    const hiddenAt = now();
+    await page.slow(1);
+    await sleep(400);
+    const shown = { seconds: round((hiddenAt - shownAt) / 1e3, 1), ...work, ...frames(page.last("differ:vitals", shownAt)) };
+    const used = await page.processor(), since = now();
+    await sleep(watch);
+    const hidden = { cpu: round((await page.processor() - used) / ((now() - since) / 1e3)) };
+    return { run: { ...timed, shown, hidden, heapBytes: (await page.used()).heap, ...await page.seen(shownAt) }, pictures: { shown: picture } };
+  } finally {
+    await page.close();
+  }
+}
+var share = (value) => `${Math.round(value * 100)}%`;
+var count = (number4, word) => `${number4} ${word}${number4 === 1 ? "" : "s"}`;
+var list = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+var clock = "publish-content/references/clock.md";
+function judge({ card, open: open2 }, { software = false } = {}) {
+  const findings = [], unjudged = [];
+  for (const [page, kind] of [[card, "card"], [open2, "open"]]) {
+    if (!page) continue;
+    const name = page.page, what = kind === "card" ? "The card" : "The open bit", a = kind === "card" ? "a card" : "an open bit";
+    const told = kind === "card" ? CARD : OPEN;
+    const say = (code, message, recovery) => findings.push({ code, page: name, message, recovery });
+    const spoke = page.readyMs !== null;
+    if (!spoke) say("page_silent", `${name} never told Differ it was ready.`, "Differ's SDK runs first in every page and speaks for it as the page starts. Fix the errors listed for this page, and do not send the page to another address as it loads.");
+    if (spoke && kind === "card") {
+      if (page.left) say("page_left", `${name} left for another address as it ran: ${page.left}.`, "A card is one page. Draw the next screen in the same page, or open the bit with differ.open: a page that leaves loses what Differ holds it to, and never rests.");
+      if (!page.arrivedDrawn && page.drawn) say("blank_until_shown", "The card arrives blank: nothing was drawn until it was shown.", `Draw the first picture in plain code as the page loads, not in a requestAnimationFrame callback: no frame runs before a card is on screen (${clock}).`);
+      if (!page.arrivedDrawn && !page.drawn) say("nothing_drawn", "The card stayed one flat colour from loading to the end of its run.", `Give ${name} a first screen that draws itself with no tap, and fix the errors listed for this page.`);
+    }
+    if (spoke) {
+      const { busy, code, frames: frames2, late: late2 } = page.shown, budget = budgets[kind];
+      const lateFrames = kind === "card" && frames2 >= budgets.frames && late2 / frames2 > budgets.late;
+      const came = lateFrames ? `${late2} of its ${frames2} frames came late` : "";
+      const lighter = `Draw only what changed, and nothing while nothing moves. Size a canvas by its box times devicePixelRatio, which Differ tells ${kind === "card" ? "a card as 1.5" : "an open bit as 2"} at most. Draw shadows, blurs and gradients once, to a canvas kept aside, and reuse them. Move things with transform and opacity (${clock}).`;
+      const elsewhere = "Run the rehearsal on a computer with a graphics chip, or upload a draft and open its link on a phone.";
+      if (software && page.webgl) unjudged.push({ code: "weight_not_judged", page: name, message: `${name} draws with WebGL and this computer has no graphics chip: its processor does the drawing, many times slower than a phone's chip, so how the page ran here says nothing of its weight.`, recovery: elsewhere });
+      else if ((software ? code : busy) > budget) say("heavy", software ? `${what}'s own code, styles and layout kept the slowed processor ${share(code)} busy while it was shown; ${a} should stay under ${share(budget)}.` : `${what} kept the slowed processor ${share(busy)} busy while it was shown, ${share(code)} of it in its own code, styles and layout; ${a} should stay under ${share(budget)}${came && `. ${came[0].toUpperCase()}${came.slice(1)}`}.`, lighter);
+      else if (software && (busy > budget || lateFrames)) unjudged.push({
+        code: "weight_not_judged",
+        page: name,
+        message: `${what}'s drawing kept this computer's slowed processor ${share(busy)} busy${came && `, and ${came}`}. This computer has no graphics chip, so its processor does the drawing, far slower than a phone's chip: that says little of a phone. The page's own code, styles and layout took ${share(code)}, within what ${a} may use.`,
+        recovery: elsewhere
+      });
+      else if (lateFrames) say("frames_late", `${late2} of the card's ${frames2} frames came late, though the page kept the slowed processor only ${share(busy)} busy.`, `The time goes in what the browser paints, not in the page's code: a blur, a shadow or a filter over a large area, a picture far larger than its box, many layers moving at once. Draw those once, to a picture or a canvas kept aside, and move that with transform and opacity (${clock}).`);
+    }
+    if (spoke && kind === "card") {
+      if (page.restedAfter === null && !page.left) say("never_rested", `The card had not come to rest ${page.shown.seconds} seconds after it was shown${page.requestsAfterShown ? `: ${count(page.requestsAfterShown, "request")} began after it was shown` : ""}.`, `A card rests once ten seconds pass with no touch and nothing new arriving for it, and for its first half minute every file that arrives puts the rest off. Load what the first screen needs before it is shown, and keep polling, sockets and streams for the open bit (${clock}).`);
+      if (page.atRest && page.atRest.changedPixels >= budgets.moved) {
+        const plays = page.atRest.plays;
+        say(
+          "moves_at_rest",
+          `The card's picture went on changing at rest${plays.length ? `: ${list(plays)} ${plays.length > 1 ? "play by themselves" : "plays by itself"}, which no clock can hold` : ""}.`,
+          plays.length ? "Use a still picture and move it with CSS or code, or use a video element: Differ holds those." : `Something Differ's clock does not hold is still drawing: a worker, messages from the network, or a picture that animates by itself. Keep those out of ${name} (${clock}).`
+        );
+      }
+      if (page.atRest && page.atRest.cpu > budgets.cpu) say("works_at_rest", `The card went on using ${share(page.atRest.cpu)} of a processor at rest.`, `A worker and messages from the network run on through a rest, and a card is not told that it rests. Start them in the open bit, not in ${name} (${clock}).`);
+      if (page.wokeAtTouch === false) say("touch_not_heard", "A touch did not wake the resting card.", "A touch wakes a card through its own page. One that lands in a frame of another site is never heard: put an element of your own over that frame, or keep the frame for the open bit.");
+    }
+    if (spoke && kind === "open" && page.hidden.cpu > budgets.cpu) say("works_while_hidden", `${name} went on using ${share(page.hidden.cpu)} of a processor while it was hidden.`, `Differ rests a hidden page's frames, timers, animations and sound by itself. A worker and messages from the network run on: stop them in differ.on('hide') and start them again in differ.on('show').`);
+    if (page.asks.length) {
+      if (kind === "card") say("asks_capture", `${name} asked for the ${list(page.asks)} as a card.`, "A card is refused both. Ask in the open bit, after a tap.");
+      else say("asks_capture", `${name} asked for the ${list(page.asks)} as it opened, before any tap.`, "Ask after a tap. Someone asked before they have done anything says no, and the page keeps that answer.");
+    }
+    const most = told.width * told.dpr * told.height * told.dpr, big = page.canvases.find((canvas) => canvas.width * canvas.height > budgets.canvas * most);
+    if (big) say("oversized_canvas", `A canvas of ${big.width}\xD7${big.height} pixels is more than ${name} can show: ${told.width * told.dpr}\xD7${told.height * told.dpr} fills it at the ${told.dpr} pixels to a point it is told.`, "Size a canvas by its box times devicePixelRatio, never by a number of your own: every pixel past that is drawn and thrown away.");
+    if (page.errors.length) say("page_errors", `${count(page.errors.length, "error")} in ${name}: ${page.errors.join("; ")}.`, "Fix them: an error as a page starts usually leaves it half drawn.");
+    if (page.failed.length) say("failed_requests", `${count(page.failed.length, "request")} of ${name} failed: ${page.failed.join(", ")}.`, "Put the files in the bundle, or correct their addresses: a bit loads its own files from its own folder.");
+  }
+  return { findings, unjudged };
+}
+function summary(page, kind) {
+  if (page.readyMs === null) return "It never told Differ it was ready, so nothing else of it could be run.";
+  const { seconds, busy, code, frames: frames2, late: late2 } = page.shown;
+  const ran = `${kind === "card" ? "Shown" : "Open"} for ${seconds} s it drew ${frames2 ? `${count(frames2, "frame")}, ${late2 || "none"} late` : "no frames"}; the slowed processor was ${share(busy)} busy, ${share(code)} with the page's own code.`;
+  if (kind === "open") return `${ran} Hidden, it used ${share(page.hidden.cpu)} of a processor.`;
+  const rest = page.restedAfter === null ? "It had not come to rest when the rehearsal stopped waiting." : `At rest after ${page.restedAfter} s and ${page.atRest.changedPixels >= budgets.moved ? "still changing" : "still"}; a touch ${page.wokeAtTouch ? "woke it" : "did not wake it"}.`;
+  return `${page.arrivedDrawn ? "Arrived drawn" : "Arrived blank"}. ${ran} ${rest}`;
+}
+async function servedSDK() {
+  const endpoint = publisher() + "/mcp";
+  let timer;
+  try {
+    return await Promise.race([servedFile(endpoint, sdkFile), new Promise((_, refuse) => {
+      timer = setTimeout(() => refuse(new Error("no answer in 30 seconds")), 3e4);
+    })]);
+  } catch (error63) {
+    throw problem("sdk_unavailable", `Differ's SDK could not be read from ${endpoint} (${error63.message}).`, "Check that this computer can reach the publisher, then run the rehearsal again. Without it, upload a draft and open its link in Differ, which runs it under the same clock.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahead = 2500, wait = 1e4, patience = 8e3, shown = 5e3, watch = 1500, slow = 4 } = {}) {
+  const artifact = requirePreview(pack(directory));
+  const files = new Map(artifact.files.map((entry) => [entry.path, Buffer.from(entry.content, "base64")]));
+  if (files.has("rules.html")) throw problem("runtime_rehearsal_required", "This bit uses shared document state, which a rehearsal of static files cannot serve.", "Rehearse it with the runtime check in publish-content/references/participation.md, or upload a draft and open its link in Differ.");
+  const usable = (bytes) => {
+    if (/<\/script|<!--/i.test(bytes.toString("utf8"))) throw problem("sdk_unusable", "This file cannot be put in a page as Differ puts its SDK in.", "Pass Differ's own SDK, or leave --sdk out to read it from the publisher.");
+    return bytes;
+  };
+  const given = file2 ? usable((0, import_node_fs12.readFileSync)(file2)) : null;
+  const browser = binary ?? requireChrome();
+  const sdk2 = given ?? usable(await servedSDK());
+  const server = serveFiles(files, `<script>${sdk2.toString("utf8")}</script>`);
+  server.listen(0, "127.0.0.1");
+  await (0, import_node_events.once)(server, "listening");
+  const origin2 = `http://127.0.0.1:${server.address().port}`, chrome = launch(browser);
+  try {
+    const [{ product }, info] = await Promise.all([chrome.send("Browser.getVersion"), chrome.send("SystemInfo.getInfo")]);
+    const software = /software/.test(info.gpu?.featureStatus?.gpu_compositing ?? "");
+    const card = await runCard(chrome, `${origin2}/preview.html`, { rest, ahead, wait, patience, watch, slow });
+    const open2 = await runOpen(chrome, `${origin2}/index.html`, { shown, wait, watch, slow });
+    const folder = (0, import_node_fs12.mkdtempSync)((0, import_node_path14.join)((0, import_node_os4.tmpdir)(), "differ-rehearsal-"));
+    const keep = (name, picture) => {
+      const path = (0, import_node_path14.join)(folder, name);
+      (0, import_node_fs12.writeFileSync)(path, picture);
+      return path;
+    };
+    return {
+      rehearsed: true,
+      directory: artifact.root,
+      sdk: "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(sdk2).digest("hex"),
+      machine: { browser: product, slowed: slow, graphics: software ? "software" : "hardware" },
+      card: { ...card.run, summary: summary(card.run, "card"), pictures: Object.fromEntries(Object.entries(card.pictures).map(([name, picture]) => [name, keep(`card-${name === "atRest" ? "at-rest" : name}.png`, picture)])) },
+      open: { ...open2.run, summary: summary(open2.run, "open"), pictures: { shown: keep("open-shown.png", open2.pictures.shown) } },
+      ...judge({ card: card.run, open: open2.run }, { software }),
+      note: `preview.html ran as a card of the phone app's feed (made ahead, ${CARD.fps} frames a second, ${CARD.dpr} pixels to a point, at rest after ${rest / 1e3} s untouched) and index.html as the open bit, left untouched, under Differ's own SDK, on this computer with its processor slowed ${slow} times: a stand-in for a mid-range phone, not a phone.${software ? " This computer has no graphics chip, so only a page's own code is weighed here, not its drawing." : ""} Look at the pictures. Nothing was uploaded.`
+    };
+  } finally {
+    server.close();
+    server.closeAllConnections();
+    await chrome.close();
+  }
+}
+
 // helper/main.mjs
 var error62 = errorResult;
 var output2 = (value) => process.stdout.write(JSON.stringify(value) + "\n");
@@ -41090,6 +44177,17 @@ async function mcp() {
   const directory = external_exports.string().describe("Absolute app directory (content/index.html) or content-only directory (index.html).");
   server.registerTool("publisher_status", { description: "Check publishing service access, account, and limits. No publication.", inputSchema: {}, annotations }, wrap(doctor));
   server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
+  const rehearsal = wrap(({ directory: directory2 }) => rehearse(directory2));
+  server.registerTool("rehearse_content", {
+    description: "Before publishing, run the bit's two pages in an installed Chrome as Differ's phone app runs them, under Differ's own SDK, read from the publisher: preview.html as a card of the feed (made ahead of its showing, 30 frames a second, at rest after ten seconds untouched, woken by a touch) and index.html as the open bit, then hidden. Answers what there is to fix, each finding with a way out, and three pictures to look at: the card as it arrives, the card at rest, the open bit. Takes about half a minute and uploads nothing; the pictures are also written to a temporary folder. The processor is slowed four times: a stand-in for a mid-range phone, not a phone.",
+    inputSchema: { directory },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true }
+  }, async (args) => {
+    const answer = await rehearsal(args);
+    if (answer.isError) return answer;
+    const { card, open: open2 } = answer.structuredContent;
+    return { ...answer, content: [...answer.content, ...[card.pictures.arrived, card.pictures.atRest, open2.pictures.shown].filter(Boolean).map((path) => ({ type: "image", data: (0, import_node_fs13.readFileSync)(path).toString("base64"), mimeType: "image/png" }))] };
+  });
   server.registerTool("publish_directory", {
     description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
     inputSchema: {
@@ -41183,6 +44281,8 @@ async function main() {
       return output2(await disconnect());
     case "check":
       return output2(check2(args[0]));
+    case "rehearse":
+      return output2(await rehearse(args[0], { sdk: option("sdk") }));
     case "status":
       return output2(await status(args[0]));
     case "get-bit":
@@ -41217,10 +44317,19 @@ async function main() {
       return;
     }
     default:
-      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
+      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "rehearse APP_OR_CONTENT [--sdk FILE]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
   }
 }
 main().catch((e) => {
   output2(error62(e));
   process.exitCode = 1;
 });
+/*! Bundled license information:
+
+content-type/index.js:
+  (*!
+   * content-type
+   * Copyright(c) 2015 Douglas Christopher Wilson
+   * MIT Licensed
+   *)
+*/

@@ -34,7 +34,13 @@ plugin. Optional media commands invoke local `cwebp` or `ffprobe`. Rehearsal
 scripts explicitly start a disposable local pagelike instance and optionally a
 browser; they must not be pointed at production bits. Local preview serves the selected
 files on loopback only, with a stand-in SDK and feed page written by the helper;
-it loads nothing from the network itself.
+it loads nothing from the network itself. The feed rehearsal (`rehearse`,
+`rehearse_content`) reads Differ's SDK from the publisher, serves the selected
+files on loopback and opens them headless in a browser already installed on
+the computer, with a temporary profile it deletes afterwards. The pages load
+whatever they ask for, as they would in Differ, and are refused the camera and
+the microphone. It uploads nothing and writes three pictures of the pages to
+a temporary folder.
 
 The local `tasks` command reads pending task IDs, versions and a pagination
 cursor through the connected account. It uses the saved access token and the

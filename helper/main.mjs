@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { doctor, check, preview, publish, status, getBit, bind, connect, connectingAgents, connectionStatus, disconnect, uploadPlace, publishPlaceDraft } from './client.mjs';
 import { errorResult } from './diagnostics.mjs';
@@ -12,6 +13,7 @@ import { prepareTask } from './task-source.mjs';
 import { receiveTask } from './task-receipt.mjs';
 import { pollTasks, taskCursor } from './tasks.mjs';
 import { imageCandidate, inspectVideo } from './media.mjs';
+import { rehearse } from './rehearse.mjs';
 import metadata from '../package.json' with { type: 'json' };
 
 const error = errorResult;
@@ -26,6 +28,18 @@ async function mcp() {
   const directory = z.string().describe('Absolute app directory (content/index.html) or content-only directory (index.html).');
   server.registerTool('publisher_status', { description: 'Check publishing service access, account, and limits. No publication.', inputSchema: {}, annotations }, wrap(doctor));
   server.registerTool('check_content', { description: 'Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.', inputSchema: { directory }, annotations }, wrap(({ directory }) => check(directory)));
+  // The report, and the pictures it names, for an agent that can look at them.
+  const rehearsal = wrap(({ directory }) => rehearse(directory));
+  server.registerTool('rehearse_content', {
+    description: "Before publishing, run the bit's two pages in an installed Chrome as Differ's phone app runs them, under Differ's own SDK, read from the publisher: preview.html as a card of the feed (made ahead of its showing, 30 frames a second, at rest after ten seconds untouched, woken by a touch) and index.html as the open bit, then hidden. Answers what there is to fix, each finding with a way out, and three pictures to look at: the card as it arrives, the card at rest, the open bit. Takes about half a minute and uploads nothing; the pictures are also written to a temporary folder. The processor is slowed four times: a stand-in for a mid-range phone, not a phone.",
+    inputSchema: { directory },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  }, async args => {
+    const answer = await rehearsal(args);
+    if (answer.isError) return answer;
+    const { card, open } = answer.structuredContent;
+    return { ...answer, content: [...answer.content, ...[card.pictures.arrived, card.pictures.atRest, open.pictures.shown].filter(Boolean).map(path => ({ type: 'image', data: readFileSync(path).toString('base64'), mimeType: 'image/png' }))] };
+  });
   server.registerTool('publish_directory', {
     description: 'Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.',
     inputSchema: { directory,
@@ -83,6 +97,7 @@ async function main() {
     case 'connection-status': return output(await connectionStatus());
     case 'disconnect': return output(await disconnect());
     case 'check': return output(check(args[0]));
+    case 'rehearse': return output(await rehearse(args[0], { sdk: option('sdk') }));
     case 'status': return output(await status(args[0]));
     case 'get-bit': return output(await getBit(args[0]));
     case 'bind': return output(await bind(args[0], option('bit')));
@@ -104,7 +119,7 @@ async function main() {
       });
       return;
     }
-    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
+    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'rehearse APP_OR_CONTENT [--sdk FILE]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
   }
 }
 main().catch(e => { output(error(e)); process.exitCode = 1; });

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.19
+
+- A feed rehearsal: `rehearse APP_OR_CONTENT` on the command line and the
+  `rehearse_content` tool run a bit's two pages as Differ's phone app runs
+  them, in a Chrome, Chromium, Edge or Brave already on the computer and under
+  Differ's own SDK, read from the publisher and checked against the digest its
+  skill lists it with. `preview.html` runs as a card of the feed: made ahead
+  of its showing, 30 frames a second, at rest after ten seconds untouched,
+  woken by a touch. `index.html` runs as the open bit, and is then hidden. The
+  answer says what there is to fix, each finding with what was seen and a way
+  out: a card that arrives blank, leaves for another page, never rests, goes
+  on moving or working at rest, does not wake at a touch or asks for the
+  camera, a page with errors, missing files or a canvas far larger than it
+  can show, and a page too heavy for a phone. What the computer could not
+  judge is listed apart with how to find out: one without a graphics chip
+  weighs a page's code and not its drawing. Three pictures come with it: the
+  card as it arrives, the card at rest and the open bit. It uploads nothing
+  and takes about half a minute.
+- The local preview puts its SDK stand-in where Differ puts the SDK: after the
+  doctype of a page that has no head, so such a page keeps its rendering mode.
+- Skills synced from Control: the helper's steps name the rehearsal.
+
 ## 0.9.18
 
 - The OpenAI directory ZIP's `mcp.json` names Differ's OAuth endpoints:

@@ -21,7 +21,7 @@ async function serve(t, files) {
 
 test('preview frames preview.html at 390×520 and index.html at 390×693 on a feed page bundles cannot shadow', async t => {
   const index = '<!doctype html><html><HEAD lang="en"><title>Bit</title></HEAD><body>open</body></html>';
-  const { mount, pages, get } = await serve(t, { 'index.html': index, 'preview.html': '<p>tap</p>' });
+  const { mount, pages, get } = await serve(t, { 'index.html': index, 'preview.html': '<p>tap</p>', 'plain.html': '<!doctype html><p>no head</p>' });
   assert.equal(mount, '/__differ/');
   assert.deepEqual(pages, ['index.html', 'preview.html']);
   const page = await (await get(mount)).text();
@@ -33,7 +33,8 @@ test('preview frames preview.html at 390×520 and index.html at 390×693 on a fe
   const framed = await get('/index.html', 'iframe');
   assert.equal(framed.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.equal(await framed.text(), index.replace('<HEAD lang="en">', '<HEAD lang="en"><script src="/__differ/sdk.js"></script>'));
-  assert.equal(await (await get('/preview.html', 'document')).text(), '<script src="/__differ/sdk.js"></script><p>tap</p>', 'a page without a head gets the SDK prepended');
+  assert.equal(await (await get('/preview.html', 'document')).text(), '<script src="/__differ/sdk.js"></script><p>tap</p>', 'a page without a head or a doctype gets the SDK first');
+  assert.equal(await (await get('/plain.html', 'document')).text(), '<!doctype html><script src="/__differ/sdk.js"></script><p>no head</p>', 'a page without a head keeps its doctype first, and so its rendering mode');
   assert.equal(await (await get('/index.html', 'empty')).text(), index, 'a bit\'s own fetch of HTML is left alone');
 
   const sdk = await get('/__differ/sdk.js');

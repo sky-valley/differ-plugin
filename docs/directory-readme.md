@@ -37,7 +37,8 @@ The host sends the files in the tool call, which must stay below 4 MiB, up to
 256 files. A bit too large for that goes to Differ's Create page as a .zip, or
 through the local distribution's helper, up to 20 MiB per version. This package contains no
 local MCP server or local publishing helper. For local file validation, preview,
-and upload tools, install the local distribution from the
+a rehearsal of how a bit runs in the feed, and upload tools, install the local
+distribution from the
 [source repository](https://github.com/sky-valley/differ-plugin).
 
 Bits are public by link. Private audiences and arbitrary Node servers are

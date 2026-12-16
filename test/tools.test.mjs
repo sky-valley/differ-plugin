@@ -11,7 +11,7 @@ test('the local tools speak of bits, versions and captions', async () => {
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundle, 'mcp'] }));
   try {
     const tools = Object.fromEntries((await client.listTools()).tools.map(tool => [tool.name, tool]));
-    assert.deepEqual(Object.keys(tools).sort(), ['bind_directory', 'check_content', 'connect_account', 'connection_status', 'disconnect_account', 'get_bit', 'image_candidate', 'inspect_video', 'publication_status', 'publish_directory', 'publish_place', 'publish_place_draft', 'publisher_status']);
+    assert.deepEqual(Object.keys(tools).sort(), ['bind_directory', 'check_content', 'connect_account', 'connection_status', 'disconnect_account', 'get_bit', 'image_candidate', 'inspect_video', 'publication_status', 'publish_directory', 'publish_place', 'publish_place_draft', 'publisher_status', 'rehearse_content']);
     assert.deepEqual(Object.keys(tools.publish_directory.inputSchema.properties).sort(), ['caption', 'directory', 'newBit', 'parentBitId', 'parentVersionId', 'publish']);
     assert.deepEqual(tools.publish_directory.inputSchema.required, ['directory'], 'an upload\'s caption is a suggestion the maker confirms later');
     for (const [name, field] of Object.entries(tools.publish_directory.inputSchema.properties)) assert.ok(field.description, `publish_directory's ${name} tells the agent when to send it`);

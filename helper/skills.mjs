@@ -49,41 +49,65 @@ const listResult = z.object({ skills: z.array(z.object({
   resources: z.array(z.object({ uri: z.string(), digest: z.string(), size: z.number() })),
 })), nextCursor: z.string().optional() }).passthrough();
 
+// Every file Control's skills list, code included, each one a file of the skill that lists it.
+async function listed(client, endpoint) {
+  if (!client.getServerCapabilities()?.extensions?.[extension]) throw new Error(`${endpoint} does not serve skills (${extension})`);
+  const files = [];
+  const seen = new Set();
+  let cursor;
+  do {
+    const page = await client.request({ method: 'skills/list', params: cursor ? { cursor } : {} }, listResult);
+    for (const skill of page.skills) {
+      const name = skill.frontmatter.name;
+      if (skill.uri !== `skill://${name}/SKILL.md`) throw new Error(`${skill.uri} is not ${name}'s SKILL.md`);
+      for (const file of skill.resources) {
+        const path = file.uri.slice('skill://'.length).split('/');
+        if (!file.uri.startsWith(`skill://${name}/`) || !path.every(part => segment.test(part) && part !== '.' && part !== '..')) throw new Error(`${file.uri} is not a file of ${name}`);
+        files.push({ uri: file.uri, digest: file.digest, size: file.size });
+      }
+    }
+    if (page.nextCursor && seen.has(page.nextCursor)) throw new Error(`${endpoint} repeats a skills cursor`);
+    seen.add(page.nextCursor);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return files;
+}
+
+// A listed file's bytes, refused unless they match the digest and size it was listed with.
+async function bytesOf(client, file) {
+  const [contents] = (await client.readResource({ uri: file.uri })).contents;
+  const content = contents.blob !== undefined ? Buffer.from(contents.blob, 'base64') : Buffer.from(contents.text, 'utf8');
+  if (digest(content) !== file.digest || content.length !== file.size) throw new Error(`${file.uri} does not match its advertised digest and size`);
+  return content;
+}
+
 // Every instruction file Control's skills list, and with `read`, their bytes, each checked
 // against its advertised digest and size before anything is written.
 export async function served(endpoint, { read = false } = {}) {
   const client = new Client({ name: 'differ-skills-sync', version: '1' });
   await client.connect(new StreamableHTTPClientTransport(new URL(endpoint)));
   try {
-    if (!client.getServerCapabilities()?.extensions?.[extension]) throw new Error(`${endpoint} does not serve skills (${extension})`);
-    const files = [];
-    const seen = new Set();
-    let cursor;
-    do {
-      const page = await client.request({ method: 'skills/list', params: cursor ? { cursor } : {} }, listResult);
-      for (const skill of page.skills) {
-        const name = skill.frontmatter.name;
-        if (skill.uri !== `skill://${name}/SKILL.md`) throw new Error(`${skill.uri} is not ${name}'s SKILL.md`);
-        for (const file of skill.resources) {
-          const path = file.uri.slice('skill://'.length).split('/');
-          if (!file.uri.startsWith(`skill://${name}/`) || !path.every(part => segment.test(part) && part !== '.' && part !== '..')) throw new Error(`${file.uri} is not a file of ${name}`);
-          if (instructionFile(file.uri)) files.push({ uri: file.uri, digest: file.digest, size: file.size });
-        }
-      }
-      if (page.nextCursor && seen.has(page.nextCursor)) throw new Error(`${endpoint} repeats a skills cursor`);
-      seen.add(page.nextCursor);
-      cursor = page.nextCursor;
-    } while (cursor);
+    const files = (await listed(client, endpoint)).filter(file => instructionFile(file.uri));
     if (files.length === 0) throw new Error(`${endpoint} serves no skills`);
     files.sort(byURI);
     const bytes = new Map();
-    for (const file of read ? files : []) {
-      const [contents] = (await client.readResource({ uri: file.uri })).contents;
-      const content = contents.blob !== undefined ? Buffer.from(contents.blob, 'base64') : Buffer.from(contents.text, 'utf8');
-      if (digest(content) !== file.digest || content.length !== file.size) throw new Error(`${file.uri} does not match its advertised digest and size`);
-      bytes.set(file.uri, content);
-    }
+    for (const file of read ? files : []) bytes.set(file.uri, await bytesOf(client, file));
     return { files, bytes };
+  } finally {
+    await client.close();
+  }
+}
+
+// One file of a skill as Control serves it now, code included: the snapshot
+// holds only instructions, so the helper reads the code it runs, checked the
+// same way, each time it runs it.
+export async function servedFile(endpoint, uri) {
+  const client = new Client({ name: 'differ-helper', version: '1' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(endpoint)));
+  try {
+    const file = (await listed(client, endpoint)).find(entry => entry.uri === uri);
+    if (!file) throw new Error(`${endpoint} lists no ${uri}`);
+    return await bytesOf(client, file);
   } finally {
     await client.close();
   }

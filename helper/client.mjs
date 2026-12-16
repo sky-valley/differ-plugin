@@ -6,6 +6,7 @@ import { validateArtifact, mimeTypes, safePath, reserved, reservedPrefixes, limi
 import { problem } from './diagnostics.mjs';
 import { contentDirectory, caption as checkCaption, bindingName, readBinding, assetReport, requirePreview } from './project.mjs';
 import { previewPage, sdkStandIn } from './preview.mjs';
+import { withSDK } from './splice.mjs';
 
 import { atomic, configuration, activeConfiguration, request } from './connection.mjs';
 export { configuration };
@@ -274,6 +275,24 @@ export async function publishPlaceDraft() {
   const config = await placeConfiguration();
   return placeResult(await request(config.url, '/v1/publishing/place/draft/publish', { bearer: config.token, body: {} }));
 }
+// A bundle's files on loopback, as the content Worker serves them: every page
+// a browser opens or frames gets the SDK's tag first in its head, or after its
+// doctype when it has no head, and a bit's own fetch of HTML is left alone.
+// own is pages the helper adds, under __differ/, which no bundle may use.
+export function serveFiles(files, tag, own = {}) {
+  return createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    const send = (type, body) => { response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); response.end(request.method === 'HEAD' ? undefined : body); };
+    let path;
+    try { path = decodeURIComponent(url.pathname.slice(1)) || 'index.html'; } catch { path = ''; }
+    if (!['GET', 'HEAD'].includes(request.method)) path = '';
+    if (own[path]) return send(...own[path]);
+    if (!files.has(path)) { response.writeHead(404); response.end('Not found'); return; }
+    const ext = '.' + path.split('.').pop().toLowerCase();
+    const framed = ext === '.html' && ['document', 'iframe'].includes(request.headers['sec-fetch-dest']);
+    send(mimeTypes[ext], framed ? withSDK(files.get(path), tag) : files.get(path));
+  });
+}
 // The local preview opens the bit as the feed does: preview.html in its
 // 390×520 box and index.html open at 390×693, side by side on one page at
 // /__differ/, each page given a stand-in for the SDK the content Worker
@@ -281,28 +300,10 @@ export async function publishPlaceDraft() {
 export function preview(directory, port = 0) {
   const artifact = pack(directory); const files = new Map(artifact.files.map(f => [f.path, Buffer.from(f.content, 'base64')]));
   if (files.has('rules.html')) throw problem('runtime_preview_required', 'This bit uses shared document state.', 'Use a pagelike runtime preview; this local file server cannot verify shared writes or participation.');
-  const page = previewPage({ preview: files.has('preview.html') });
-  const server = createServer((request, response) => {
-    const url = new URL(request.url, 'http://localhost');
-    const send = (type, body) => { response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); response.end(request.method === 'HEAD' ? undefined : body); };
-    let path;
-    try { path = decodeURIComponent(url.pathname.slice(1)) || 'index.html'; } catch { path = ''; }
-    if (!['GET', 'HEAD'].includes(request.method)) path = '';
-    if (path === '__differ/') return send(mimeTypes['.html'], page);
-    if (path === '__differ/sdk.js') return send(mimeTypes['.js'], sdkStandIn);
-    if (!files.has(path)) { response.writeHead(404); response.end('Not found'); return; }
-    const ext = '.' + path.split('.').pop().toLowerCase();
-    // As the content Worker does, every page a browser opens or frames gets
-    // the SDK first in its head; a bit's own fetch of HTML is left alone.
-    const framed = ext === '.html' && ['document', 'iframe'].includes(request.headers['sec-fetch-dest']);
-    send(mimeTypes[ext], framed ? withSDK(files.get(path)) : files.get(path));
+  const server = serveFiles(files, '<script src="/__differ/sdk.js"></script>', {
+    '__differ/': [mimeTypes['.html'], previewPage({ preview: files.has('preview.html') })],
+    '__differ/sdk.js': [mimeTypes['.js'], sdkStandIn],
   });
   server.listen(port, '127.0.0.1');
   return { server, mount: '/__differ/', pages: files.has('preview.html') ? ['index.html', 'preview.html'] : ['index.html'] };
-}
-const sdkTag = '<script src="/__differ/sdk.js"></script>';
-function withSDK(bytes) {
-  const html = bytes.toString('utf8');
-  const head = /<head\b[^>]*>/i.exec(html);
-  return head ? html.slice(0, head.index + head[0].length) + sdkTag + html.slice(head.index + head[0].length) : sdkTag + html;
 }

@@ -25,6 +25,22 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
   make the box again from it, whole, and never edit it by hand.
   `test/fallback-prompt.test.mjs` fails when the box loses one of those rules,
   not when it is merely out of date.
+- `helper/rehearse.mjs` runs a bit as Differ's phone app does, and so repeats
+  three things that are not this repository's: what the Android app holds a
+  card to (30 frames a second, 1.5 pixels to a point, at rest after ten
+  seconds untouched: differ-mobile's `src/box.tsx`), what the SDK and its host
+  tell each other (`differ:ready`, `differ:show`, `differ:rested`,
+  `differ:woke`, `differ:vitals`, the limits on a page's address: gdiffer's
+  `services/content-delivery/sdk/differ.js`), and where the content Worker
+  puts the SDK in a page (`helper/splice.mjs`). When one of those changes
+  there, change it here in the same piece of work. No test here turns red for
+  it: `test/rehearse.test.mjs` runs a stand-in SDK written here, and only its
+  last test, which runs where gdiffer is checked out beside this repository,
+  meets the real one. What calls a page heavy is set against phones with
+  `scripts/calibrate-rehearsal.mjs`, not by feel. A computer with no graphics
+  chip cannot weigh a page's drawing, so there the rehearsal judges a page's
+  own code alone and lists the rest as not judged: do not make it call such a
+  page heavy.
 - Use temporary directories and a local HTTP server for tests. Do not publish
   bits, connect a real account, or mutate production during ordinary tests.
 - **This repository is public.** Everything in it, and every commit message,

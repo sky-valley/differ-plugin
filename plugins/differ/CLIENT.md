@@ -1,6 +1,6 @@
 # Publishing contract
 
-The local bridge exposes publisher_status, check_content, publish_directory,
+The local bridge exposes publisher_status, check_content, rehearse_content, publish_directory,
 publication_status, get_bit, publish_place, publish_place_draft,
 connect_account, connection_status and disconnect_account, plus optional media
 helpers. It transfers local asset bytes
@@ -88,6 +88,33 @@ differ:open counts only from preview.html within a second of a tap, and
 differ:close only from index.html, which closes it. Open and close are logged
 on the page and in the console. Stateful bundles (rules.html) need a runtime
 preview instead.
+
+rehearse (rehearse_content) runs the two pages under Differ's own SDK instead
+of the stand-in. It reads skill://publish-content/scripts/differ.js from the
+publisher's /mcp, refuses it unless it matches the digest and size its skill
+lists it with (sdk_unavailable), and serves the bundle on loopback with that
+SDK inline at the head of each page, where the content Worker puts it; --sdk
+FILE uses a file instead. It starts an installed Chrome, Chromium, Edge or
+Brave headless with a temporary profile (DIFFER_CHROME names one;
+browser_not_found says where it looked) and opens each page as a page of its
+own with a stand-in for its host, as the phone app shows one, the processor
+slowed four times. preview.html opens at 390×520 with what the Android app
+holds a card to on its address (#differ:fps=30&dpr=1.5&rest=10000), is left
+two and a half seconds unshown, then hears differ:show; the rehearsal waits
+for differ:rested, looks at the resting page four times and at what its
+processes use, and puts a finger down for differ:woke. index.html opens at
+390×693 with #differ:dpr=2, hears differ:show and differ:open with null, runs
+six seconds untouched and hears differ:hide. The camera and the microphone
+are refused and counted. The answer is {rehearsed, directory, sdk, machine,
+card, open, findings, unjudged, note}: each finding is {code, page, message,
+recovery}, and unjudged lists the same way what this computer could not
+tell. A page is weighed by how busy it keeps the slowed processor's main
+thread; where machine.graphics is "software" the processor draws the pixels
+too, so only the page's own code, styles and layout are weighed there and
+its drawing is listed in unjudged (weight_not_judged). card.pictures and
+open.pictures name PNG files in a temporary folder, which the tool also
+returns as images. Nothing is uploaded. A bundle with rules.html is refused
+(runtime_rehearsal_required).
 
 ## A creator's place
 
