@@ -238,7 +238,10 @@ test('the bundled helper rehearses from the command line and over MCP', { skip }
   const report = kept(JSON.parse(stdout));
   assert.equal(report.rehearsed, true);
   assert.deepEqual(codes(report, 'preview.html'), ['blank_until_shown', 'heavy', 'asks_capture', 'page_errors', 'failed_requests']);
-  assert.ok(report.card.restedAfter >= 9.9 && report.card.restedAfter < 11, `a card rests after ten seconds, as in the feed (${report.card.restedAfter})`);
+  // What the card was held to is in the note to the second; when it rested is the page's doing too, and this
+  // one keeps the processor busy, on a computer that may be doing other things.
+  assert.match(report.note, /at rest after 10 s untouched/, 'run with no options, a card is held to the feed\'s ten seconds');
+  assert.ok(report.card.restedAfter >= 9.9 && report.card.restedAfter < 13, `and it rests then, not before (${report.card.restedAfter})`);
   assert.ok(existsSync(report.card.pictures.atRest));
 
   const none = await run(process.execPath, [bundle, 'rehearse', directory, '--sdk', sdk], { env: { ...process.env, DIFFER_CHROME: '/nowhere/chrome' } }).catch(error => error);
