@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.19
+## 0.9.20
 
 - A feed rehearsal: `rehearse APP_OR_CONTENT` on the command line and the
   `rehearse_content` tool run a bit's two pages as Differ's phone app runs
@@ -25,14 +25,33 @@
   each.
 - The local preview puts its SDK stand-in where Differ puts the SDK: after the
   doctype of a page that has no head, so such a page keeps its rendering mode.
-- Skills synced from Control: the helper's steps name the rehearsal, and the
-  publish skill says what a bit should weigh and how its files are written
-  so Differ can read them (`publish-content/references/weight.md`).
+- Skills synced from Control: the publish skill's steps for the helper name
+  the rehearsal, between the content check and the upload.
 - The OpenAI directory ZIP's `mcp.json` names the MCP resource and the
   authorization server beside its OAuth endpoints. With the endpoints named,
   OpenAI's portal takes the ZIP's word alone and stopped sending the resource
   it used to discover, so 0.9.18's sign-in from the portal named none and was
   refused. `npm run check-service` holds both against the publisher.
+
+## 0.9.19
+
+- `check_content` / `check` warns where a bit is heavy or hard for Differ to
+  read. Beside `large_image` (now WebP, AVIF and GIF too) it reports
+  `heavy_bit` (over 2 MiB, and over 5 MiB), `heavy_preview` (what
+  `preview.html` and its scripts and styles name comes to over 512 KiB),
+  `large_file` (over 1 MiB), `wav_audio`, `unsubset_font` (a TTF or OTF over
+  100 KiB), `inline_base64` (over 16 KiB of pictures, fonts or sound inside a
+  text file), `outside_request` (a script, style, picture or import from
+  another site, with its hosts) and `minified_source` (the bit's own code,
+  not `vendor/`). Each says what to do. They are text scans and advice:
+  nothing is refused, and publishing is unchanged.
+- Skills synced from Control: the publishing skill says what a bit should
+  weigh and how to write files Differ can read, in short and in a new
+  reference, `publish-content/references/weight.md`: aim under 2 MiB, a
+  preview that loads only what its first picture needs, pictures sized to the
+  frame, MP3 or OGG and subset WOFF2, nothing inlined as base64, nothing
+  loaded from another site, and unminified source with what someone would
+  change kept in one place. The warnings above check the same things.
 
 ## 0.9.18
 

@@ -3222,28 +3222,28 @@ var require_utils = __commonJS({
       for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
       return compressIPv6ZeroRun(expanded);
     }
-    function normalizeIPv6(host2) {
-      const bracketed = host2[0] === "[" && host2[host2.length - 1] === "]";
-      const hasBracket = host2[0] === "[" || host2[host2.length - 1] === "]";
-      if (hasBracket && !bracketed) return { host: host2, isIPV6: false, error: true };
-      let input2 = bracketed ? host2.slice(1, -1) : host2;
+    function normalizeIPv6(host3) {
+      const bracketed = host3[0] === "[" && host3[host3.length - 1] === "]";
+      const hasBracket = host3[0] === "[" || host3[host3.length - 1] === "]";
+      if (hasBracket && !bracketed) return { host: host3, isIPV6: false, error: true };
+      let input2 = bracketed ? host3.slice(1, -1) : host3;
       if (bracketed && isIPvFuture(input2)) {
         input2 = input2.toLowerCase();
         return { host: `[${input2}]`, escapedHost: input2, isIPV6: false, isIPVFuture: true };
       }
       if (findToken(input2, ":") < 2) {
-        return { host: host2, isIPV6: false, error: bracketed };
+        return { host: host3, isIPV6: false, error: bracketed };
       }
       let zoneIdentifier = "";
       const zoneSeparator = input2.indexOf("%");
       if (zoneSeparator !== -1) {
         const separatorLength = input2.slice(zoneSeparator, zoneSeparator + 3).toLowerCase() === "%25" ? 3 : 1;
         zoneIdentifier = input2.slice(zoneSeparator + separatorLength);
-        if (!isZoneIdentifier(zoneIdentifier)) return { host: host2, isIPV6: false, error: true };
+        if (!isZoneIdentifier(zoneIdentifier)) return { host: host3, isIPV6: false, error: true };
         input2 = input2.slice(0, zoneSeparator);
       }
       const address = normalizeIPv6Address(input2);
-      if (address === void 0) return { host: host2, isIPV6: false, error: true };
+      if (address === void 0) return { host: host3, isIPV6: false, error: true };
       return {
         host: address + (zoneIdentifier ? "%" + zoneIdentifier : ""),
         escapedHost: address + (zoneIdentifier ? "%25" + zoneIdentifier : ""),
@@ -3366,10 +3366,10 @@ var require_utils = __commonJS({
     var HOST_DELIMS = { "@": "%40", "/": "%2F", "?": "%3F", "#": "%23", ":": "%3A" };
     var HOST_DELIM_RE = /[@/?#:]/g;
     var HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
-    function reescapeHostDelimiters(host2, isIP) {
+    function reescapeHostDelimiters(host3, isIP) {
       const re = isIP ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
       re.lastIndex = 0;
-      return host2.replace(re, (ch) => HOST_DELIMS[ch]);
+      return host3.replace(re, (ch) => HOST_DELIMS[ch]);
     }
     function normalizePercentEncoding(input2, decodeUnreserved = false) {
       if (input2.indexOf("%") === -1) {
@@ -3585,20 +3585,20 @@ var require_utils = __commonJS({
         uriTokens.push("@");
       }
       if (component.host !== void 0) {
-        let host2 = component.host;
-        if (!isIPv4(host2)) {
-          let ipV6res = normalizeIPv6(host2);
+        let host3 = component.host;
+        if (!isIPv4(host3)) {
+          let ipV6res = normalizeIPv6(host3);
           if (ipV6res.isIPV6 !== true && ipV6res.isIPVFuture !== true) {
-            host2 = normalizePercentEncoding(host2, true);
-            ipV6res = normalizeIPv6(host2);
+            host3 = normalizePercentEncoding(host3, true);
+            ipV6res = normalizeIPv6(host3);
           }
           if (ipV6res.isIPV6 === true || ipV6res.isIPVFuture === true) {
-            host2 = `[${ipV6res.escapedHost}]`;
+            host3 = `[${ipV6res.escapedHost}]`;
           } else {
-            host2 = reescapeHostDelimiters(host2, false);
+            host3 = reescapeHostDelimiters(host3, false);
           }
         }
-        uriTokens.push(host2);
+        uriTokens.push(host3);
       }
       if (typeof component.port === "number" || typeof component.port === "string") {
         const port = String(component.port);
@@ -4057,12 +4057,12 @@ var require_fast_uri = __commonJS({
       }
       return false;
     }
-    function isIPLiteral(host2) {
-      return host2[0] === "[" && host2[host2.length - 1] === "]";
+    function isIPLiteral(host3) {
+      return host3[0] === "[" && host3[host3.length - 1] === "]";
     }
     function hasMalformedComponentPercentEncoding(matches) {
-      const host2 = matches[4];
-      return hasMalformedPercentEncoding(matches[3]) || host2 !== void 0 && !isIPLiteral(host2) && hasMalformedPercentEncoding(host2) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
+      const host3 = matches[4];
+      return hasMalformedPercentEncoding(matches[3]) || host3 !== void 0 && !isIPLiteral(host3) && hasMalformedPercentEncoding(host3) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
     }
     function canonicalizeHost(parsed, options, schemeHandler, isIP) {
       if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP)) {
@@ -4200,11 +4200,11 @@ var require_fast_uri = __commonJS({
           malformedHost = canonicalizeHost(parsed, options, schemeHandler, isIP);
         }
         if (uri.indexOf("%") !== -1 && parsed.host !== void 0 && !malformedIPLiteral) {
-          let host2 = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
+          let host3 = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
           if (!isIP) {
-            host2 = normalizePercentEncoding(host2.toLowerCase());
+            host3 = normalizePercentEncoding(host3.toLowerCase());
           }
-          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host2, isIP) : host2;
+          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host3, isIP) : host3;
         }
         if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
           if (parsed.path) {
@@ -39071,6 +39071,67 @@ function errorResult(error63) {
 // helper/project.mjs
 var import_node_fs = require("node:fs");
 var import_node_path2 = require("node:path");
+
+// helper/weight.mjs
+var KiB = 1024;
+var MiB = 1024 * KiB;
+var textFile = /\.(html|css|js|mjs|json|txt|svg|webmanifest)$/i;
+var picture = /\.(png|jpe?g|webp|avif|gif)$/i;
+var inlineData = /data:(?:image|font|audio|video|application\/(?:font|x-font|octet-stream))[a-z0-9.+/-]*;base64,[A-Za-z0-9+/=]+/gi;
+var outside = [
+  /<(?:script|link|img|audio|video|source|iframe|embed|object)\b[^>]*?\s(?:src|href|data)\s*=\s*["']?(?:https?:)?\/\/[^\s"'>]+/gi,
+  /url\(\s*["']?(?:https?:)?\/\/[^\s"')]+/gi,
+  /@import\s+["'](?:https?:)?\/\/[^\s"']+/gi,
+  /\bimport\s*(?:[^"'()]*?\bfrom\s*)?\(?\s*["']https?:\/\/[^\s"']+/gi
+];
+var host = (match) => (/\/\/([^/\s"'>)]+)/.exec(match) || [])[1];
+function reached(entry, files) {
+  const seen = /* @__PURE__ */ new Map();
+  const queue = files.filter((f) => f.path === entry);
+  while (queue.length) {
+    const file2 = queue.pop();
+    if (seen.has(file2.path)) continue;
+    seen.set(file2.path, file2);
+    if (file2.text === void 0) continue;
+    for (const other of files) if (!seen.has(other.path) && other.path !== "index.html" && file2.text.includes(other.path.split("/").pop())) queue.push(other);
+  }
+  return [...seen.values()];
+}
+function weightWarnings(input2) {
+  const files = input2.map((f) => ({ ...f, text: textFile.test(f.path) ? f.text : void 0 }));
+  const warnings = [];
+  const warn = (code, action, more = {}) => warnings.push({ code, ...more, action });
+  const total = files.reduce((sum, f) => sum + f.bytes, 0);
+  if (total > 2 * MiB) warn("heavy_bit", total > 5 * MiB ? "Over 5 MiB: few bits are. Say what the weight buys the person using it, tell the human the number, and cut what it does not." : "Most bits are under 2 MiB. See the largest files and cut or shrink what the piece does not need.", { bytes: total });
+  const preview2 = reached("preview.html", files);
+  const previewBytes = preview2.reduce((sum, f) => sum + f.bytes, 0);
+  if (previewBytes > 512 * KiB) warn(
+    "heavy_preview",
+    "preview.html seems to load this much, by the file names it and its scripts and styles mention. It loads while people scroll: keep to what its first picture needs.",
+    { bytes: previewBytes, files: preview2.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map((f) => f.path) }
+  );
+  for (const file2 of files) {
+    const { path, bytes, text } = file2;
+    const at = { path, bytes };
+    if (/\.(png|jpe?g)$/i.test(path) && bytes > 512 * KiB) warn("large_image", "Compare a compressed candidate visually; retain the original.", at);
+    else if (picture.test(path) && bytes > 512 * KiB) warn("large_image", "Size it to where it is shown: a full screen is at most 780\xD71386 px.", at);
+    else if (/\.wav$/i.test(path)) warn("wav_audio", "Encode it as MP3 or OGG, mono unless stereo is the point.", at);
+    else if (/\.(ttf|otf)$/i.test(path) && bytes > 100 * KiB) warn("unsubset_font", "Convert it to WOFF2 with only the weights and characters the bit shows.", at);
+    else if (bytes > MiB) warn("large_file", /\.(mp3|ogg|mp4|webm)$/i.test(path) ? "Shorten it, loop a few seconds, or lower its bitrate or size." : "Say what it is for. Load it in the open bit after the first screen, never in the preview.", at);
+    if (text === void 0) continue;
+    const inline = (text.match(inlineData) || []).reduce((sum, m) => sum + m.length, 0);
+    if (inline > 16 * KiB) warn("inline_base64", "Keep pictures, fonts and sound as files: inlined they are a third larger and the page cannot draw until all of it arrives.", { path, bytes: inline });
+    if (/\.(html|css|js|mjs)$/i.test(path)) {
+      const sites = [...new Set(outside.flatMap((pattern) => text.match(pattern) || []).map(host).filter(Boolean))].sort();
+      if (sites.length) warn("outside_request", "Put the file in the bit and reference it by a relative path: a published version never changes, and another site can.", { path, hosts: sites.slice(0, 5) });
+    }
+    if (/\.(js|mjs|css)$/i.test(path) && !/(^|\/)(vendor|lib|libs|third_party)\//.test(path) && bytes > 20 * KiB && bytes / text.split("\n").length > 500)
+      warn("minified_source", "Ship your own code as written, unminified and unbundled, so Differ and Diff's editor can read and change it. Put a library under vendor/.", at);
+  }
+  return warnings;
+}
+
+// helper/project.mjs
 var bindingName = "differ-bit.json";
 var staleBindingName = "differ-post.json";
 var uuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39122,31 +39183,32 @@ function requirePreview(artifact) {
   return artifact;
 }
 function assetReport(artifact) {
-  const assets = artifact.files.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.content, "base64") })).sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
+  const decoded = artifact.files.map((f) => ({ path: f.path, data: Buffer.from(f.content, "base64") }));
+  const assets = decoded.map((f) => ({ path: f.path, bytes: f.data.length })).sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
   const stateful = artifact.files.some((f) => f.path === "rules.html");
-  const text = artifact.files.filter((f) => /\.(html|css|js|mjs|json|txt|webmanifest)$/.test(f.path)).map((f) => Buffer.from(f.content, "base64").toString()).join("\n");
-  const warnings = assets.filter((f) => /\.(png|jpe?g)$/i.test(f.path) && f.bytes > 512 * 1024).map((f) => ({ code: "large_image", path: f.path, bytes: f.bytes, action: "Compare a compressed candidate visually; retain the original." }));
+  const text = decoded.filter((f) => /\.(html|css|js|mjs|json|txt|webmanifest)$/.test(f.path)).map((f) => f.data.toString()).join("\n");
+  const warnings = weightWarnings(decoded.map((f) => ({ path: f.path, bytes: f.data.length, text: /\.(html|css|js|mjs|json|txt|svg|webmanifest)$/i.test(f.path) ? f.data.toString() : void 0 })));
   return {
     largestAssets: assets.slice(0, 10),
     warnings,
     // These are consumed by the runtime at installation, not by an HTML link.
     unreferencedCandidates: assets.filter((f) => !["index.html", "preview.html"].includes(f.path) && !(stateful && (f.path === "rules.html" || /^data\/.*\.(html|json|txt)$/.test(f.path))) && !text.includes(f.path.split("/").pop())).map((f) => f.path),
-    note: "Unreferenced candidates are a text-scan heuristic, not proof of dead assets; dynamic references may be missed. No files changed."
+    note: "Warnings and unreferenced candidates are text-scan heuristics, not proof; dynamic references may be missed. Warnings are advice (see the publish-content skill on what a bit weighs) and refuse nothing. No files changed."
   };
 }
 
 // helper/preview.mjs
 function sdk() {
   "use strict";
-  var host2 = window.parent;
-  var inFeed = host2 !== window;
+  var host3 = window.parent;
+  var inFeed = host3 !== window;
   var page = /\/preview\.html$/.test(location.pathname) ? "preview" : "index";
   var hidden = inFeed;
   var visibility = inFeed ? null : "show";
   var opened = !inFeed && page === "index" ? { state: null } : null;
   var subscribers = { open: [], show: [], hide: [] };
   function send(message) {
-    if (inFeed) host2.postMessage(message, "*");
+    if (inFeed) host3.postMessage(message, "*");
   }
   function call(fn, value) {
     try {
@@ -39940,7 +40002,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.19",
+  version: "0.9.20",
   private: true,
   type: "module",
   engines: {
@@ -43764,7 +43826,7 @@ var budgets = {
   // times the pixels its page is told of that a canvas may hold
 };
 var sdkFile = "skill://publish-content/scripts/differ.js";
-function host() {
+function host2() {
   if (window.top !== window) return;
   var parent = new MessageChannel().port1, wanted = false, made = false, asks = [];
   Object.defineProperty(parent, "postMessage", { value: function(data) {
@@ -43875,20 +43937,20 @@ function work() {
     });
     for (at = 0; at < list2.length; at++) sum += list2[at].key.length + list2[at].value;
   }
-  var host2 = document.createElement("div"), row;
-  (document.body || document.documentElement).appendChild(host2);
+  var host3 = document.createElement("div"), row;
+  (document.body || document.documentElement).appendChild(host3);
   for (turn = 0; turn < 7; turn++) {
-    host2.textContent = "";
+    host3.textContent = "";
     for (at = 0; at < 400; at++) {
       row = document.createElement("div");
       row.style.cssText = "display:flex;padding:" + at % 7 + "px;width:" + (50 + at % 50) + "%";
       row.appendChild(document.createElement("i")).style.cssText = "flex:1;height:" + (4 + at % 9) + "px";
       row.appendChild(document.createElement("i")).style.cssText = "flex:2;height:" + (2 + at % 5) + "px";
-      host2.appendChild(row);
+      host3.appendChild(row);
     }
-    sum += host2.offsetHeight;
+    sum += host3.offsetHeight;
   }
-  host2.remove();
+  host3.remove();
   return sum > 0 ? performance.now() - began : -1;
 }
 var reference = 64.5;
@@ -43945,7 +44007,7 @@ async function tab(chrome, { width, height }, slow) {
   await send("Emulation.setTouchEmulationEnabled", { enabled: true });
   await send("Emulation.setCPUThrottlingRate", { rate: slow });
   await send("Runtime.addBinding", { name: "__differHost" });
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${host})();` });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${host2})();` });
   const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result?.value;
   const until = async (look, ms) => {
     for (const end = now() + ms; ; ) {
@@ -44016,7 +44078,7 @@ async function tab(chrome, { width, height }, slow) {
     }
   };
 }
-var drawn = (picture) => flatness(readPNG(picture)) < budgets.flat;
+var drawn = (picture2) => flatness(readPNG(picture2)) < budgets.flat;
 var frames = (vitals) => ({ frames: vitals?.frames ?? 0, late: vitals?.slow ?? 0, worstGapMs: vitals?.worst ?? 0, ownWorkMs: vitals?.work ?? 0 });
 var spent = (before, after, seconds) => ({ busy: round(Math.min(1, (after.all - before.all) / seconds)), code: round(Math.min(1, (after.code - before.code) / seconds)) });
 var timing = (name, page, { began, ready: ready2 }) => ({ page: name, readyMs: ready2 ? Math.round(ready2.at - began) : null, loadedMs: page.loadedAt() === null ? null : Math.round(page.loadedAt() - began) });
@@ -44047,7 +44109,7 @@ async function runCard(chrome, address, { rest, ahead, wait, patience, watch, sl
         await sleep(gap);
         looks.push(readPNG(await page.picture()));
       }
-      const changedPixels = Math.max(...looks.slice(1).map((picture, at) => changed(looks[at], picture)));
+      const changedPixels = Math.max(...looks.slice(1).map((picture2, at) => changed(looks[at], picture2)));
       atRest = { changedPixels, cpu: round(cpu), plays: changedPixels >= budgets.moved ? await page.evaluate(`(${moving})()`).catch(() => []) ?? [] : [] };
       await page.slow(slow);
       const touchedAt = now();
@@ -44082,7 +44144,7 @@ async function runOpen(chrome, address, { shown: length, wait, watch, slow }) {
     const before = await page.used(), from = now();
     await sleep(length);
     const work2 = spent(before, await page.used(), (now() - from) / 1e3);
-    const picture = await page.picture();
+    const picture2 = await page.picture();
     await page.tell({ type: "differ:hide" });
     const hiddenAt = now();
     await page.slow(1);
@@ -44091,7 +44153,7 @@ async function runOpen(chrome, address, { shown: length, wait, watch, slow }) {
     const used = await page.processor(), since = now();
     await sleep(watch);
     const hidden = { cpu: round((await page.processor() - used) / ((now() - since) / 1e3)) };
-    return { run: { ...timed, shown, hidden, heapBytes: (await page.used()).heap, ...await page.seen(shownAt) }, pictures: { shown: picture } };
+    return { run: { ...timed, shown, hidden, heapBytes: (await page.used()).heap, ...await page.seen(shownAt) }, pictures: { shown: picture2 } };
   } finally {
     await page.close();
   }
@@ -44201,9 +44263,9 @@ async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahe
     const card = await runCard(chrome, `${origin2}/preview.html`, { rest, ahead, wait, patience, watch, slow });
     const open2 = await runOpen(chrome, `${origin2}/index.html`, { shown, wait, watch, slow });
     const folder = (0, import_node_fs12.mkdtempSync)((0, import_node_path14.join)((0, import_node_os4.tmpdir)(), "differ-rehearsal-"));
-    const keep = (name, picture) => {
+    const keep = (name, picture2) => {
       const path = (0, import_node_path14.join)(folder, name);
-      (0, import_node_fs12.writeFileSync)(path, picture);
+      (0, import_node_fs12.writeFileSync)(path, picture2);
       return path;
     };
     return {
@@ -44211,7 +44273,7 @@ async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahe
       directory: artifact.root,
       sdk: "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(sdk2).digest("hex"),
       machine: { browser: product, ...paced ? { paceMs: paced.ms } : {}, slowed: slow, graphics: software ? "software" : "hardware" },
-      card: { ...card.run, summary: summary(card.run, "card"), pictures: Object.fromEntries(Object.entries(card.pictures).map(([name, picture]) => [name, keep(`card-${name === "atRest" ? "at-rest" : name}.png`, picture)])) },
+      card: { ...card.run, summary: summary(card.run, "card"), pictures: Object.fromEntries(Object.entries(card.pictures).map(([name, picture2]) => [name, keep(`card-${name === "atRest" ? "at-rest" : name}.png`, picture2)])) },
       open: { ...open2.run, summary: summary(open2.run, "open"), pictures: { shown: keep("open-shown.png", open2.pictures.shown) } },
       ...judge({ card: card.run, open: open2.run }, { software }),
       note: note({ rest, slow, software })
@@ -44239,7 +44301,7 @@ async function mcp() {
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
   const directory = external_exports.string().describe("Absolute app directory (content/index.html) or content-only directory (index.html).");
   server.registerTool("publisher_status", { description: "Check publishing service access, account, and limits. No publication.", inputSchema: {}, annotations }, wrap(doctor));
-  server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
+  server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Its warnings say where the bit is heavy or hard for Differ to read (total and preview weight, large files, WAV and unsubset fonts, inlined base64, files loaded from another site, minified source): advice to act on or answer, never a refusal. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
   const rehearsal = wrap(({ directory: directory2 }) => rehearse(directory2));
   server.registerTool("rehearse_content", {
     description: "Before publishing, run the bit's two pages in an installed Chrome as Differ's phone app runs them, under Differ's own SDK, read from the publisher: preview.html as a card of the feed (made ahead of its showing, 30 frames a second, at rest after ten seconds untouched, woken by a touch) and index.html as the open bit, then hidden. Answers what there is to fix, each finding with a way out, and three pictures to look at: the card as it arrives, the card at rest, the open bit. Takes about half a minute and uploads nothing; the pictures are also written to a temporary folder. The processor is slowed four times: a stand-in for a mid-range phone, not a phone.",

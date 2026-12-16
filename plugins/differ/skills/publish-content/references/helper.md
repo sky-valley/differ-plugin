@@ -31,7 +31,7 @@ To install it, read [setup](references/setup.md).
    lists apart, with how to find out. It refuses a bundle with `rules.html`,
    and says so when the computer has no browser it can use: then upload a
    draft and open its link in Differ, which runs it the same way. A helper
-   without this tool is older than 0.9.19: update the plugin.
+   without this tool is older than 0.9.20: update the plugin.
 5. `publish_directory` / `publish APP --caption CAPTION` packages files, saves
    the request before mutation, publishes and stores the receipt. The caption
    is the maker's own words: suggest it and let them confirm it. Without one

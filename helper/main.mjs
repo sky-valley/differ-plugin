@@ -27,7 +27,7 @@ async function mcp() {
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
   const directory = z.string().describe('Absolute app directory (content/index.html) or content-only directory (index.html).');
   server.registerTool('publisher_status', { description: 'Check publishing service access, account, and limits. No publication.', inputSchema: {}, annotations }, wrap(doctor));
-  server.registerTool('check_content', { description: 'Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.', inputSchema: { directory }, annotations }, wrap(({ directory }) => check(directory)));
+  server.registerTool('check_content', { description: 'Validate local static files without uploading or publishing. Its warnings say where the bit is heavy or hard for Differ to read (total and preview weight, large files, WAV and unsubset fonts, inlined base64, files loaded from another site, minified source): advice to act on or answer, never a refusal. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.', inputSchema: { directory }, annotations }, wrap(({ directory }) => check(directory)));
   // The report, and the pictures it names, for an agent that can look at them.
   const rehearsal = wrap(({ directory }) => rehearse(directory));
   server.registerTool('rehearse_content', {

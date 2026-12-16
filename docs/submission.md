@@ -132,7 +132,7 @@ work down the draft's checks.
    `invalid_target` instead (2026-12-16): the ZIP named the endpoints and no
    resource, so the request named none. The publisher has taken such a request
    for its one resource since (gdiffer decision 0222), and the ZIP has named
-   the resource since 0.9.19.
+   the resource since 0.9.20.
 5. **Reviewer access.** Reviewers must not need to register or pass any extra
    verification. Use **Username and password** with Differ's review account,
    `app-review@getdiffer.com`, which already has a handle. Its six-digit email
