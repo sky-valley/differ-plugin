@@ -14,6 +14,7 @@ Ask “make an interactive bit”, “preview it”, then “publish it”. Shel
 node plugins/differ/scripts/differ.cjs doctor
 node plugins/differ/scripts/differ.cjs check my-app
 node plugins/differ/scripts/differ.cjs preview my-app
+node plugins/differ/scripts/differ.cjs rehearse my-app
 node plugins/differ/scripts/differ.cjs publish my-app --caption "The maker's own words"
 node plugins/differ/scripts/differ.cjs status my-app
 ```
@@ -27,6 +28,28 @@ reserved too. `preview` serves a feed page that frames `preview.html` at
 390×520 and `index.html` at 390×693 with a stand-in for the SDK, forwarding
 presses on the preview and logging `differ.open` and `differ.close`. It
 uploads nothing. Restart it after edits. Publishing requires human intent.
+
+`rehearse` (tool `rehearse_content`) runs both pages as Differ's phone app
+runs them, in a Chrome, Chromium, Edge or Brave already on the computer:
+`preview.html` as a card of the feed, made ahead of its showing, held to 30
+frames a second, at rest after ten seconds untouched and woken by a touch, and
+`index.html` as the open bit, then hidden. The pages run under Differ's own
+SDK, which holds a page's clock; the helper reads it from the publisher each
+time and refuses it unless it matches the digest the publishing skill lists
+it with. The answer is what there is to fix, each finding with a way out (a
+card that arrives blank, never rests, moves or works at rest, asks for the
+camera, has errors or missing files, or is heavy), and three pictures in a
+temporary folder: the card as it arrives, the card at rest and the open bit.
+It takes about half a minute and uploads nothing. The processor is slowed to
+about a mid-range phone's speed, more on a fast computer and less on a slow
+one: a stand-in for a phone, not a phone. A page is weighed by what its own
+main thread does; what its drawing asks of a phone's graphics chip is not
+weighed. On a computer with no graphics chip it weighs a page's own code and
+lists its drawing as not judged, with how to find out, and a page whose WebGL
+the browser could not make is told that instead of being judged by what it
+drew without it. `DIFFER_CHROME` names the browser to use. A bundle with
+`rules.html` is refused: shared state needs the runtime rehearsal the
+participation reference describes.
 
 `--caption` (tool input `caption`) is the maker's own words over the bit, 1–200
 characters with at most 3 line breaks: the agent suggests it and the maker

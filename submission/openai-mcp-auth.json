@@ -1,8 +1,10 @@
 {
   "type": "mixed",
+  "authorizationServerBase": "https://publish.getdiffer.com",
   "authorizationUrl": "https://publish.getdiffer.com/oauth/authorize",
   "tokenUrl": "https://publish.getdiffer.com/oauth/token",
   "registrationUrl": "https://publish.getdiffer.com/oauth/register",
+  "resource": "https://publish.getdiffer.com/mcp",
   "client": {
     "mode": "dcr"
   },

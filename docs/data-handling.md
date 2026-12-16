@@ -34,7 +34,17 @@ plugin. Optional media commands invoke local `cwebp` or `ffprobe`. Rehearsal
 scripts explicitly start a disposable local pagelike instance and optionally a
 browser; they must not be pointed at production bits. Local preview serves the selected
 files on loopback only, with a stand-in SDK and feed page written by the helper;
-it loads nothing from the network itself.
+it loads nothing from the network itself. The feed rehearsal (`rehearse`,
+`rehearse_content`) reads Differ's SDK from the publisher, serves the selected
+files on loopback and opens them headless in a browser already installed on
+the computer, with a temporary profile it deletes afterwards. The pages load
+whatever they ask for, as they would in Differ, and are refused the camera and
+the microphone. That browser is started with `--enable-unsafe-swiftshader`, as
+browser test tools start it, so that a page that draws with WebGL runs on a
+computer with no graphics chip: Chrome calls the flag unsafe for pages one
+does not trust, and this browser holds no sign-ins and opens nothing but the
+bit being rehearsed. It uploads nothing and writes three pictures of the
+pages to a temporary folder.
 
 The local `tasks` command reads pending task IDs, versions and a pagination
 cursor through the connected account. It uses the saved access token and the

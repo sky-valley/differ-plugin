@@ -208,8 +208,10 @@ Each path's reference says how to connect an account.
    390×693, as the helper's preview shows them; in your own Playwright checks
    `scripts/browser.mjs` (see "The example code" in
    references/participation.md) opens them with `previewer` and `viewer`.
-   Both run a page without Differ's clock; a draft opened in Differ runs
-   under it. Differ's controls sit
+   Both run a page without Differ's clock. The helper's `rehearse_content`
+   runs both pages under it as the phone app does, says what to fix and
+   returns pictures to look at: run it before uploading. Without the helper,
+   a draft opened in Differ runs under the clock. Differ's controls sit
    outside the content. Separate committed publication, HTTP verification, and
    interaction actually observed in a browser.
 

@@ -88,13 +88,18 @@ work down the draft's checks.
      `interface`, `review` (`test_cases`, `commerce: false`,
      `commerce_description`) and `publication.release_notes`.
    - `mcp.json` with `extensions["com.openai"].auth`:
-     `{ type: "mixed", authorizationUrl, tokenUrl, registrationUrl, client: { mode: "dcr" }, baseScopes: ["profile", "bits:write"] }`,
+     `{ type: "mixed", authorizationServerBase, authorizationUrl, tokenUrl, registrationUrl, resource, client: { mode: "dcr" }, baseScopes: ["profile", "bits:write"] }`,
      the three URLs being `https://publish.getdiffer.com/oauth/authorize`,
-     `/oauth/token` and `/oauth/register`. Without the block the portal says
+     `/oauth/token` and `/oauth/register`, the server
+     `https://publish.getdiffer.com` and the resource
+     `https://publish.getdiffer.com/mcp`. Without the block the portal says
      "Declare extensions.com.openai.auth.type"; without the URLs it says
      "Declare both authorizationUrl and tokenUrl for OAuth" (2026-12-16), even
-     though discovery publishes them. `npm run check-service` fails if they
-     drift from discovery.
+     though discovery publishes them. Once the ZIP names them the portal takes
+     the ZIP's word alone: its MCP tab lists every setting it had read from
+     discovery and the ZIP does not name as "Removed", and its sign-in sends
+     the `resource` only when the ZIP gives one. `npm run check-service` fails
+     if any of them drifts from discovery.
      `package-release.py` adds it to the ZIP from
      `submission/openai-mcp-auth.json`; it never goes in `directory/differ`,
      because Anthropic's directory refuses an unverified publisher's MCP list
@@ -120,7 +125,14 @@ work down the draft's checks.
 4. **Connect and scan the MCP server.** Authorize with a real Differ account,
    then Rescan. It found all six tools with no findings. OpenAI rescans hosted
    tools daily, so the endpoint, its annotations and the domain token must keep
-   working after approval.
+   working after approval. A new upload stages its own copy of the server
+   ("Differ, Staged") that has to be connected again before Rescan is offered:
+   Reconnect, then Connect, which registers a client and opens Differ's
+   authorization page in a popup. With 0.9.18 that popup showed
+   `invalid_target` instead (2026-12-16): the ZIP named the endpoints and no
+   resource, so the request named none. The publisher has taken such a request
+   for its one resource since (gdiffer decision 0222), and the ZIP has named
+   the resource since 0.9.20.
 5. **Reviewer access.** Reviewers must not need to register or pass any extra
    verification. Use **Username and password** with Differ's review account,
    `app-review@getdiffer.com`, which already has a handle. Its six-digit email

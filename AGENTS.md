@@ -25,6 +25,46 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
   make the box again from it, whole, and never edit it by hand.
   `test/fallback-prompt.test.mjs` fails when the box loses one of those rules,
   not when it is merely out of date.
+- `helper/rehearse.mjs` runs a bit as Differ's phone app does, and so repeats
+  three things that are not this repository's: what the Android app holds a
+  card to (30 frames a second, 1.5 pixels to a point, at rest after ten
+  seconds untouched: differ-mobile's `src/box.tsx`), what the SDK and its host
+  tell each other (`differ:ready`, `differ:show`, `differ:rested`,
+  `differ:woke`, `differ:vitals`, the limits on a page's address: gdiffer's
+  `services/content-delivery/sdk/differ.js`), and where the content Worker
+  puts the SDK in a page (`helper/splice.mjs`). When one of those changes
+  there, change it here in the same piece of work. No test here turns red for
+  it: `test/rehearse.test.mjs` runs a stand-in SDK written here, and only its
+  last test, which runs where gdiffer is checked out beside this repository,
+  meets the real one. What calls a page heavy is set against phones with
+  `scripts/calibrate-rehearsal.mjs`, not by feel. Its budgets are shares of
+  one processor's main thread: the computer they were read on, slowed four
+  times. Every other computer is slowed by its own measured speed against
+  that one (`reference` in `helper/rehearse.mjs`, read there with the
+  script's `--pace`). A budget, the piece of work that is timed and
+  `reference` change only together, from a run on that computer beside a
+  phone's numbers: one changed alone moves what heavy means on every agent's
+  computer, with every test green. A computer with no graphics chip cannot
+  weigh a page's drawing, so there the rehearsal judges a page's own code
+  alone and lists the rest as not judged: do not make it call such a page
+  heavy.
+- `test/rehearse.test.mjs` times a real browser, so `npm test` runs it after
+  every other test file, alone. Run beside them it reads the machine they
+  keep busy: on GitHub's runner one reading of the computer's speed came to
+  215 ms and the next, ten seconds on, to 125 ms, and the check failed with
+  nothing wrong. Keep it out of the first pass, and do not loosen a bound in
+  it to make a busy machine pass.
+- `helper/chrome.mjs` starts the browser with `--enable-unsafe-swiftshader`.
+  A current Chrome that finds no graphics chip it will use (most cloud
+  machines an agent runs on, and GitHub's runners) makes a page no WebGL
+  context without it, so every WebGL bit rehearsed there would be listed as
+  not run (`webgl_unavailable`) instead of being run and looked at. Take the
+  flag away and the tests stay green on a computer with a graphics chip and
+  under Playwright's Chromium, which still draws WebGL with the processor by
+  itself: they turn red only where such a Chrome is installed, as in CI.
+  When a page asks for WebGL and is made none all the same, the rehearsal
+  says so and does not judge what the page then drew: do not make it tell
+  such a page that it draws nothing.
 - Use temporary directories and a local HTTP server for tests. Do not publish
   bits, connect a real account, or mutate production during ordinary tests.
 - **This repository is public.** Everything in it, and every commit message,

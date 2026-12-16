@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.20
+
+- A feed rehearsal: `rehearse APP_OR_CONTENT` on the command line and the
+  `rehearse_content` tool run a bit's two pages as Differ's phone app runs
+  them, in a Chrome, Chromium, Edge or Brave already on the computer and under
+  Differ's own SDK, read from the publisher and checked against the digest its
+  skill lists it with. `preview.html` runs as a card of the feed: made ahead
+  of its showing, 30 frames a second, at rest after ten seconds untouched,
+  woken by a touch. `index.html` runs as the open bit, and is then hidden. The
+  answer says what there is to fix, each finding with what was seen and a way
+  out: a card that arrives blank, leaves for another page, never rests, goes
+  on moving or working at rest, does not wake at a touch or asks for the
+  camera, a page with errors, missing files or a canvas far larger than it
+  can show, and a page too heavy for a phone. What the computer could not
+  judge is listed apart with how to find out: one without a graphics chip
+  weighs a page's code and not its drawing, and a page that asked for WebGL
+  where the browser could make it none is told that, not that it drew
+  nothing. Three pictures come with it: the
+  card as it arrives, the card at rest and the open bit. It uploads nothing
+  and takes about half a minute. A page is weighed on a processor slowed to
+  about a mid-range phone's speed: the helper times the computer first and
+  slows a fast one more and a slow one less, so that heavy means the same on
+  each.
+- The local preview puts its SDK stand-in where Differ puts the SDK: after the
+  doctype of a page that has no head, so such a page keeps its rendering mode.
+- Skills synced from Control: the publish skill's steps for the helper name
+  the rehearsal, between the content check and the upload.
+- The OpenAI directory ZIP's `mcp.json` names the MCP resource and the
+  authorization server beside its OAuth endpoints. With the endpoints named,
+  OpenAI's portal takes the ZIP's word alone and stopped sending the resource
+  it used to discover, so 0.9.18's sign-in from the portal named none and was
+  refused. `npm run check-service` holds both against the publisher.
+
 ## 0.9.19
 
 - `check_content` / `check` warns where a bit is heavy or hard for Differ to

@@ -49,6 +49,11 @@ assert.equal(auth.client?.mode, 'dcr', 'OpenAI MCP auth must register OAuth clie
 for (const [key, path] of [['authorizationUrl', '/oauth/authorize'], ['tokenUrl', '/oauth/token'], ['registrationUrl', '/oauth/register']]) {
   assert.equal(auth[key], `https://publish.getdiffer.com${path}`, `OpenAI MCP auth must declare ${key}`);
 }
+// Once the ZIP names its endpoints the portal takes the ZIP's word alone: what
+// it read from the server's discovery documents until then is listed as
+// Removed. Without the resource its sign-in names none (0.9.18, 2026-12-16).
+assert.equal(auth.resource, 'https://publish.getdiffer.com/mcp', 'OpenAI MCP auth must name the MCP resource its sign-in is for');
+assert.equal(auth.authorizationServerBase, 'https://publish.getdiffer.com', 'OpenAI MCP auth must name the authorization server');
 assert.deepEqual(Object.keys(json(`${remote}/mcp.json`).mcpServers.differ).sort(), ['type', 'url'], 'directory/differ/mcp.json may carry only a remote server\'s type and url');
 // Review cases: exactly 5 + 3, with prompts. The portal imports prompts only from
 // .codex-plugin/plugin.json, so both manifests carry the same review block.

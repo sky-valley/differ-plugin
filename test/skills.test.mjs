@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -10,12 +8,12 @@ import { promisify } from 'node:util';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { readLock, readSnapshot } from '../helper/skills.mjs';
+import { readLock, readSnapshot, servedFile } from '../helper/skills.mjs';
+import { fakeSkills } from './fake-skills.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = join(repo, 'plugins/differ');
 const run = promisify(execFile);
-const digest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 
 test('the shipped skills are exactly the snapshot synced from Control', () => {
   const lock = readLock(root);
@@ -52,43 +50,6 @@ test('the skills name only tools and commands the helper has', async () => {
   for (const [flag] of text.matchAll(/--[a-z]+/g)) assert.ok(usage.some(line => line.includes(flag)), `the skills name ${flag}, which no helper command takes`);
 });
 
-// A stand-in for Control's skills endpoint: just enough MCP over JSON to serve
-// SEP-2640 entries and their files.
-function fakeControl({ files, advertise = true, lie = false, escape = false }) {
-  if (escape) files = { ...files, 'tidy/../../escape.md': 'x' };
-  const skills = () => {
-    const bySkill = new Map();
-    for (const [path, text] of Object.entries(files)) {
-      const name = path.split('/')[0];
-      const resources = bySkill.get(name) ?? [];
-      const bytes = Buffer.from(text);
-      resources.push({ uri: `skill://${path}`, digest: digest(lie ? Buffer.from(text + '!') : bytes), size: bytes.length });
-      bySkill.set(name, resources);
-    }
-    return [...bySkill].map(([name, resources]) => ({ uri: `skill://${name}/SKILL.md`, frontmatter: { name, description: `${name} things` }, resources }));
-  };
-  const answer = message => {
-    switch (message.method) {
-      case 'initialize': return { protocolVersion: message.params.protocolVersion, serverInfo: { name: 'fake-control', version: '1' },
-        capabilities: { resources: {}, ...(advertise ? { extensions: { 'io.modelcontextprotocol/skills': {} } } : {}) } };
-      case 'skills/list': return { resultType: 'complete', skills: skills(), ttlMs: 1000, cacheScope: 'public' };
-      case 'resources/read': return { contents: [{ uri: message.params.uri, mimeType: 'text/markdown', text: files[message.params.uri.slice('skill://'.length)] }] };
-    }
-  };
-  const server = createServer(async (request, response) => {
-    if (request.method !== 'POST') { response.writeHead(405).end(); return; }
-    let body = '';
-    for await (const chunk of request) body += chunk;
-    const message = JSON.parse(body);
-    if (message.id === undefined) { response.writeHead(202).end(); return; }
-    const result = answer(message);
-    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result
-      ? { jsonrpc: '2.0', id: message.id, result }
-      : { jsonrpc: '2.0', id: message.id, error: { code: -32601, message: 'Method not found' } }));
-  });
-  return new Promise(ready => server.listen(0, '127.0.0.1', () => ready({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() })));
-}
-
 async function sync(url, plugin, ...args) {
   try {
     const { stdout } = await run(process.execPath, [join(repo, 'scripts/sync-skills.mjs'), '--plugin', plugin, ...args], { env: { ...process.env, DIFFER_PUBLISH_URL: url } });
@@ -104,7 +65,7 @@ test('syncing replaces the snapshot with exactly what Control serves, and refuse
     mkdirSync(join(plugin, 'skills/retired'), { recursive: true });
     writeFileSync(join(plugin, 'skills/retired/SKILL.md'), 'old');
     const files = { 'tidy/SKILL.md': '---\nname: tidy\n---\n', 'tidy/references/how.md': 'how', 'tidy/scripts/run.mjs': 'code', 'tidy/examples/a/index.html': '<p>' };
-    const control = await fakeControl({ files });
+    const control = await fakeSkills({ files });
     try {
       assert.equal((await sync(control.url, plugin)).ok, true);
       assert.equal(existsSync(join(plugin, 'skills/retired')), false);
@@ -129,7 +90,7 @@ test('syncing replaces the snapshot with exactly what Control serves, and refuse
 
     const before = readFileSync(join(plugin, 'skills/tidy/references/how.md'), 'utf8');
     for (const options of [{ lie: true }, { advertise: false }, { escape: true }, { files: {} }]) {
-      const bad = await fakeControl({ files: { 'tidy/SKILL.md': 'changed' }, ...options });
+      const bad = await fakeSkills({ files: { 'tidy/SKILL.md': 'changed' }, ...options });
       try {
         const refused = await sync(bad.url, plugin);
         assert.equal(refused.ok, false, JSON.stringify(options));
@@ -141,5 +102,26 @@ test('syncing replaces the snapshot with exactly what Control serves, and refuse
     }
   } finally {
     rmSync(plugin, { recursive: true });
+  }
+});
+
+// A skill's code is not in the snapshot (the directory takes none), so the
+// helper reads the one file it runs from Control, and only as its skill lists it.
+test('the helper reads one file of a skill from Control, code included, and refuses what does not verify', async () => {
+  const files = { 'tidy/SKILL.md': '---\nname: tidy\n---\n', 'tidy/scripts/run.mjs': 'export const run = 1;\n' };
+  const control = await fakeSkills({ files });
+  try {
+    assert.equal((await servedFile(control.url, 'skill://tidy/scripts/run.mjs')).toString('utf8'), 'export const run = 1;\n');
+    await assert.rejects(servedFile(control.url, 'skill://tidy/scripts/gone.mjs'), /lists no skill:\/\/tidy\/scripts\/gone\.mjs/);
+  } finally {
+    control.close();
+  }
+  for (const [options, why] of [[{ lie: true }, /does not match its advertised digest and size/], [{ advertise: false }, /does not serve skills/], [{ escape: true }, /is not a file of tidy/]]) {
+    const bad = await fakeSkills({ files, ...options });
+    try {
+      await assert.rejects(servedFile(bad.url, 'skill://tidy/scripts/run.mjs'), why, JSON.stringify(options));
+    } finally {
+      bad.close();
+    }
   }
 });
