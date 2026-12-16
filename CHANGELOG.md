@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.21
+
+- The skills say that every upload's answer now carries `warnings`, by the
+  same rules as the content check: where a bit is heavy or hard for Differ to
+  read, each with what to do. An agent fixes them and uploads again before
+  the human posts, or tells the human why not. Nothing is refused for one.
+- The no-setup prompt says what a bit should weigh, as the web Create prompt
+  does.
+
 ## 0.9.20
 
 - A feed rehearsal: `rehearse APP_OR_CONTENT` on the command line and the

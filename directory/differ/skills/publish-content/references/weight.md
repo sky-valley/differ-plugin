@@ -94,5 +94,7 @@ bounded: a few KiB of state, never a log that grows with every visit.
 ## Before you upload
 
 Add up what you are sending. Where the Differ helper is available, its
-content check lists the largest files. Name the bit's weight when you hand
-over, and what the heaviest file is for.
+content check lists the largest files. Every upload's answer also carries
+`warnings` by the same rules, each with what to do: fix them and upload
+again before the human posts it, or tell them why not. Name the bit's weight
+when you hand over, and what the heaviest file is for.
