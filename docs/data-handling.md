@@ -39,8 +39,12 @@ it loads nothing from the network itself. The feed rehearsal (`rehearse`,
 files on loopback and opens them headless in a browser already installed on
 the computer, with a temporary profile it deletes afterwards. The pages load
 whatever they ask for, as they would in Differ, and are refused the camera and
-the microphone. It uploads nothing and writes three pictures of the pages to
-a temporary folder.
+the microphone. That browser is started with `--enable-unsafe-swiftshader`, as
+browser test tools start it, so that a page that draws with WebGL runs on a
+computer with no graphics chip: Chrome calls the flag unsafe for pages one
+does not trust, and this browser holds no sign-ins and opens nothing but the
+bit being rehearsed. It uploads nothing and writes three pictures of the
+pages to a temporary folder.
 
 The local `tasks` command reads pending task IDs, versions and a pagination
 cursor through the connected account. It uses the saved access token and the

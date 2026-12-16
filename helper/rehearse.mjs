@@ -38,11 +38,12 @@ export const sdkFile = 'skill://publish-content/scripts/differ.js';
 // The app's side of a page, put in before the SDK as the phone app puts its
 // own: a parent that passes on what the SDK tells its host, a way to tell the
 // page what a host tells it, the camera and the microphone refused as a card
-// is refused them, and a count of what the page asked for. It is run as this
-// function's source text, so it may use only the page's own globals.
+// is refused them, and a count of what the page asked for: the camera, the
+// microphone, and WebGL, with whether the browser made it any. It is run as
+// this function's source text, so it may use only the page's own globals.
 function host() {
   if (window.top !== window) return;
-  var parent = new MessageChannel().port1, contexts = {}, asks = [];
+  var parent = new MessageChannel().port1, wanted = false, made = false, asks = [];
   Object.defineProperty(parent, 'postMessage', { value: function (data) { try { window.__differHost(JSON.stringify(data)); } catch (error) {} } });
   Object.defineProperty(window, 'parent', { get: function () { return parent; }, configurable: true });
   Object.defineProperty(window, '__differDeliver', { value: function (data) {
@@ -50,9 +51,9 @@ function host() {
   } });
   var getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (kind) {
-    var made = getContext.apply(this, arguments);
-    if (made) contexts[String(kind)] = true;
-    return made;
+    var context = getContext.apply(this, arguments);
+    if (/webgl/i.test(String(kind))) { wanted = true; if (context) made = true; }
+    return context;
   };
   var refused = function () { return new DOMException('Permission denied', 'NotAllowedError'); };
   var asked = function (wants) {
@@ -63,7 +64,7 @@ function host() {
     if (navigator[name]) navigator[name] = function (wants, given, failed) { asked(wants); if (typeof failed === 'function') setTimeout(function () { failed(refused()); }, 0); };
   });
   Object.defineProperty(window, '__differSeen', { value: function () {
-    return JSON.stringify({ asks: asks, webgl: Object.keys(contexts).some(function (kind) { return /webgl/i.test(kind); }),
+    return JSON.stringify({ asks: asks, webgl: wanted, webglUnavailable: wanted && !made,
       canvases: Array.prototype.map.call(document.querySelectorAll('canvas'), function (canvas) { return { width: canvas.width, height: canvas.height }; }) });
   } });
 }
@@ -255,7 +256,7 @@ async function tab(chrome, { width, height }, slow) {
       try { seen = JSON.parse(await evaluate('window.__differSeen()')); } catch { /* A page that left or broke says nothing. */ }
       return { left: addresses.length > 1 ? local(addresses[1]) : null, asks: seen.asks ?? [], errors: [...new Set(errors)].slice(0, 8), failed: [...new Set(failed)].slice(0, 8),
         requests: requests.length, requestsAfterShown: shownAt === null ? 0 : requests.filter(request => request.at > shownAt).length, bytes,
-        canvases: seen.canvases ?? [], webgl: !!seen.webgl };
+        canvases: seen.canvases ?? [], webgl: !!seen.webgl, webglUnavailable: !!seen.webglUnavailable };
     },
     async close() {
       off();
@@ -354,6 +355,12 @@ const clock = 'publish-content/references/clock.md';
 // slower than a phone's chip does, so there only the page's own code, styles
 // and layout are weighed, and a page whose drawing kept the computer busy is
 // listed as not judged instead of being called heavy.
+//
+// A page that asked for WebGL and was made none ran its failure, not itself:
+// Chrome makes none where it finds no graphics chip it will use and nothing
+// to draw with in its place, and no browser makes one for a page that wants
+// a fast one only where the processor would do the drawing. What such a page
+// drew and how it ran are listed as not judged, once.
 export function judge({ card, open }, { software = false } = {}) {
   const findings = [], unjudged = [];
   for (const [page, kind] of [[card, 'card'], [open, 'open']]) {
@@ -361,14 +368,15 @@ export function judge({ card, open }, { software = false } = {}) {
     const name = page.page, what = kind === 'card' ? 'The card' : 'The open bit', a = kind === 'card' ? 'a card' : 'an open bit';
     const told = kind === 'card' ? CARD : OPEN;
     const say = (code, message, recovery) => findings.push({ code, page: name, message, recovery });
-    const spoke = page.readyMs !== null;
+    const spoke = page.readyMs !== null, without = !!page.webglUnavailable;
+    if (without) unjudged.push({ code: 'webgl_unavailable', page: name, message: `${name} asked for WebGL and this computer's browser could not make it one, so what ran here is the page without it, not how it runs on a phone: what it drew and how heavy it is were not judged, and an error listed for it may come from this alone.`, recovery: 'Run the rehearsal on a computer whose browser makes WebGL, or upload a draft and open its link on a phone.' });
     if (!spoke) say('page_silent', `${name} never told Differ it was ready.`, "Differ's SDK runs first in every page and speaks for it as the page starts. Fix the errors listed for this page, and do not send the page to another address as it loads.");
     if (spoke && kind === 'card') {
       if (page.left) say('page_left', `${name} left for another address as it ran: ${page.left}.`, 'A card is one page. Draw the next screen in the same page, or open the bit with differ.open: a page that leaves loses what Differ holds it to, and never rests.');
-      if (!page.arrivedDrawn && page.drawn) say('blank_until_shown', 'The card arrives blank: nothing was drawn until it was shown.', `Draw the first picture in plain code as the page loads, not in a requestAnimationFrame callback: no frame runs before a card is on screen (${clock}).`);
-      if (!page.arrivedDrawn && !page.drawn) say('nothing_drawn', 'The card stayed one flat colour from loading to the end of its run.', `Give ${name} a first screen that draws itself with no tap, and fix the errors listed for this page.`);
+      if (!without && !page.arrivedDrawn && page.drawn) say('blank_until_shown', 'The card arrives blank: nothing was drawn until it was shown.', `Draw the first picture in plain code as the page loads, not in a requestAnimationFrame callback: no frame runs before a card is on screen (${clock}).`);
+      if (!without && !page.arrivedDrawn && !page.drawn) say('nothing_drawn', 'The card stayed one flat colour from loading to the end of its run.', `Give ${name} a first screen that draws itself with no tap, and fix the errors listed for this page.`);
     }
-    if (spoke) {
+    if (spoke && !without) {
       const { busy, code, frames, late } = page.shown, budget = budgets[kind];
       const lateFrames = kind === 'card' && frames >= budgets.frames && late / frames > budgets.late;
       const came = lateFrames ? `${late} of its ${frames} frames came late` : '';
@@ -410,11 +418,12 @@ export function judge({ card, open }, { software = false } = {}) {
 export function summary(page, kind) {
   if (page.readyMs === null) return 'It never told Differ it was ready, so nothing else of it could be run.';
   const { seconds, busy, code, frames, late } = page.shown;
+  const without = page.webglUnavailable ? "This computer's browser could not make the WebGL it asked for, so this is its run without it. " : '';
   const ran = `${kind === 'card' ? 'Shown' : 'Open'} for ${seconds} s it drew ${frames ? `${count(frames, 'frame')}, ${late || 'none'} late` : 'no frames'}; the slowed processor was ${share(busy)} busy, ${share(code)} with the page's own code.`;
-  if (kind === 'open') return `${ran} Hidden, it used ${share(page.hidden.cpu)} of a processor.`;
+  if (kind === 'open') return `${without}${ran} Hidden, it used ${share(page.hidden.cpu)} of a processor.`;
   const rest = page.restedAfter === null ? 'It had not come to rest when the rehearsal stopped waiting.'
     : `At rest after ${page.restedAfter} s and ${page.atRest.changedPixels >= budgets.moved ? 'still changing' : 'still'}; a touch ${page.wokeAtTouch ? 'woke it' : 'did not wake it'}.`;
-  return `${page.arrivedDrawn ? 'Arrived drawn' : 'Arrived blank'}. ${ran} ${rest}`;
+  return `${without}${page.arrivedDrawn ? 'Arrived drawn' : 'Arrived blank'}. ${ran} ${rest}`;
 }
 
 // Differ's SDK as Control serves it with the publish skill, checked against

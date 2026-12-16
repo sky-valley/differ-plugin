@@ -15,7 +15,9 @@
   camera, a page with errors, missing files or a canvas far larger than it
   can show, and a page too heavy for a phone. What the computer could not
   judge is listed apart with how to find out: one without a graphics chip
-  weighs a page's code and not its drawing. Three pictures come with it: the
+  weighs a page's code and not its drawing, and a page that asked for WebGL
+  where the browser could make it none is told that, not that it drew
+  nothing. Three pictures come with it: the
   card as it arrives, the card at rest and the open bit. It uploads nothing
   and takes about half a minute. A page is weighed on a processor slowed to
   about a mid-range phone's speed: the helper times the computer first and

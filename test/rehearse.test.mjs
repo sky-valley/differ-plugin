@@ -177,6 +177,24 @@ test('what a card and an open bit do wrong is found, each thing for its page', {
   for (const finding of [...report.findings, ...report.unjudged]) assert.ok(finding.message && finding.recovery, `${finding.code} says what was seen and a way out`);
 });
 
+// Chrome makes a page no WebGL context where it finds no graphics chip it
+// will use and nothing to draw with in its place. --disable-3d-apis is that
+// browser on any computer, started as DIFFER_CHROME may name one: by a script.
+test('a card this browser could make no WebGL for is told so, and not that it drew nothing', { skip: skip || (process.platform === 'win32' ? 'the browser that makes no WebGL is a shell script' : false) }, async () => {
+  const blind = join(bit({}), 'chrome-with-no-webgl');
+  writeFileSync(blind, `#!/bin/sh\nexec "${browser}" --disable-3d-apis "$@"\n`, { mode: 0o755 });
+  const directory = bit({
+    'preview.html': page('<canvas id="c" width="585" height="780" style="display:block;width:390px;height:520px"></canvas><script>var gl = document.getElementById("c").getContext("webgl"); gl.clearColor(1, 0.6, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);</script>'),
+    'index.html': page(light),
+  });
+  const report = kept(await rehearse(directory, { sdk, ...quick, chrome: blind }));
+  assert.deepEqual([report.card.webgl, report.card.webglUnavailable, report.card.drawn], [true, true, false], 'the card asked for WebGL, was made none and drew nothing');
+  assert.deepEqual(codes(report, 'preview.html'), ['page_errors'], 'it is not told that it draws nothing: this browser never ran its drawing');
+  assert.deepEqual(report.unjudged.map(one => `${one.page}: ${one.code}`), ['preview.html: webgl_unavailable']);
+  assert.match(report.card.summary, /^This computer's browser could not make the WebGL it asked for/);
+  assert.deepEqual([report.open.webgl, report.open.webglUnavailable, codes(report, 'index.html')], [false, false, []], 'a page that asks for none is told nothing of it');
+});
+
 test('a picture that plays by itself and a worker are found at rest, where no clock holds them', { skip }, async () => {
   const directory = bit({
     'preview.html': page('<h1>Card</h1><img src="blink.gif" style="width:128px;height:128px;image-rendering:pixelated"><script>new Worker("spin.js");</script>'),

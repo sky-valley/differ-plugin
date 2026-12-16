@@ -41284,6 +41284,14 @@ function launch(binary) {
     "--mute-audio",
     "--hide-scrollbars",
     `--user-data-dir=${profile}`,
+    // Where Chrome finds no graphics chip it will use (most cloud machines), a
+    // current one no longer draws WebGL with the processor by itself on Linux
+    // or macOS: a page that asks for WebGL there is made none. This lets it,
+    // as browser test tools start it. Chrome calls it unsafe for pages one
+    // does not trust, because their drawing code is then compiled in the
+    // process all of a browser's pages share. This browser has a profile of
+    // its own, no sign-ins and one bit's pages in it.
+    "--enable-unsafe-swiftshader",
     // Chrome refuses to start its sandbox as root, which is who a cloud machine runs as.
     ...process.getuid?.() === 0 ? ["--no-sandbox"] : [],
     "about:blank"
@@ -43758,7 +43766,7 @@ var budgets = {
 var sdkFile = "skill://publish-content/scripts/differ.js";
 function host() {
   if (window.top !== window) return;
-  var parent = new MessageChannel().port1, contexts = {}, asks = [];
+  var parent = new MessageChannel().port1, wanted = false, made = false, asks = [];
   Object.defineProperty(parent, "postMessage", { value: function(data) {
     try {
       window.__differHost(JSON.stringify(data));
@@ -43773,9 +43781,12 @@ function host() {
   } });
   var getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function(kind) {
-    var made = getContext.apply(this, arguments);
-    if (made) contexts[String(kind)] = true;
-    return made;
+    var context = getContext.apply(this, arguments);
+    if (/webgl/i.test(String(kind))) {
+      wanted = true;
+      if (context) made = true;
+    }
+    return context;
   };
   var refused = function() {
     return new DOMException("Permission denied", "NotAllowedError");
@@ -43800,9 +43811,8 @@ function host() {
   Object.defineProperty(window, "__differSeen", { value: function() {
     return JSON.stringify({
       asks,
-      webgl: Object.keys(contexts).some(function(kind) {
-        return /webgl/i.test(kind);
-      }),
+      webgl: wanted,
+      webglUnavailable: wanted && !made,
       canvases: Array.prototype.map.call(document.querySelectorAll("canvas"), function(canvas) {
         return { width: canvas.width, height: canvas.height };
       })
@@ -43995,7 +44005,8 @@ async function tab(chrome, { width, height }, slow) {
         requestsAfterShown: shownAt === null ? 0 : requests.filter((request2) => request2.at > shownAt).length,
         bytes,
         canvases: seen.canvases ?? [],
-        webgl: !!seen.webgl
+        webgl: !!seen.webgl,
+        webglUnavailable: !!seen.webglUnavailable
       };
     },
     async close() {
@@ -44096,14 +44107,15 @@ function judge({ card, open: open2 }, { software = false } = {}) {
     const name = page.page, what = kind === "card" ? "The card" : "The open bit", a = kind === "card" ? "a card" : "an open bit";
     const told = kind === "card" ? CARD : OPEN;
     const say = (code, message, recovery) => findings.push({ code, page: name, message, recovery });
-    const spoke = page.readyMs !== null;
+    const spoke = page.readyMs !== null, without = !!page.webglUnavailable;
+    if (without) unjudged.push({ code: "webgl_unavailable", page: name, message: `${name} asked for WebGL and this computer's browser could not make it one, so what ran here is the page without it, not how it runs on a phone: what it drew and how heavy it is were not judged, and an error listed for it may come from this alone.`, recovery: "Run the rehearsal on a computer whose browser makes WebGL, or upload a draft and open its link on a phone." });
     if (!spoke) say("page_silent", `${name} never told Differ it was ready.`, "Differ's SDK runs first in every page and speaks for it as the page starts. Fix the errors listed for this page, and do not send the page to another address as it loads.");
     if (spoke && kind === "card") {
       if (page.left) say("page_left", `${name} left for another address as it ran: ${page.left}.`, "A card is one page. Draw the next screen in the same page, or open the bit with differ.open: a page that leaves loses what Differ holds it to, and never rests.");
-      if (!page.arrivedDrawn && page.drawn) say("blank_until_shown", "The card arrives blank: nothing was drawn until it was shown.", `Draw the first picture in plain code as the page loads, not in a requestAnimationFrame callback: no frame runs before a card is on screen (${clock}).`);
-      if (!page.arrivedDrawn && !page.drawn) say("nothing_drawn", "The card stayed one flat colour from loading to the end of its run.", `Give ${name} a first screen that draws itself with no tap, and fix the errors listed for this page.`);
+      if (!without && !page.arrivedDrawn && page.drawn) say("blank_until_shown", "The card arrives blank: nothing was drawn until it was shown.", `Draw the first picture in plain code as the page loads, not in a requestAnimationFrame callback: no frame runs before a card is on screen (${clock}).`);
+      if (!without && !page.arrivedDrawn && !page.drawn) say("nothing_drawn", "The card stayed one flat colour from loading to the end of its run.", `Give ${name} a first screen that draws itself with no tap, and fix the errors listed for this page.`);
     }
-    if (spoke) {
+    if (spoke && !without) {
       const { busy, code, frames: frames2, late: late2 } = page.shown, budget = budgets[kind];
       const lateFrames = kind === "card" && frames2 >= budgets.frames && late2 / frames2 > budgets.late;
       const came = lateFrames ? `${late2} of its ${frames2} frames came late` : "";
@@ -44147,10 +44159,11 @@ function judge({ card, open: open2 }, { software = false } = {}) {
 function summary(page, kind) {
   if (page.readyMs === null) return "It never told Differ it was ready, so nothing else of it could be run.";
   const { seconds, busy, code, frames: frames2, late: late2 } = page.shown;
+  const without = page.webglUnavailable ? "This computer's browser could not make the WebGL it asked for, so this is its run without it. " : "";
   const ran = `${kind === "card" ? "Shown" : "Open"} for ${seconds} s it drew ${frames2 ? `${count(frames2, "frame")}, ${late2 || "none"} late` : "no frames"}; the slowed processor was ${share(busy)} busy, ${share(code)} with the page's own code.`;
-  if (kind === "open") return `${ran} Hidden, it used ${share(page.hidden.cpu)} of a processor.`;
+  if (kind === "open") return `${without}${ran} Hidden, it used ${share(page.hidden.cpu)} of a processor.`;
   const rest = page.restedAfter === null ? "It had not come to rest when the rehearsal stopped waiting." : `At rest after ${page.restedAfter} s and ${page.atRest.changedPixels >= budgets.moved ? "still changing" : "still"}; a touch ${page.wokeAtTouch ? "woke it" : "did not wake it"}.`;
-  return `${page.arrivedDrawn ? "Arrived drawn" : "Arrived blank"}. ${ran} ${rest}`;
+  return `${without}${page.arrivedDrawn ? "Arrived drawn" : "Arrived blank"}. ${ran} ${rest}`;
 }
 async function servedSDK() {
   const endpoint = publisher() + "/mcp";

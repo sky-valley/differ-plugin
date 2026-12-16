@@ -75,6 +75,35 @@ test('a computer that draws with its processor weighs only what it can', () => {
   ]) assert.deepEqual(judged(change, software), { fix, unknown }, why);
 });
 
+// Chrome makes a page no WebGL context where it finds no graphics chip it
+// will use and nothing to draw with in its place, and any browser makes none
+// for a page that asks for a fast one only where the processor would do the
+// drawing. Such a page ran its failure, not itself: it is told that once, and
+// is not blamed for what it could not draw.
+test('a page this computer could make no WebGL for is told so, and not blamed for what it drew without it', () => {
+  const without = (change, options) => judged(run => { Object.assign(run.card, { webgl: true, webglUnavailable: true }); change(run); }, options);
+  for (const [fix, change, why] of [
+    [[], () => {}, 'said once, as something this computer could not tell'],
+    [[], run => { run.card.arrivedDrawn = false; run.card.drawn = false; }, 'a card that stayed blank without it is not told it draws nothing'],
+    [[], run => { run.card.arrivedDrawn = false; }, 'nor that it arrives blank'],
+    [[], run => { run.card.shown.busy = 0.9; run.card.shown.code = 0.8; run.card.shown.late = 200; }, 'how its failure ran says nothing of how it runs'],
+    [['preview.html: page_errors'], run => { run.card.errors = ["TypeError: Cannot read properties of null (reading 'clearColor') (/preview.html:3)"]; }, 'its errors are still listed'],
+    [['preview.html: never_rested', 'preview.html: asks_capture', 'preview.html: failed_requests'], run => { run.card.restedAfter = null; run.card.atRest = null; run.card.wokeAtTouch = null; run.card.asks = ['camera']; run.card.failed = ['/scores.json (404)']; }, 'what does not hang on its drawing is still told'],
+  ]) for (const options of [undefined, software]) assert.deepEqual(without(change, options), { fix, unknown: ['preview.html: webgl_unavailable'] }, `${why}${options ? ', with no graphics chip either' : ''}`);
+  assert.deepEqual(judged(run => { Object.assign(run.open, { webgl: true, webglUnavailable: true }); run.open.shown.busy = 1; run.open.hidden.cpu = 0.2; }),
+    { fix: ['index.html: works_while_hidden'], unknown: ['index.html: webgl_unavailable'] }, 'an open bit likewise');
+  assert.deepEqual(judged(run => { Object.assign(run.card, { webgl: true, webglUnavailable: true, readyMs: null, arrivedDrawn: false, drawn: false, restedAfter: null, wokeAtTouch: null }); delete run.card.shown; }),
+    { fix: ['preview.html: page_silent'], unknown: ['preview.html: webgl_unavailable'] }, 'a page that never spoke is told both');
+
+  const run = healthy();
+  Object.assign(run.card, { webgl: true, webglUnavailable: true });
+  const { unjudged: [told] } = judge(run);
+  assert.match(told.message, /^preview\.html asked for WebGL and this computer's browser could not make it one\b.*not how it runs on a phone/);
+  assert.match(told.message, /error/, 'an error listed beside it may be this and nothing else');
+  assert.match(told.recovery, /browser makes WebGL.*draft.*phone/);
+  assert.equal(summary(run.card, 'card'), "This computer's browser could not make the WebGL it asked for, so this is its run without it. Arrived drawn. Shown for 10 s it drew 299 frames, none late; the slowed processor was 12% busy, 4% with the page's own code. At rest after 10 s and still; a touch woke it.");
+});
+
 test('every finding says what was seen, in numbers where there are any, and a way out', () => {
   const run = healthy();
   Object.assign(run.card, { arrivedDrawn: false, restedAfter: null, wokeAtTouch: false, asks: ['camera', 'microphone'], errors: ['a', 'b'], failed: ['/x.json (404)'], requestsAfterShown: 14, canvases: [{ width: 1170, height: 1560 }] });

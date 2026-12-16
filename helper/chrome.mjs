@@ -60,6 +60,14 @@ export function launch(binary) {
   const child = spawn(binary, ['--headless=new', '--remote-debugging-pipe', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     '--disable-background-networking', '--disable-component-update', '--disable-default-apps', '--disable-sync', '--metrics-recording-only',
     '--password-store=basic', '--use-mock-keychain', '--mute-audio', '--hide-scrollbars', `--user-data-dir=${profile}`,
+    // Where Chrome finds no graphics chip it will use (most cloud machines), a
+    // current one no longer draws WebGL with the processor by itself on Linux
+    // or macOS: a page that asks for WebGL there is made none. This lets it,
+    // as browser test tools start it. Chrome calls it unsafe for pages one
+    // does not trust, because their drawing code is then compiled in the
+    // process all of a browser's pages share. This browser has a profile of
+    // its own, no sign-ins and one bit's pages in it.
+    '--enable-unsafe-swiftshader',
     // Chrome refuses to start its sandbox as root, which is who a cloud machine runs as.
     ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   const [, , said, out, back] = child.stdio;

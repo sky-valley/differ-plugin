@@ -45,9 +45,11 @@ about a mid-range phone's speed, more on a fast computer and less on a slow
 one: a stand-in for a phone, not a phone. A page is weighed by what its own
 main thread does; what its drawing asks of a phone's graphics chip is not
 weighed. On a computer with no graphics chip it weighs a page's own code and
-lists its drawing as not judged, with how to find out. `DIFFER_CHROME`
-names the browser to use. A bundle with `rules.html` is refused: shared state
-needs the runtime rehearsal the participation reference describes.
+lists its drawing as not judged, with how to find out, and a page whose WebGL
+the browser could not make is told that instead of being judged by what it
+drew without it. `DIFFER_CHROME` names the browser to use. A bundle with
+`rules.html` is refused: shared state needs the runtime rehearsal the
+participation reference describes.
 
 `--caption` (tool input `caption`) is the maker's own words over the bit, 1–200
 characters with at most 3 line breaks: the agent suggests it and the maker

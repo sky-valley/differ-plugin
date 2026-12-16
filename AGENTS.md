@@ -48,6 +48,17 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
   weigh a page's drawing, so there the rehearsal judges a page's own code
   alone and lists the rest as not judged: do not make it call such a page
   heavy.
+- `helper/chrome.mjs` starts the browser with `--enable-unsafe-swiftshader`.
+  A current Chrome that finds no graphics chip it will use (most cloud
+  machines an agent runs on, and GitHub's runners) makes a page no WebGL
+  context without it, so every WebGL bit rehearsed there would be listed as
+  not run (`webgl_unavailable`) instead of being run and looked at. Take the
+  flag away and the tests stay green on a computer with a graphics chip and
+  under Playwright's Chromium, which still draws WebGL with the processor by
+  itself: they turn red only where such a Chrome is installed, as in CI.
+  When a page asks for WebGL and is made none all the same, the rehearsal
+  says so and does not judge what the page then drew: do not make it tell
+  such a page that it draws nothing.
 - Use temporary directories and a local HTTP server for tests. Do not publish
   bits, connect a real account, or mutate production during ordinary tests.
 - **This repository is public.** Everything in it, and every commit message,

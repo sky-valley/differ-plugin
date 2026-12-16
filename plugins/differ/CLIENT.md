@@ -114,7 +114,10 @@ recovery}, and unjudged lists the same way what this computer could not
 tell. A page is weighed by how busy it keeps the slowed processor's main
 thread; where machine.graphics is "software" the processor draws the pixels
 too, so only the page's own code, styles and layout are weighed there and
-its drawing is listed in unjudged (weight_not_judged). What a page's drawing
+its drawing is listed in unjudged (weight_not_judged). A page that asked for
+WebGL (webgl) where the browser could make it none (webglUnavailable) ran
+without it: what it drew and how heavy it is are not judged, and it is
+listed in unjudged (webgl_unavailable). What a page's drawing
 asks of a phone's graphics chip is weighed on no computer, and the note says
 so. card.pictures and
 open.pictures name PNG files in a temporary folder, which the tool also
