@@ -16,6 +16,15 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
 - Keep the local and directory distributions on the same version and skill bytes.
   They intentionally use different MCP transports and must not be co-installed.
 - Every released change needs a version bump. See `docs/releases.md`.
+- Two things here tell an agent what Differ's clock asks of a bit (no pause
+  code, a first picture drawn before any frame callback, a preview that stands
+  still after ten seconds untouched): the skill snapshot
+  (`publish-content/references/clock.md`) and the prompt in the box of
+  `docs/make-without-setup.md`. Both are copies. The box is the web app's
+  Create prompt for `https://app.getdiffer.com`: when that prompt changes,
+  make the box again from it, whole, and never edit it by hand.
+  `test/fallback-prompt.test.mjs` fails when the box loses one of those rules,
+  not when it is merely out of date.
 - Use temporary directories and a local HTTP server for tests. Do not publish
   bits, connect a real account, or mutate production during ordinary tests.
 - **This repository is public.** Everything in it, and every commit message,

@@ -82,11 +82,34 @@ include or reference anything under `/__differ/`.
   (invalid_mentions, too_many_mentions). Show each as their @handle and,
   when someone taps it, call `differ.openProfile("maya")`: Differ opens their
   profile. It works only right after a tap and answers `false` otherwise.
-- Inside Differ a page starts hidden and not opened, so start motion, sound
-  and timers on `show` and pause them on `hide`, and read the open state from
+- Inside Differ a page starts hidden and not opened: read the open state from
   `open`. A late subscriber still gets the last show or hide and the last open
   once. Outside Differ the page starts shown, the open bit counts as opened
   with `null`, and `open` and `close` do nothing.
+
+Differ holds the clock of every page it shows: its frames, timers,
+animations, sound and video. A bit pauses nothing itself, and has a few things
+to get right. Read [how Differ runs a bit's pages](references/clock.md) before
+writing motion, sound or a drawing loop. In short:
+
+- While nobody sees a page nothing of it runs or sounds, its time stands
+  still, and it goes on from the same moment. Write no pause or resume code,
+  and never stop something on `hide` that `show` does not start again. Start
+  on `show` only what must be seen from its beginning.
+- Frame callbacks run only once a page is shown, and a card loads before
+  anyone swipes to it: draw the first picture in plain code as the page
+  loads, then start the loop, or the card comes on screen empty.
+- A card nobody touches stands still after ten seconds and goes on at the
+  next touch, without being told. Make the preview's point well before that,
+  and let wherever it stops look finished.
+- Move things by the time a frame is given, never by a fixed step a frame:
+  the Android app draws a card at most 30 times a second. Size canvases from
+  `devicePixelRatio`, capped at 1.5.
+- Differ cannot hold an animated GIF, WebP or PNG, a worker,
+  `speechSynthesis` or a frame of another site: keep them out of the preview,
+  and in the open bit stop them on `hide` and start them on `show`.
+- Ask for the camera or the microphone only in the open bit, when someone
+  taps for it, and after a no only on another tap.
 
 ## A creator's place
 
@@ -160,8 +183,9 @@ Each path's reference says how to connect an account.
 6. Check the actual frames: the preview at 390×520 and the open bit at
    390×693, as the helper's preview shows them; in your own Playwright checks
    `scripts/browser.mjs` (see "The example code" in
-   references/participation.md) opens them with `previewer` and `viewer`. The
-   Differ's controls sit
+   references/participation.md) opens them with `previewer` and `viewer`.
+   Both run a page without Differ's clock; a draft opened in Differ runs
+   under it. Differ's controls sit
    outside the content. Separate committed publication, HTTP verification, and
    interaction actually observed in a browser.
 

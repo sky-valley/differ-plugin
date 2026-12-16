@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.17
+
+- Skills synced from Control: Differ holds the clock of a bit's pages, so a
+  bit pauses nothing itself. The publishing skill no longer asks for pause
+  code on `hide`, and says what the clock does ask: draw the first picture as
+  the page loads, before any frame callback; move things by time, never by a
+  fixed step a frame; a card nobody touches stands still after ten seconds;
+  keep what Differ cannot hold (an animated GIF, a worker, a frame of another
+  site) out of a preview; ask for the camera only on a tap in the open bit. A
+  new reference, `publish-content/references/clock.md`, has all of it. A
+  place still pauses itself.
+- The prompt in `docs/make-without-setup.md` says the same rules.
+
 ## 0.9.16
 
 - Skills synced from Control: a place shows a bit with `differ.card(bit)`, its
