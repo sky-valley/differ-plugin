@@ -43881,7 +43881,7 @@ function work() {
   host2.remove();
   return sum > 0 ? performance.now() - began : -1;
 }
-var reference = 59;
+var reference = 64.5;
 var slowdown = (ms) => Math.min(20, Math.max(1, round(4 * reference / ms, 1)));
 async function pace(chrome) {
   const { targetId } = await chrome.send("Target.createTarget", { url: "about:blank" });

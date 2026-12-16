@@ -149,13 +149,14 @@ function work() {
   return sum > 0 ? performance.now() - began : -1;
 }
 // The budgets above are shares of one processor: a MacBook's M1 Pro, which
-// does that work in `reference` ms, slowed four times, about a Fairphone 4
-// (2026-12-16). Left at four times everywhere, the same page would keep a
-// computer half again as fast a third less busy and one half as fast twice as
-// busy. So a computer that does the work faster is slowed more and one that
-// does it slower less, between not at all and the twenty times the browser's
-// own tools stop at.
-export const reference = 59;
+// does that work in `reference` ms at its best (64.4 to 70.6 over thirty
+// readings while it was busy with other things), slowed four times, about a
+// Fairphone 4 (2026-12-16). Left at four times everywhere, the same page
+// would keep a computer half again as fast a third less busy and one half as
+// fast twice as busy. So a computer that does the work faster is slowed more
+// and one that does it slower less, between not at all and the twenty times
+// the browser's own tools stop at.
+export const reference = 64.5;
 export const slowdown = ms => Math.min(20, Math.max(1, round(4 * reference / ms, 1)));
 // How long this computer takes over the work, the best of five tries in a tab
 // of its own at the computer's full speed, and what that slows it by.
