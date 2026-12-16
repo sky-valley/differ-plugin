@@ -88,8 +88,13 @@ work down the draft's checks.
      `interface`, `review` (`test_cases`, `commerce: false`,
      `commerce_description`) and `publication.release_notes`.
    - `mcp.json` with `extensions["com.openai"].auth`:
-     `{ type: "mixed", client: { mode: "dcr" }, baseScopes: ["profile", "bits:write"] }`.
-     Without it the portal says "Declare extensions.com.openai.auth.type".
+     `{ type: "mixed", authorizationUrl, tokenUrl, registrationUrl, client: { mode: "dcr" }, baseScopes: ["profile", "bits:write"] }`,
+     the three URLs being `https://publish.getdiffer.com/oauth/authorize`,
+     `/oauth/token` and `/oauth/register`. Without the block the portal says
+     "Declare extensions.com.openai.auth.type"; without the URLs it says
+     "Declare both authorizationUrl and tokenUrl for OAuth" (2026-12-16), even
+     though discovery publishes them. `npm run check-service` fails if they
+     drift from discovery.
      `package-release.py` adds it to the ZIP from
      `submission/openai-mcp-auth.json`; it never goes in `directory/differ`,
      because Anthropic's directory refuses an unverified publisher's MCP list

@@ -2,6 +2,7 @@
 // It checks what the OpenAI and Anthropic portals rely on (docs/submission.md):
 // tool titles and annotations, each host's sign-in signal, OAuth discovery and
 // the OpenAI domain-verification token.
+import { readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { publisher } from '../helper/connection.mjs';
@@ -68,6 +69,11 @@ try {
   if (!metadata.ok) throw new Error(`OAuth discovery HTTP ${metadata.status}`);
   const oauth = await metadata.json();
   if (typeof oauth.registration_endpoint !== 'string') findings.push('OAuth discovery: no registration_endpoint (directory mcp.json declares DCR)');
+  // The OpenAI ZIP names the endpoints itself; they must stay the ones discovery gives.
+  const declared = JSON.parse(readFileSync(new URL('../submission/openai-mcp-auth.json', import.meta.url), 'utf8'));
+  for (const [key, field] of [['authorizationUrl', 'authorization_endpoint'], ['tokenUrl', 'token_endpoint'], ['registrationUrl', 'registration_endpoint']]) {
+    if (declared[key] !== oauth[field]) findings.push(`submission/openai-mcp-auth.json ${key} ${declared[key]} differs from discovery ${field} ${oauth[field]}`);
+  }
 
   // OpenAI rescans the server and keeps checking domain ownership.
   const token = await fetch(`${origin}/.well-known/openai-apps-challenge`, { signal: AbortSignal.timeout(10000) });
