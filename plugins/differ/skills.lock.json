@@ -2,8 +2,8 @@
   "files": [
     {
       "uri": "skill://interactive-content/SKILL.md",
-      "digest": "sha256:583b33554fdcd593c0520f93ff014b00c11d50f9c8d1030a6c87b57b2cacbace",
-      "size": 8647
+      "digest": "sha256:70e722c9a832f187820e5add8a53ddf6aa3a31e4dd9182c967d71988da01d847",
+      "size": 8882
     },
     {
       "uri": "skill://interactive-content/references/recording.md",
@@ -22,8 +22,8 @@
     },
     {
       "uri": "skill://publish-content/SKILL.md",
-      "digest": "sha256:bf84363d1fbf26427332ee261f1e4d6d1c01327b9da6c53dff9c6abe4699f73e",
-      "size": 13462
+      "digest": "sha256:c828826c53397600406390496307d1a0f85faa2dad4315732c84898c6c1a5111",
+      "size": 15032
     },
     {
       "uri": "skill://publish-content/examples/board/README.md",
@@ -42,8 +42,8 @@
     },
     {
       "uri": "skill://publish-content/references/clock.md",
-      "digest": "sha256:6924905edc0c4bf0f225f07070c087e0b2d2b44517f59378df2b071d470ed01a",
-      "size": 4215
+      "digest": "sha256:a904988c367a1493bfcd4e2fad631aab551763907419299c1c42fe110aa59d1d",
+      "size": 4327
     },
     {
       "uri": "skill://publish-content/references/connector.md",
@@ -52,8 +52,8 @@
     },
     {
       "uri": "skill://publish-content/references/helper.md",
-      "digest": "sha256:e01c8043275d3b88aea3d1c5249e42ce178c1ceca753840dd8537ae03ce5b497",
-      "size": 4644
+      "digest": "sha256:bbd2ce5c1563ce0ca78ef7dfa1099ce7447882461c9735f35a42eac0b909a685",
+      "size": 5618
     },
     {
       "uri": "skill://publish-content/references/participation.md",
@@ -69,6 +69,11 @@
       "uri": "skill://publish-content/references/setup.md",
       "digest": "sha256:9ef176b8ba8f1e4c52f8903af7799c432f003eb086086c3f6dea2a5341cdcad0",
       "size": 1926
+    },
+    {
+      "uri": "skill://publish-content/references/weight.md",
+      "digest": "sha256:0dda43b580f5b5c1b25d295d3d835d500aa4452a6c2d4e0b586edb0b213b4092",
+      "size": 4937
     }
   ]
 }

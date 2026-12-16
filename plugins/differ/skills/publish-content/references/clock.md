@@ -83,5 +83,7 @@ refuse, over and over.
 ## Seeing it
 
 Your own browser checks and the helper's local preview run a page without
-this clock: nothing waits for the page to be shown, and nothing rests. To see
-a preview as the feed runs it, upload a draft and open its link in Differ.
+this clock: nothing waits for the page to be shown, and nothing rests. The
+helper's rehearsal runs both pages under it, as the phone app does, and says
+what to fix: see [helper](references/helper.md). Without the helper, upload a
+draft and open its link in Differ.

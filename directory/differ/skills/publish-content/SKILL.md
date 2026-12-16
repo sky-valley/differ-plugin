@@ -111,6 +111,30 @@ writing motion, sound or a drawing loop. In short:
 - Ask for the camera or the microphone only in the open bit, when someone
   taps for it, and after a no only on another tap.
 
+## Weight, and files Differ can read
+
+256 files and 20 MiB is where Differ refuses a bit, not what one should
+weigh: half of Differ's bits are under 350 KiB and four in five under 2 MiB,
+and people give up on a heavy bit before it draws. Differ also reads a bit's
+files, to say what it is and to let anyone change it in Diff's editor. Read
+[what a bit weighs](references/weight.md) before adding pictures, sound,
+video, fonts, a library or a model. In short:
+
+- Aim for a bit under 2 MiB. Over 5 MiB, be able to say what the weight buys,
+  and tell the human the number.
+- The preview loads only what its first picture needs: no model, video, audio
+  or 3D library there unless it is the point of it. The open bit draws its
+  first screen from little, then loads the rest.
+- Size a picture to where it is shown, at most 780×1386 px for a full
+  screen, as WebP, AVIF or JPEG. Sound as MP3 or OGG, never WAV; fonts as
+  WOFF2 with only the characters shown; a video short and under about 1 MiB.
+  A picture or a font is a file, never base64 inside HTML, CSS or JS.
+- Everything the bit needs is in the bit, by a relative path: nothing from
+  another site or a CDN.
+- Write source to be read: unminified and unbundled, in files named for what
+  they do, with the words, items and colours someone would change kept in
+  one place. Vendored libraries stay as shipped under `vendor/`.
+
 ## A creator's place
 
 A connected creator also has one place: their own page, shown full screen
@@ -184,8 +208,10 @@ Each path's reference says how to connect an account.
    390×693, as the helper's preview shows them; in your own Playwright checks
    `scripts/browser.mjs` (see "The example code" in
    references/participation.md) opens them with `previewer` and `viewer`.
-   Both run a page without Differ's clock; a draft opened in Differ runs
-   under it. Differ's controls sit
+   Both run a page without Differ's clock. The helper's `rehearse_content`
+   runs both pages under it as the phone app does, says what to fix and
+   returns pictures to look at: run it before uploading. Without the helper,
+   a draft opened in Differ runs under the clock. Differ's controls sit
    outside the content. Separate committed publication, HTTP verification, and
    interaction actually observed in a browser.
 

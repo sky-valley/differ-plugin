@@ -23,7 +23,9 @@
   each.
 - The local preview puts its SDK stand-in where Differ puts the SDK: after the
   doctype of a page that has no head, so such a page keeps its rendering mode.
-- Skills synced from Control: the helper's steps name the rehearsal.
+- Skills synced from Control: the helper's steps name the rehearsal, and the
+  publish skill says what a bit should weigh and how its files are written
+  so Differ can read them (`publish-content/references/weight.md`).
 - The OpenAI directory ZIP's `mcp.json` names the MCP resource and the
   authorization server beside its OAuth endpoints. With the endpoints named,
   OpenAI's portal takes the ZIP's word alone and stopped sending the resource

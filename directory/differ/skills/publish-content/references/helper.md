@@ -19,7 +19,20 @@ To install it, read [setup](references/setup.md).
    after edits. Tap through the preview into the open bit, reach the payoff
    and test recipient state. Image conversion candidates (`image_candidate`)
    are optional; compare them before adopting.
-4. `publish_directory` / `publish APP --caption CAPTION` packages files, saves
+4. `rehearse_content` / `rehearse APP` runs both pages as Differ's phone app
+   runs them, under Differ's clock, in a Chrome already on the computer:
+   `preview.html` as a card of the feed (made ahead of its showing, 30 frames
+   a second, at rest after ten seconds untouched, woken by a touch) and
+   `index.html` as the open bit, then hidden. It takes about half a minute and
+   uploads nothing. It answers what there is to fix, each finding with what
+   was seen and a way out, and three pictures: the card as it arrives, the
+   card at rest and the open bit. Look at the pictures, fix what it found and
+   run it again before uploading. What it could not judge on this computer it
+   lists apart, with how to find out. It refuses a bundle with `rules.html`,
+   and says so when the computer has no browser it can use: then upload a
+   draft and open its link in Differ, which runs it the same way. A helper
+   without this tool is older than 0.9.19: update the plugin.
+5. `publish_directory` / `publish APP --caption CAPTION` packages files, saves
    the request before mutation, publishes and stores the receipt. The caption
    is the maker's own words: suggest it and let them confirm it. Without one
    it reuses the caption saved for the bit. Every upload is a draft, a guest's
@@ -28,8 +41,8 @@ To install it, read [setup](references/setup.md).
    connected creator's with the `url` where they preview and publish it. Add
    `publish: true` (`--publish`) only when the human explicitly asked to
    publish now without previewing, with the caption they confirmed.
-5. Return the result as the skill's rules require.
-6. A connected creator's place, made as [place](references/place.md) says, uploads with
+6. Return the result as the skill's rules require.
+7. A connected creator's place, made as [place](references/place.md) says, uploads with
    `publish_place` / `place APP` as its draft; `publish_place_draft` /
    `place-publish` publishes that draft when the human asks. Add
    `publish: true` (`--publish`) to the upload only when they explicitly
