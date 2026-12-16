@@ -17,7 +17,10 @@
   judge is listed apart with how to find out: one without a graphics chip
   weighs a page's code and not its drawing. Three pictures come with it: the
   card as it arrives, the card at rest and the open bit. It uploads nothing
-  and takes about half a minute.
+  and takes about half a minute. A page is weighed on a processor slowed to
+  about a mid-range phone's speed: the helper times the computer first and
+  slows a fast one more and a slow one less, so that heavy means the same on
+  each.
 - The local preview puts its SDK stand-in where Differ puts the SDK: after the
   doctype of a page that has no head, so such a page keeps its rendering mode.
 - Skills synced from Control: the helper's steps name the rehearsal.

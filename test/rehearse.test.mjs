@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { findChrome } from '../helper/chrome.mjs';
+import { findChrome, launch } from '../helper/chrome.mjs';
 import { readPNG } from '../helper/picture.mjs';
-import { rehearse, sdkFile } from '../helper/rehearse.mjs';
+import { pace, rehearse, sdkFile, slowdown } from '../helper/rehearse.mjs';
 import { fakeSkills } from './fake-skills.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,7 +105,7 @@ writeFileSync(sdk, `(${standIn})();`);
 test.after(() => { for (const folder of folders) rmSync(folder, { recursive: true, force: true }); });
 const kept = report => { for (const path of [...Object.values(report.card.pictures), ...Object.values(report.open.pictures)]) folders.push(dirname(path)); return report; };
 // A card that rests after 1.2 s, so a rehearsal takes seconds.
-const quick = { chrome: browser, rest: 1200, ahead: 300, patience: 1500, shown: 1200, watch: 800, wait: 5000 };
+const quick = { chrome: browser, rest: 1200, ahead: 300, patience: 1500, shown: 1200, watch: 800, wait: 5000, slow: 4 };
 
 test('a bit with nothing to fix is run as a card and as the open bit, and told nothing', { skip }, async () => {
   const directory = bit({ 'preview.html': page(light), 'index.html': page(light) });
@@ -137,6 +137,24 @@ test('a bit with nothing to fix is run as a card and as the open bit, and told n
   const size = path => { const { width, height } = readPNG(readFileSync(path)); return [width, height]; };
   assert.deepEqual([size(card.pictures.arrived), size(card.pictures.atRest), size(open.pictures.shown)], [[390, 520], [390, 520], [390, 693]]);
   assert.match(report.note, /not a phone/);
+});
+
+test('a rehearsal slows the processor by what it measured of this computer, unless it is told', { skip }, async () => {
+  const chrome = launch(browser);
+  let first, second;
+  try { first = await pace(chrome); second = await pace(chrome); } finally { await chrome.close(); }
+  assert.ok(first.ms > 0.5 && first.ms < 5000, `the work took this computer ${first.ms} ms`);
+  assert.ok(Math.max(first.ms, second.ms) / Math.min(first.ms, second.ms) < 1.5, `two measures of one computer agree (${first.ms} ms, ${second.ms} ms)`);
+  assert.equal(first.slow, slowdown(first.ms));
+
+  const directory = bit({ 'preview.html': page(light), 'index.html': page(light) });
+  const told = kept(await rehearse(directory, { sdk, ...quick, slow: 3 }));
+  assert.deepEqual([told.machine.slowed, 'paceMs' in told.machine], [3, false], 'told how much to slow it, it measures nothing');
+  assert.match(told.note, /processor slowed 3 times/);
+  const { slow, ...unslowed } = quick;
+  const measured = kept(await rehearse(directory, { sdk, ...unslowed })).machine;
+  assert.equal(measured.slowed, slowdown(measured.paceMs), 'left to itself it slows this computer by what it measured of it');
+  assert.ok(Math.max(measured.paceMs, first.ms) / Math.min(measured.paceMs, first.ms) < 1.5, `and measures what a measure apart does (${measured.paceMs} ms, ${first.ms} ms)`);
 });
 
 test('what a card and an open bit do wrong is found, each thing for its page', { skip }, async () => {

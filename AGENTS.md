@@ -37,10 +37,17 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
   it: `test/rehearse.test.mjs` runs a stand-in SDK written here, and only its
   last test, which runs where gdiffer is checked out beside this repository,
   meets the real one. What calls a page heavy is set against phones with
-  `scripts/calibrate-rehearsal.mjs`, not by feel. A computer with no graphics
-  chip cannot weigh a page's drawing, so there the rehearsal judges a page's
-  own code alone and lists the rest as not judged: do not make it call such a
-  page heavy.
+  `scripts/calibrate-rehearsal.mjs`, not by feel. Its budgets are shares of
+  one processor's main thread: the computer they were read on, slowed four
+  times. Every other computer is slowed by its own measured speed against
+  that one (`reference` in `helper/rehearse.mjs`, read there with the
+  script's `--pace`). A budget, the piece of work that is timed and
+  `reference` change only together, from a run on that computer beside a
+  phone's numbers: one changed alone moves what heavy means on every agent's
+  computer, with every test green. A computer with no graphics chip cannot
+  weigh a page's drawing, so there the rehearsal judges a page's own code
+  alone and lists the rest as not judged: do not make it call such a page
+  heavy.
 - Use temporary directories and a local HTTP server for tests. Do not publish
   bits, connect a real account, or mutate production during ordinary tests.
 - **This repository is public.** Everything in it, and every commit message,

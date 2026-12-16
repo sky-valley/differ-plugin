@@ -97,8 +97,11 @@ SDK inline at the head of each page, where the content Worker puts it; --sdk
 FILE uses a file instead. It starts an installed Chrome, Chromium, Edge or
 Brave headless with a temporary profile (DIFFER_CHROME names one;
 browser_not_found says where it looked) and opens each page as a page of its
-own with a stand-in for its host, as the phone app shows one, the processor
-slowed four times. preview.html opens at 390×520 with what the Android app
+own with a stand-in for its host, as the phone app shows one, with the
+processor slowed to about a mid-range phone's speed: it first times this
+computer over a fixed piece of work (machine.paceMs) and slows it by how fast
+it is against the computer the budgets were set on (machine.slowed, four
+times there). preview.html opens at 390×520 with what the Android app
 holds a card to on its address (#differ:fps=30&dpr=1.5&rest=10000), is left
 two and a half seconds unshown, then hears differ:show; the rehearsal waits
 for differ:rested, looks at the resting page four times and at what its
@@ -111,7 +114,9 @@ recovery}, and unjudged lists the same way what this computer could not
 tell. A page is weighed by how busy it keeps the slowed processor's main
 thread; where machine.graphics is "software" the processor draws the pixels
 too, so only the page's own code, styles and layout are weighed there and
-its drawing is listed in unjudged (weight_not_judged). card.pictures and
+its drawing is listed in unjudged (weight_not_judged). What a page's drawing
+asks of a phone's graphics chip is weighed on no computer, and the note says
+so. card.pictures and
 open.pictures name PNG files in a temporary folder, which the tool also
 returns as images. Nothing is uploaded. A bundle with rules.html is refused
 (runtime_rehearsal_required).

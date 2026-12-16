@@ -41076,7 +41076,7 @@ async function watchTasks({ signal, intervalMs = 5e3, report = () => {
       await pause(intervalMs, signal);
     }
   }
-  async function work() {
+  async function work2() {
     while (!signal?.aborted) {
       try {
         for (const task of localTasks().filter((t) => !["claiming", "saved", "completed", "failed"].includes(t.state))) {
@@ -41094,7 +41094,7 @@ async function watchTasks({ signal, intervalMs = 5e3, report = () => {
     }
   }
   try {
-    await Promise.all([deliver(), work()]);
+    await Promise.all([deliver(), work2()]);
   } finally {
     unlock();
   }
@@ -43841,6 +43841,30 @@ async function moving() {
 var sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 var now = () => performance.now();
 var round = (value, places = 2) => Number(Math.max(0, value).toFixed(places));
+function work() {
+  var a = new Int32Array(1e5), b = new Int32Array(1e5), from, to, turn, at, began = performance.now();
+  for (turn = 0; turn < 1e3; turn++) {
+    from = turn % 2 ? b : a;
+    to = turn % 2 ? a : b;
+    for (at = 0; at < 1e5; at++) to[at] = from[at] + 1;
+  }
+  return b[7] > 0 ? performance.now() - began : -1;
+}
+var reference = 78;
+var slowdown = (ms) => Math.min(20, Math.max(1, round(4 * reference / ms, 1)));
+async function pace(chrome) {
+  const { targetId } = await chrome.send("Target.createTarget", { url: "about:blank" });
+  try {
+    const { sessionId } = await chrome.send("Target.attachToTarget", { targetId, flatten: true });
+    const times = [];
+    for (let turn = 0; turn < 5; turn++) times.push((await chrome.send("Runtime.evaluate", { expression: `(${work})()`, returnByValue: true }, sessionId)).result.value);
+    const ms = round(Math.min(...times), 1);
+    return { ms, slow: slowdown(ms) };
+  } finally {
+    await chrome.send("Target.closeTarget", { targetId }).catch(() => {
+    });
+  }
+}
 async function tab(chrome, { width, height }, slow) {
   const { targetId } = await chrome.send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await chrome.send("Target.attachToTarget", { targetId, flatten: true });
@@ -43916,8 +43940,8 @@ async function tab(chrome, { width, height }, slow) {
       const metric = Object.fromEntries((await send("Performance.getMetrics")).metrics.map(({ name, value }) => [name, value]));
       return { all: metric.TaskDuration, code: metric.ScriptDuration + metric.RecalcStyleDuration + metric.LayoutDuration, heap: metric.JSHeapUsedSize };
     },
-    // The seconds of processor the browser's page processes have used, a worker's too; with `all`, every process of the browser, the ones that draw as well.
-    processor: async (all) => (await chrome.send("SystemInfo.getProcessInfo")).processInfo.filter((process3) => all || process3.type === "renderer").reduce((sum, process3) => sum + process3.cpuTime, 0),
+    // The seconds of processor the browser's page processes have used, a worker's too.
+    processor: async () => (await chrome.send("SystemInfo.getProcessInfo")).processInfo.filter((process3) => process3.type === "renderer").reduce((sum, process3) => sum + process3.cpuTime, 0),
     picture: async () => Buffer.from((await send("Page.captureScreenshot", { format: "png", clip: { x: 0, y: 0, width, height, scale: 1 / SCALE } })).data, "base64"),
     // A finger goes down in the middle of the page and is taken away again: no tap, so nothing of the bit's is pressed.
     async touch() {
@@ -43954,7 +43978,7 @@ var drawn = (picture) => flatness(readPNG(picture)) < budgets.flat;
 var frames = (vitals) => ({ frames: vitals?.frames ?? 0, late: vitals?.slow ?? 0, worstGapMs: vitals?.worst ?? 0, ownWorkMs: vitals?.work ?? 0 });
 var spent = (before, after, seconds) => ({ busy: round(Math.min(1, (after.all - before.all) / seconds)), code: round(Math.min(1, (after.code - before.code) / seconds)) });
 var timing = (name, page, { began, ready: ready2 }) => ({ page: name, readyMs: ready2 ? Math.round(ready2.at - began) : null, loadedMs: page.loadedAt() === null ? null : Math.round(page.loadedAt() - began) });
-async function runCard(chrome, address, { rest, ahead, wait, patience, watch, slow, awake = 0 }) {
+async function runCard(chrome, address, { rest, ahead, wait, patience, watch, slow }) {
   const page = await tab(chrome, CARD, slow);
   try {
     const opened = await page.open(`${address}#differ:fps=${CARD.fps}&dpr=${CARD.dpr}&rest=${rest}`, wait);
@@ -43987,13 +44011,6 @@ async function runCard(chrome, address, { rest, ahead, wait, patience, watch, sl
       const touchedAt = now();
       await page.touch();
       wokeAtTouch = !!await page.until(() => page.heard("differ:woke", touchedAt), 1500);
-      if (wokeAtTouch && awake) {
-        await page.slow(1);
-        await sleep(400);
-        const began = await page.processor(true), since = now();
-        await sleep(awake);
-        atRest.awakeCores = round((await page.processor(true) - began) / ((now() - since) / 1e3));
-      }
     } else last = await page.picture();
     return { run: {
       ...timed,
@@ -44022,13 +44039,13 @@ async function runOpen(chrome, address, { shown: length, wait, watch, slow }) {
     await sleep(1e3);
     const before = await page.used(), from = now();
     await sleep(length);
-    const work = spent(before, await page.used(), (now() - from) / 1e3);
+    const work2 = spent(before, await page.used(), (now() - from) / 1e3);
     const picture = await page.picture();
     await page.tell({ type: "differ:hide" });
     const hiddenAt = now();
     await page.slow(1);
     await sleep(400);
-    const shown = { seconds: round((hiddenAt - shownAt) / 1e3, 1), ...work, ...frames(page.last("differ:vitals", shownAt)) };
+    const shown = { seconds: round((hiddenAt - shownAt) / 1e3, 1), ...work2, ...frames(page.last("differ:vitals", shownAt)) };
     const used = await page.processor(), since = now();
     await sleep(watch);
     const hidden = { cpu: round((await page.processor() - used) / ((now() - since) / 1e3)) };
@@ -44117,7 +44134,8 @@ async function servedSDK() {
     clearTimeout(timer);
   }
 }
-async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahead = 2500, wait = 1e4, patience = 8e3, shown = 5e3, watch = 1500, slow = 4 } = {}) {
+var note = ({ rest, slow, software }) => `preview.html ran as a card of the phone app's feed (made ahead, ${CARD.fps} frames a second, ${CARD.dpr} pixels to a point, at rest after ${rest / 1e3} s untouched) and index.html as the open bit, left untouched, under Differ's own SDK, on this computer with its processor slowed ${slow} times: a stand-in for a mid-range phone, not a phone.${software ? " This computer has no graphics chip, so only a page's own code is weighed here, not its drawing." : " Only what a page's own main thread does is weighed here. What its drawing asks of a phone's graphics chip is not: a page that draws in every frame is worth seeing on a phone too, as a draft opened in Differ."} Look at the pictures. Nothing was uploaded.`;
+async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahead = 2500, wait = 1e4, patience = 8e3, shown = 5e3, watch = 1500, slow: told } = {}) {
   const artifact = requirePreview(pack(directory));
   const files = new Map(artifact.files.map((entry) => [entry.path, Buffer.from(entry.content, "base64")]));
   if (files.has("rules.html")) throw problem("runtime_rehearsal_required", "This bit uses shared document state, which a rehearsal of static files cannot serve.", "Rehearse it with the runtime check in publish-content/references/participation.md, or upload a draft and open its link in Differ.");
@@ -44135,6 +44153,7 @@ async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahe
   try {
     const [{ product }, info] = await Promise.all([chrome.send("Browser.getVersion"), chrome.send("SystemInfo.getInfo")]);
     const software = /software/.test(info.gpu?.featureStatus?.gpu_compositing ?? "");
+    const paced = told === void 0 ? await pace(chrome) : null, slow = told ?? paced.slow;
     const card = await runCard(chrome, `${origin2}/preview.html`, { rest, ahead, wait, patience, watch, slow });
     const open2 = await runOpen(chrome, `${origin2}/index.html`, { shown, wait, watch, slow });
     const folder = (0, import_node_fs12.mkdtempSync)((0, import_node_path14.join)((0, import_node_os4.tmpdir)(), "differ-rehearsal-"));
@@ -44147,11 +44166,11 @@ async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahe
       rehearsed: true,
       directory: artifact.root,
       sdk: "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(sdk2).digest("hex"),
-      machine: { browser: product, slowed: slow, graphics: software ? "software" : "hardware" },
+      machine: { browser: product, ...paced ? { paceMs: paced.ms } : {}, slowed: slow, graphics: software ? "software" : "hardware" },
       card: { ...card.run, summary: summary(card.run, "card"), pictures: Object.fromEntries(Object.entries(card.pictures).map(([name, picture]) => [name, keep(`card-${name === "atRest" ? "at-rest" : name}.png`, picture)])) },
       open: { ...open2.run, summary: summary(open2.run, "open"), pictures: { shown: keep("open-shown.png", open2.pictures.shown) } },
       ...judge({ card: card.run, open: open2.run }, { software }),
-      note: `preview.html ran as a card of the phone app's feed (made ahead, ${CARD.fps} frames a second, ${CARD.dpr} pixels to a point, at rest after ${rest / 1e3} s untouched) and index.html as the open bit, left untouched, under Differ's own SDK, on this computer with its processor slowed ${slow} times: a stand-in for a mid-range phone, not a phone.${software ? " This computer has no graphics chip, so only a page's own code is weighed here, not its drawing." : ""} Look at the pictures. Nothing was uploaded.`
+      note: note({ rest, slow, software })
     };
   } finally {
     server.close();

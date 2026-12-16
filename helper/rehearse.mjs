@@ -4,8 +4,8 @@
 // as a card of the feed: made ahead of its showing, held to 30 frames a second
 // and 1.5 pixels to a point, at rest once it has been shown ten seconds
 // untouched, and woken by a touch. index.html is run as the open bit, and
-// then hidden. The processor is slowed four times, a stand-in for a mid-range
-// phone and not a phone: every number is this computer's.
+// then hidden. The processor is slowed to about a mid-range phone's speed, by
+// how fast this computer is: a stand-in for a phone and not a phone.
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -102,6 +102,39 @@ const sleep = ms => new Promise(done => setTimeout(done, ms));
 const now = () => performance.now();
 const round = (value, places = 2) => Number(Math.max(0, value).toFixed(places));
 
+// The work a computer is timed over, run in a page as this function's source
+// text: whole numbers copied between two arrays a hundred million times.
+// Nothing in it waits or is collected, so it tells the processor's speed alone.
+function work() {
+  var a = new Int32Array(100000), b = new Int32Array(100000), from, to, turn, at, began = performance.now();
+  for (turn = 0; turn < 1000; turn++) {
+    from = turn % 2 ? b : a; to = turn % 2 ? a : b;
+    for (at = 0; at < 100000; at++) to[at] = from[at] + 1;
+  }
+  return b[7] > 0 ? performance.now() - began : -1;
+}
+// The budgets above are shares of one processor: a MacBook's M1 Pro, which
+// does that work in `reference` ms, slowed four times, about a Fairphone 4
+// (2026-12-16). Left at four times everywhere, the same page would keep a
+// computer half again as fast a third less busy and one half as fast twice as
+// busy. So a computer that does the work faster is slowed more and one that
+// does it slower less, between not at all and the twenty times the browser's
+// own tools stop at.
+export const reference = 78;
+export const slowdown = ms => Math.min(20, Math.max(1, round(4 * reference / ms, 1)));
+// How long this computer takes over the work, the best of five tries in a tab
+// of its own at the computer's full speed, and what that slows it by.
+export async function pace(chrome) {
+  const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank' });
+  try {
+    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
+    const times = [];
+    for (let turn = 0; turn < 5; turn++) times.push((await chrome.send('Runtime.evaluate', { expression: `(${work})()`, returnByValue: true }, sessionId)).result.value);
+    const ms = round(Math.min(...times), 1);
+    return { ms, slow: slowdown(ms) };
+  } finally { await chrome.send('Target.closeTarget', { targetId }).catch(() => {}); }
+}
+
 // One tab at a page's size, slowed, with the app's side in place: what the
 // page's SDK said and when, what it asked the network for, what went wrong.
 async function tab(chrome, { width, height }, slow) {
@@ -172,8 +205,8 @@ async function tab(chrome, { width, height }, slow) {
       const metric = Object.fromEntries((await send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]));
       return { all: metric.TaskDuration, code: metric.ScriptDuration + metric.RecalcStyleDuration + metric.LayoutDuration, heap: metric.JSHeapUsedSize };
     },
-    // The seconds of processor the browser's page processes have used, a worker's too; with `all`, every process of the browser, the ones that draw as well.
-    processor: async all => (await chrome.send('SystemInfo.getProcessInfo')).processInfo.filter(process => all || process.type === 'renderer').reduce((sum, process) => sum + process.cpuTime, 0),
+    // The seconds of processor the browser's page processes have used, a worker's too.
+    processor: async () => (await chrome.send('SystemInfo.getProcessInfo')).processInfo.filter(process => process.type === 'renderer').reduce((sum, process) => sum + process.cpuTime, 0),
     picture: async () => Buffer.from((await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 / SCALE } })).data, 'base64'),
     // A finger goes down in the middle of the page and is taken away again: no tap, so nothing of the bit's is pressed.
     async touch() {
@@ -202,7 +235,7 @@ const spent = (before, after, seconds) => ({ busy: round(Math.min(1, (after.all 
 const timing = (name, page, { began, ready }) => ({ page: name, readyMs: ready ? Math.round(ready.at - began) : null, loadedMs: page.loadedAt() === null ? null : Math.round(page.loadedAt() - began) });
 
 // A bit's preview as a card of the feed, from the page's address.
-export async function runCard(chrome, address, { rest, ahead, wait, patience, watch, slow, awake = 0 }) {
+export async function runCard(chrome, address, { rest, ahead, wait, patience, watch, slow }) {
   const page = await tab(chrome, CARD, slow);
   try {
     const opened = await page.open(`${address}#differ:fps=${CARD.fps}&dpr=${CARD.dpr}&rest=${rest}`, wait);
@@ -237,16 +270,6 @@ export async function runCard(chrome, address, { rest, ahead, wait, patience, wa
       const touchedAt = now();
       await page.touch();
       wokeAtTouch = !!await page.until(() => page.heard('differ:woke', touchedAt), 1500);
-      // For scripts/calibrate-rehearsal.mjs alone: the processors the whole
-      // browser uses, the processes that draw too, while the woken card runs
-      // at the computer's own speed. No rule reads it.
-      if (wokeAtTouch && awake) {
-        await page.slow(1);
-        await sleep(400);
-        const began = await page.processor(true), since = now();
-        await sleep(awake);
-        atRest.awakeCores = round((await page.processor(true) - began) / ((now() - since) / 1000));
-      }
     } else last = await page.picture();
     return { run: { ...timed, arrivedDrawn: drawn(arrived), drawn: drawn(last), shown, restedAfter: rested ? round((rested.at - shownAt) / 1000, 1) : null, atRest, wokeAtTouch,
       heapBytes: (await page.used()).heap, ...await page.seen(shownAt) }, pictures: { arrived, atRest: last } };
@@ -371,7 +394,13 @@ export async function servedSDK() {
   } finally { clearTimeout(timer); }
 }
 
-export async function rehearse(directory, { sdk: file, chrome: binary, rest = 10000, ahead = 2500, wait = 10000, patience = 8000, shown = 5000, watch = 1500, slow = 4 } = {}) {
+// What every report ends in: what the run stood in for, and what this
+// computer does not weigh.
+export const note = ({ rest, slow, software }) => `preview.html ran as a card of the phone app's feed (made ahead, ${CARD.fps} frames a second, ${CARD.dpr} pixels to a point, at rest after ${rest / 1000} s untouched) and index.html as the open bit, left untouched, under Differ's own SDK, on this computer with its processor slowed ${slow} times: a stand-in for a mid-range phone, not a phone.${software
+  ? ' This computer has no graphics chip, so only a page\'s own code is weighed here, not its drawing.'
+  : ' Only what a page\'s own main thread does is weighed here. What its drawing asks of a phone\'s graphics chip is not: a page that draws in every frame is worth seeing on a phone too, as a draft opened in Differ.'} Look at the pictures. Nothing was uploaded.`;
+
+export async function rehearse(directory, { sdk: file, chrome: binary, rest = 10000, ahead = 2500, wait = 10000, patience = 8000, shown = 5000, watch = 1500, slow: told } = {}) {
   const artifact = requirePreview(pack(directory));
   const files = new Map(artifact.files.map(entry => [entry.path, Buffer.from(entry.content, 'base64')]));
   if (files.has('rules.html')) throw problem('runtime_rehearsal_required', 'This bit uses shared document state, which a rehearsal of static files cannot serve.', 'Rehearse it with the runtime check in publish-content/references/participation.md, or upload a draft and open its link in Differ.');
@@ -390,17 +419,18 @@ export async function rehearse(directory, { sdk: file, chrome: binary, rest = 10
   try {
     const [{ product }, info] = await Promise.all([chrome.send('Browser.getVersion'), chrome.send('SystemInfo.getInfo')]);
     const software = /software/.test(info.gpu?.featureStatus?.gpu_compositing ?? '');
+    const paced = told === undefined ? await pace(chrome) : null, slow = told ?? paced.slow;
     const card = await runCard(chrome, `${origin}/preview.html`, { rest, ahead, wait, patience, watch, slow });
     const open = await runOpen(chrome, `${origin}/index.html`, { shown, wait, watch, slow });
     const folder = mkdtempSync(join(tmpdir(), 'differ-rehearsal-'));
     const keep = (name, picture) => { const path = join(folder, name); writeFileSync(path, picture); return path; };
     return {
       rehearsed: true, directory: artifact.root, sdk: 'sha256:' + createHash('sha256').update(sdk).digest('hex'),
-      machine: { browser: product, slowed: slow, graphics: software ? 'software' : 'hardware' },
+      machine: { browser: product, ...(paced ? { paceMs: paced.ms } : {}), slowed: slow, graphics: software ? 'software' : 'hardware' },
       card: { ...card.run, summary: summary(card.run, 'card'), pictures: Object.fromEntries(Object.entries(card.pictures).map(([name, picture]) => [name, keep(`card-${name === 'atRest' ? 'at-rest' : name}.png`, picture)])) },
       open: { ...open.run, summary: summary(open.run, 'open'), pictures: { shown: keep('open-shown.png', open.pictures.shown) } },
       ...judge({ card: card.run, open: open.run }, { software }),
-      note: `preview.html ran as a card of the phone app's feed (made ahead, ${CARD.fps} frames a second, ${CARD.dpr} pixels to a point, at rest after ${rest / 1000} s untouched) and index.html as the open bit, left untouched, under Differ's own SDK, on this computer with its processor slowed ${slow} times: a stand-in for a mid-range phone, not a phone.${software ? ' This computer has no graphics chip, so only a page\'s own code is weighed here, not its drawing.' : ''} Look at the pictures. Nothing was uploaded.`,
+      note: note({ rest, slow, software }),
     };
   } finally {
     server.close();

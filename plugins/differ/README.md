@@ -40,10 +40,12 @@ it with. The answer is what there is to fix, each finding with a way out (a
 card that arrives blank, never rests, moves or works at rest, asks for the
 camera, has errors or missing files, or is heavy), and three pictures in a
 temporary folder: the card as it arrives, the card at rest and the open bit.
-It takes about half a minute and uploads nothing. The processor is slowed
-four times: a stand-in for a mid-range phone, not a phone. On a computer with
-no graphics chip it weighs a page's own code and lists its drawing as not
-judged, with how to find out. `DIFFER_CHROME`
+It takes about half a minute and uploads nothing. The processor is slowed to
+about a mid-range phone's speed, more on a fast computer and less on a slow
+one: a stand-in for a phone, not a phone. A page is weighed by what its own
+main thread does; what its drawing asks of a phone's graphics chip is not
+weighed. On a computer with no graphics chip it weighs a page's own code and
+lists its drawing as not judged, with how to find out. `DIFFER_CHROME`
 names the browser to use. A bundle with `rules.html` is refused: shared state
 needs the runtime rehearsal the participation reference describes.
 

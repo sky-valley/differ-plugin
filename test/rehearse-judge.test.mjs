@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { judge, summary } from '../helper/rehearse.mjs';
+import { judge, note, reference, slowdown, summary } from '../helper/rehearse.mjs';
 
 // What a rehearsal measures of a bit with nothing to fix.
 const healthy = () => ({
@@ -135,4 +135,37 @@ test('a page is summed up in a sentence or two an agent can pass on', () => {
   assert.match(summary(run.card, 'card'), /At rest after 10\.2 s and still changing; a touch did not wake it\.$/);
   run.card.readyMs = null;
   assert.equal(summary(run.card, 'card'), 'It never told Differ it was ready, so nothing else of it could be run.');
+});
+
+// Every report ends in what the run stood in for and what it could not weigh.
+// On a computer with a graphics chip that is the drawing a phone's chip pays
+// for: a card that redraws a canvas thirty times a second with little code
+// kept a MacBook's slowed main thread 13% busy and a Fairphone 4 at 2.2 of its
+// 8 cores (2026-12-16).
+test('the note says what the run stood in for and what this computer does not weigh', () => {
+  const chip = note({ rest: 10000, slow: 4, software: false }), none = note({ rest: 10000, slow: 4, software: true });
+  for (const said of [chip, none]) {
+    assert.match(said, /^preview\.html ran as a card of the phone app's feed \(made ahead, 30 frames a second, 1\.5 pixels to a point, at rest after 10 s untouched\) and index\.html as the open bit/);
+    assert.match(said, /processor slowed 4 times: a stand-in for a mid-range phone, not a phone\./);
+    assert.match(said, / Look at the pictures\. Nothing was uploaded\.$/);
+  }
+  assert.match(chip, /Only what a page's own main thread does is weighed.*phone's graphics chip.*draft opened in Differ/);
+  assert.doesNotMatch(chip, /no graphics chip/);
+  assert.match(none, /This computer has no graphics chip, so only a page's own code is weighed here, not its drawing\./);
+  assert.doesNotMatch(none, /main thread/);
+  assert.match(note({ rest: 3000, slow: 2, software: false }), /at rest after 3 s untouched.*slowed 2 times/);
+});
+
+// A page's share of the slowed processor is weighed against budgets set on
+// one computer. Left at four times everywhere, a card that kept that computer
+// 30% busy would keep one half again as fast 20% busy and pass, and one half
+// as fast 60%: so each computer is slowed by how fast it does the same work.
+test('a computer is slowed by how fast it is against the one the budgets were set on', () => {
+  assert.ok(reference > 1 && reference < 1000, `the work takes the reference computer ${reference} ms`);
+  assert.equal(slowdown(reference), 4, 'the computer the budgets were set on is slowed four times');
+  assert.equal(slowdown(reference / 2), 8, 'one twice as fast, eight times');
+  assert.equal(slowdown(reference * 2), 2, 'one half as fast, twice');
+  assert.equal(slowdown(reference * 1.6), 2.5);
+  assert.equal(slowdown(reference * 100), 1, 'no computer is sped up');
+  assert.equal(slowdown(reference / 100), 20, "none is slowed more than the browser's own tools go");
 });
