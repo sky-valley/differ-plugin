@@ -113,7 +113,10 @@ or every interactive bit as shared state. Visitors can explore without signing i
 they choose to save a contribution. Keep paid/server model actions out of bits.
 
 Keep publishable files in `content/`; source masters, experiments and recordings
-outside it. Where the Differ helper is available, its content check reports
+outside it. Keep it light and readable: pictures sized to where they are
+shown, nothing loaded from another site, source unminified in files named for
+what they do. On Differ, the publishing skill's reference on what a bit
+weighs has the numbers. Where the Differ helper is available, its content check reports
 weights and possible unused assets. Compare compression candidates visually
 before adoption; never infer quality or dead files from size/reference checks
 alone.

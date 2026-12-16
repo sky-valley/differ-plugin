@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { problem } from './diagnostics.mjs';
+import { weightWarnings } from './weight.mjs';
 
 export const bindingName = 'differ-bit.json';
 // The binding an older helper wrote. It is refused, never read or uploaded.
@@ -51,14 +52,15 @@ export function requirePreview(artifact) {
   return artifact;
 }
 export function assetReport(artifact) {
-  const assets = artifact.files.map(f => ({ path: f.path, bytes: Buffer.byteLength(f.content, 'base64') })).sort((a,b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
+  const decoded = artifact.files.map(f => ({ path: f.path, data: Buffer.from(f.content, 'base64') }));
+  const assets = decoded.map(f => ({ path: f.path, bytes: f.data.length })).sort((a,b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
   const stateful = artifact.files.some(f => f.path === 'rules.html');
-  const text = artifact.files.filter(f => /\.(html|css|js|mjs|json|txt|webmanifest)$/.test(f.path)).map(f => Buffer.from(f.content, 'base64').toString()).join('\n');
-  const warnings = assets.filter(f => /\.(png|jpe?g)$/i.test(f.path) && f.bytes > 512 * 1024).map(f => ({ code: 'large_image', path: f.path, bytes: f.bytes, action: 'Compare a compressed candidate visually; retain the original.' }));
+  const text = decoded.filter(f => /\.(html|css|js|mjs|json|txt|webmanifest)$/.test(f.path)).map(f => f.data.toString()).join('\n');
+  const warnings = weightWarnings(decoded.map(f => ({ path: f.path, bytes: f.data.length, text: /\.(html|css|js|mjs|json|txt|svg|webmanifest)$/i.test(f.path) ? f.data.toString() : undefined })));
   return { largestAssets: assets.slice(0, 10), warnings,
     // These are consumed by the runtime at installation, not by an HTML link.
     unreferencedCandidates: assets.filter(f => !['index.html', 'preview.html'].includes(f.path)
       && !(stateful && (f.path === 'rules.html' || /^data\/.*\.(html|json|txt)$/.test(f.path)))
       && !text.includes(f.path.split('/').pop())).map(f => f.path),
-    note: 'Unreferenced candidates are a text-scan heuristic, not proof of dead assets; dynamic references may be missed. No files changed.' };
+    note: 'Warnings and unreferenced candidates are text-scan heuristics, not proof; dynamic references may be missed. Warnings are advice (see the publish-content skill on what a bit weighs) and refuse nothing. No files changed.' };
 }

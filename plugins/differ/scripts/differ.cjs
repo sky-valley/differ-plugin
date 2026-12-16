@@ -3222,28 +3222,28 @@ var require_utils = __commonJS({
       for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
       return compressIPv6ZeroRun(expanded);
     }
-    function normalizeIPv6(host) {
-      const bracketed = host[0] === "[" && host[host.length - 1] === "]";
-      const hasBracket = host[0] === "[" || host[host.length - 1] === "]";
-      if (hasBracket && !bracketed) return { host, isIPV6: false, error: true };
-      let input2 = bracketed ? host.slice(1, -1) : host;
+    function normalizeIPv6(host2) {
+      const bracketed = host2[0] === "[" && host2[host2.length - 1] === "]";
+      const hasBracket = host2[0] === "[" || host2[host2.length - 1] === "]";
+      if (hasBracket && !bracketed) return { host: host2, isIPV6: false, error: true };
+      let input2 = bracketed ? host2.slice(1, -1) : host2;
       if (bracketed && isIPvFuture(input2)) {
         input2 = input2.toLowerCase();
         return { host: `[${input2}]`, escapedHost: input2, isIPV6: false, isIPVFuture: true };
       }
       if (findToken(input2, ":") < 2) {
-        return { host, isIPV6: false, error: bracketed };
+        return { host: host2, isIPV6: false, error: bracketed };
       }
       let zoneIdentifier = "";
       const zoneSeparator = input2.indexOf("%");
       if (zoneSeparator !== -1) {
         const separatorLength = input2.slice(zoneSeparator, zoneSeparator + 3).toLowerCase() === "%25" ? 3 : 1;
         zoneIdentifier = input2.slice(zoneSeparator + separatorLength);
-        if (!isZoneIdentifier(zoneIdentifier)) return { host, isIPV6: false, error: true };
+        if (!isZoneIdentifier(zoneIdentifier)) return { host: host2, isIPV6: false, error: true };
         input2 = input2.slice(0, zoneSeparator);
       }
       const address = normalizeIPv6Address(input2);
-      if (address === void 0) return { host, isIPV6: false, error: true };
+      if (address === void 0) return { host: host2, isIPV6: false, error: true };
       return {
         host: address + (zoneIdentifier ? "%" + zoneIdentifier : ""),
         escapedHost: address + (zoneIdentifier ? "%25" + zoneIdentifier : ""),
@@ -3366,10 +3366,10 @@ var require_utils = __commonJS({
     var HOST_DELIMS = { "@": "%40", "/": "%2F", "?": "%3F", "#": "%23", ":": "%3A" };
     var HOST_DELIM_RE = /[@/?#:]/g;
     var HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
-    function reescapeHostDelimiters(host, isIP) {
+    function reescapeHostDelimiters(host2, isIP) {
       const re = isIP ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
       re.lastIndex = 0;
-      return host.replace(re, (ch) => HOST_DELIMS[ch]);
+      return host2.replace(re, (ch) => HOST_DELIMS[ch]);
     }
     function normalizePercentEncoding(input2, decodeUnreserved = false) {
       if (input2.indexOf("%") === -1) {
@@ -3585,20 +3585,20 @@ var require_utils = __commonJS({
         uriTokens.push("@");
       }
       if (component.host !== void 0) {
-        let host = component.host;
-        if (!isIPv4(host)) {
-          let ipV6res = normalizeIPv6(host);
+        let host2 = component.host;
+        if (!isIPv4(host2)) {
+          let ipV6res = normalizeIPv6(host2);
           if (ipV6res.isIPV6 !== true && ipV6res.isIPVFuture !== true) {
-            host = normalizePercentEncoding(host, true);
-            ipV6res = normalizeIPv6(host);
+            host2 = normalizePercentEncoding(host2, true);
+            ipV6res = normalizeIPv6(host2);
           }
           if (ipV6res.isIPV6 === true || ipV6res.isIPVFuture === true) {
-            host = `[${ipV6res.escapedHost}]`;
+            host2 = `[${ipV6res.escapedHost}]`;
           } else {
-            host = reescapeHostDelimiters(host, false);
+            host2 = reescapeHostDelimiters(host2, false);
           }
         }
-        uriTokens.push(host);
+        uriTokens.push(host2);
       }
       if (typeof component.port === "number" || typeof component.port === "string") {
         const port = String(component.port);
@@ -4057,12 +4057,12 @@ var require_fast_uri = __commonJS({
       }
       return false;
     }
-    function isIPLiteral(host) {
-      return host[0] === "[" && host[host.length - 1] === "]";
+    function isIPLiteral(host2) {
+      return host2[0] === "[" && host2[host2.length - 1] === "]";
     }
     function hasMalformedComponentPercentEncoding(matches) {
-      const host = matches[4];
-      return hasMalformedPercentEncoding(matches[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
+      const host2 = matches[4];
+      return hasMalformedPercentEncoding(matches[3]) || host2 !== void 0 && !isIPLiteral(host2) && hasMalformedPercentEncoding(host2) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
     }
     function canonicalizeHost(parsed, options, schemeHandler, isIP) {
       if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP)) {
@@ -4200,11 +4200,11 @@ var require_fast_uri = __commonJS({
           malformedHost = canonicalizeHost(parsed, options, schemeHandler, isIP);
         }
         if (uri.indexOf("%") !== -1 && parsed.host !== void 0 && !malformedIPLiteral) {
-          let host = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
+          let host2 = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
           if (!isIP) {
-            host = normalizePercentEncoding(host.toLowerCase());
+            host2 = normalizePercentEncoding(host2.toLowerCase());
           }
-          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host, isIP) : host;
+          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host2, isIP) : host2;
         }
         if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
           if (parsed.path) {
@@ -38963,6 +38963,67 @@ function errorResult(error63) {
 // helper/project.mjs
 var import_node_fs = require("node:fs");
 var import_node_path2 = require("node:path");
+
+// helper/weight.mjs
+var KiB = 1024;
+var MiB = 1024 * KiB;
+var textFile = /\.(html|css|js|mjs|json|txt|svg|webmanifest)$/i;
+var picture = /\.(png|jpe?g|webp|avif|gif)$/i;
+var inlineData = /data:(?:image|font|audio|video|application\/(?:font|x-font|octet-stream))[a-z0-9.+/-]*;base64,[A-Za-z0-9+/=]+/gi;
+var outside = [
+  /<(?:script|link|img|audio|video|source|iframe|embed|object)\b[^>]*?\s(?:src|href|data)\s*=\s*["']?(?:https?:)?\/\/[^\s"'>]+/gi,
+  /url\(\s*["']?(?:https?:)?\/\/[^\s"')]+/gi,
+  /@import\s+["'](?:https?:)?\/\/[^\s"']+/gi,
+  /\bimport\s*(?:[^"'()]*?\bfrom\s*)?\(?\s*["']https?:\/\/[^\s"']+/gi
+];
+var host = (match) => (/\/\/([^/\s"'>)]+)/.exec(match) || [])[1];
+function reached(entry, files) {
+  const seen = /* @__PURE__ */ new Map();
+  const queue = files.filter((f) => f.path === entry);
+  while (queue.length) {
+    const file2 = queue.pop();
+    if (seen.has(file2.path)) continue;
+    seen.set(file2.path, file2);
+    if (file2.text === void 0) continue;
+    for (const other of files) if (!seen.has(other.path) && other.path !== "index.html" && file2.text.includes(other.path.split("/").pop())) queue.push(other);
+  }
+  return [...seen.values()];
+}
+function weightWarnings(input2) {
+  const files = input2.map((f) => ({ ...f, text: textFile.test(f.path) ? f.text : void 0 }));
+  const warnings = [];
+  const warn = (code, action, more = {}) => warnings.push({ code, ...more, action });
+  const total = files.reduce((sum, f) => sum + f.bytes, 0);
+  if (total > 2 * MiB) warn("heavy_bit", total > 5 * MiB ? "Over 5 MiB: few bits are. Say what the weight buys the person using it, tell the human the number, and cut what it does not." : "Most bits are under 2 MiB. See the largest files and cut or shrink what the piece does not need.", { bytes: total });
+  const preview2 = reached("preview.html", files);
+  const previewBytes = preview2.reduce((sum, f) => sum + f.bytes, 0);
+  if (previewBytes > 512 * KiB) warn(
+    "heavy_preview",
+    "preview.html seems to load this much, by the file names it and its scripts and styles mention. It loads while people scroll: keep to what its first picture needs.",
+    { bytes: previewBytes, files: preview2.sort((a, b) => b.bytes - a.bytes).slice(0, 5).map((f) => f.path) }
+  );
+  for (const file2 of files) {
+    const { path, bytes, text } = file2;
+    const at = { path, bytes };
+    if (/\.(png|jpe?g)$/i.test(path) && bytes > 512 * KiB) warn("large_image", "Compare a compressed candidate visually; retain the original.", at);
+    else if (picture.test(path) && bytes > 512 * KiB) warn("large_image", "Size it to where it is shown: a full screen is at most 780\xD71386 px.", at);
+    else if (/\.wav$/i.test(path)) warn("wav_audio", "Encode it as MP3 or OGG, mono unless stereo is the point.", at);
+    else if (/\.(ttf|otf)$/i.test(path) && bytes > 100 * KiB) warn("unsubset_font", "Convert it to WOFF2 with only the weights and characters the bit shows.", at);
+    else if (bytes > MiB) warn("large_file", /\.(mp3|ogg|mp4|webm)$/i.test(path) ? "Shorten it, loop a few seconds, or lower its bitrate or size." : "Say what it is for. Load it in the open bit after the first screen, never in the preview.", at);
+    if (text === void 0) continue;
+    const inline = (text.match(inlineData) || []).reduce((sum, m) => sum + m.length, 0);
+    if (inline > 16 * KiB) warn("inline_base64", "Keep pictures, fonts and sound as files: inlined they are a third larger and the page cannot draw until all of it arrives.", { path, bytes: inline });
+    if (/\.(html|css|js|mjs)$/i.test(path)) {
+      const sites = [...new Set(outside.flatMap((pattern) => text.match(pattern) || []).map(host).filter(Boolean))].sort();
+      if (sites.length) warn("outside_request", "Put the file in the bit and reference it by a relative path: a published version never changes, and another site can.", { path, hosts: sites.slice(0, 5) });
+    }
+    if (/\.(js|mjs|css)$/i.test(path) && !/(^|\/)(vendor|lib|libs|third_party)\//.test(path) && bytes > 20 * KiB && bytes / text.split("\n").length > 500)
+      warn("minified_source", "Ship your own code as written, unminified and unbundled, so Differ and Diff's editor can read and change it. Put a library under vendor/.", at);
+  }
+  return warnings;
+}
+
+// helper/project.mjs
 var bindingName = "differ-bit.json";
 var staleBindingName = "differ-post.json";
 var uuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39014,31 +39075,32 @@ function requirePreview(artifact) {
   return artifact;
 }
 function assetReport(artifact) {
-  const assets = artifact.files.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.content, "base64") })).sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
+  const decoded = artifact.files.map((f) => ({ path: f.path, data: Buffer.from(f.content, "base64") }));
+  const assets = decoded.map((f) => ({ path: f.path, bytes: f.data.length })).sort((a, b) => b.bytes - a.bytes || a.path.localeCompare(b.path));
   const stateful = artifact.files.some((f) => f.path === "rules.html");
-  const text = artifact.files.filter((f) => /\.(html|css|js|mjs|json|txt|webmanifest)$/.test(f.path)).map((f) => Buffer.from(f.content, "base64").toString()).join("\n");
-  const warnings = assets.filter((f) => /\.(png|jpe?g)$/i.test(f.path) && f.bytes > 512 * 1024).map((f) => ({ code: "large_image", path: f.path, bytes: f.bytes, action: "Compare a compressed candidate visually; retain the original." }));
+  const text = decoded.filter((f) => /\.(html|css|js|mjs|json|txt|webmanifest)$/.test(f.path)).map((f) => f.data.toString()).join("\n");
+  const warnings = weightWarnings(decoded.map((f) => ({ path: f.path, bytes: f.data.length, text: /\.(html|css|js|mjs|json|txt|svg|webmanifest)$/i.test(f.path) ? f.data.toString() : void 0 })));
   return {
     largestAssets: assets.slice(0, 10),
     warnings,
     // These are consumed by the runtime at installation, not by an HTML link.
     unreferencedCandidates: assets.filter((f) => !["index.html", "preview.html"].includes(f.path) && !(stateful && (f.path === "rules.html" || /^data\/.*\.(html|json|txt)$/.test(f.path))) && !text.includes(f.path.split("/").pop())).map((f) => f.path),
-    note: "Unreferenced candidates are a text-scan heuristic, not proof of dead assets; dynamic references may be missed. No files changed."
+    note: "Warnings and unreferenced candidates are text-scan heuristics, not proof; dynamic references may be missed. Warnings are advice (see the publish-content skill on what a bit weighs) and refuse nothing. No files changed."
   };
 }
 
 // helper/preview.mjs
 function sdk() {
   "use strict";
-  var host = window.parent;
-  var inFeed = host !== window;
+  var host2 = window.parent;
+  var inFeed = host2 !== window;
   var page = /\/preview\.html$/.test(location.pathname) ? "preview" : "index";
   var hidden = inFeed;
   var visibility = inFeed ? null : "show";
   var opened = !inFeed && page === "index" ? { state: null } : null;
   var subscribers = { open: [], show: [], hide: [] };
   function send(message) {
-    if (inFeed) host.postMessage(message, "*");
+    if (inFeed) host2.postMessage(message, "*");
   }
   function call(fn, value) {
     try {
@@ -39804,7 +39866,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.18",
+  version: "0.9.19",
   private: true,
   type: "module",
   engines: {
@@ -41089,7 +41151,7 @@ async function mcp() {
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
   const directory = external_exports.string().describe("Absolute app directory (content/index.html) or content-only directory (index.html).");
   server.registerTool("publisher_status", { description: "Check publishing service access, account, and limits. No publication.", inputSchema: {}, annotations }, wrap(doctor));
-  server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
+  server.registerTool("check_content", { description: "Validate local static files without uploading or publishing. Its warnings say where the bit is heavy or hard for Differ to read (total and preview weight, large files, WAV and unsubset fonts, inlined base64, files loaded from another site, minified source): advice to act on or answer, never a refusal. Reports shared participation as unverified: read the participation reference and examples and rehearse with the real runtime. Does not test authorization, live updates or browser behavior.", inputSchema: { directory }, annotations }, wrap(({ directory: directory2 }) => check2(directory2)));
   server.registerTool("publish_directory", {
     description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
     inputSchema: {
