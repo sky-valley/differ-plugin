@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.19
+
+- `check_content` / `check` warns where a bit is heavy or hard for Differ to
+  read. Beside `large_image` (now WebP, AVIF and GIF too) it reports
+  `heavy_bit` (over 2 MiB, and over 5 MiB), `heavy_preview` (what
+  `preview.html` and its scripts and styles name comes to over 512 KiB),
+  `large_file` (over 1 MiB), `wav_audio`, `unsubset_font` (a TTF or OTF over
+  100 KiB), `inline_base64` (over 16 KiB of pictures, fonts or sound inside a
+  text file), `outside_request` (a script, style, picture or import from
+  another site, with its hosts) and `minified_source` (the bit's own code,
+  not `vendor/`). Each says what to do. They are text scans and advice:
+  nothing is refused, and publishing is unchanged.
+
 ## 0.9.18
 
 - The OpenAI directory ZIP's `mcp.json` names Differ's OAuth endpoints:
