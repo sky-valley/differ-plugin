@@ -1,5 +1,8 @@
 {
   "type": "mixed",
+  "authorizationUrl": "https://publish.getdiffer.com/oauth/authorize",
+  "tokenUrl": "https://publish.getdiffer.com/oauth/token",
+  "registrationUrl": "https://publish.getdiffer.com/oauth/register",
   "client": {
     "mode": "dcr"
   },

@@ -66,10 +66,16 @@ test('release ZIPs are reproducible, contain only runtime files and work after e
       visit(plugin);
       if (variant === 'directory') {
         // OpenAI's portal requires the server's auth in the uploaded ZIP: guest
-        // tools open, account tools by OAuth via DCR.
+        // tools open, account tools by OAuth via DCR, with every endpoint named.
         assert.deepEqual(json(join(plugin, 'mcp.json')).mcpServers.differ, {
           type: 'streamable-http', url: 'https://publish.getdiffer.com/mcp',
-          extensions: { 'com.openai': { auth: { type: 'mixed', client: { mode: 'dcr' }, baseScopes: ['profile', 'bits:write'] } } },
+          extensions: { 'com.openai': { auth: {
+            type: 'mixed',
+            authorizationUrl: 'https://publish.getdiffer.com/oauth/authorize',
+            tokenUrl: 'https://publish.getdiffer.com/oauth/token',
+            registrationUrl: 'https://publish.getdiffer.com/oauth/register',
+            client: { mode: 'dcr' }, baseScopes: ['profile', 'bits:write'],
+          } } },
         });
       }
       if (variant === 'local') {

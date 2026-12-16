@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.18
+
+- The OpenAI directory ZIP's `mcp.json` names Differ's OAuth endpoints:
+  `authorizationUrl`, `tokenUrl` and, for DCR, `registrationUrl`. OpenAI's
+  portal refused 0.9.17 with "Declare both authorizationUrl and tokenUrl for
+  OAuth". Nothing else changes; the Claude folders are as they were.
+
 ## 0.9.17
 
 - Skills synced from Control: Differ holds the clock of a bit's pages, so a

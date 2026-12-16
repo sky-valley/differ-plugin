@@ -43,6 +43,12 @@ const claude = json(`${remote}/.claude-plugin/plugin.json`);
 const auth = json('submission/openai-mcp-auth.json');
 assert.equal(auth.type, 'mixed', 'OpenAI MCP auth must be type "mixed"');
 assert.equal(auth.client?.mode, 'dcr', 'OpenAI MCP auth must register OAuth clients with DCR');
+// The portal wants the endpoints spelled out even though discovery publishes them
+// ("Declare both authorizationUrl and tokenUrl for OAuth", 2026-12-16), and DCR
+// adds registrationUrl. check-service compares them with live discovery.
+for (const [key, path] of [['authorizationUrl', '/oauth/authorize'], ['tokenUrl', '/oauth/token'], ['registrationUrl', '/oauth/register']]) {
+  assert.equal(auth[key], `https://publish.getdiffer.com${path}`, `OpenAI MCP auth must declare ${key}`);
+}
 assert.deepEqual(Object.keys(json(`${remote}/mcp.json`).mcpServers.differ).sort(), ['type', 'url'], 'directory/differ/mcp.json may carry only a remote server\'s type and url');
 // Review cases: exactly 5 + 3, with prompts. The portal imports prompts only from
 // .codex-plugin/plugin.json, so both manifests carry the same review block.
