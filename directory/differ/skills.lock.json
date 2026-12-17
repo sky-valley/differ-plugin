@@ -22,8 +22,8 @@
     },
     {
       "uri": "skill://publish-content/SKILL.md",
-      "digest": "sha256:c828826c53397600406390496307d1a0f85faa2dad4315732c84898c6c1a5111",
-      "size": 15032
+      "digest": "sha256:3ea7245f4062ec80bcf7dff4eb1bf0d793d54d36aa946d51097d1facbc31d464",
+      "size": 15075
     },
     {
       "uri": "skill://publish-content/examples/board/README.md",
@@ -42,8 +42,8 @@
     },
     {
       "uri": "skill://publish-content/references/clock.md",
-      "digest": "sha256:a904988c367a1493bfcd4e2fad631aab551763907419299c1c42fe110aa59d1d",
-      "size": 4327
+      "digest": "sha256:6463d31ed0eca8e3d395d2d3ba5a98969b12d138c3843bee6ecc9da73ee820fb",
+      "size": 4496
     },
     {
       "uri": "skill://publish-content/references/connector.md",

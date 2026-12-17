@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.22
+
+- The skills and the no-setup prompt say that on a hot phone Differ's phone
+  app stops a card after three seconds untouched, not ten, and shows a tile's
+  picture with no preview running: make the preview's point in its first
+  seconds.
+- The directory README no longer mentions scripts the directory package has
+  not carried since November.
+
 ## 0.9.21
 
 - The skills say that every upload's answer now carries `warnings`, by the

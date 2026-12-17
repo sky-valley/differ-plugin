@@ -54,10 +54,10 @@ Account tools use credentials managed through the host's OAuth
 connection. No tool returns a credential. Reading a public bit
 does not grant permission to edit it.
 
-Skills include optional JavaScript checks and browser/runtime rehearsal scripts.
-They run only when the agent invokes them in a suitable execution environment;
-installation runs no scripts. Local runtime rehearsal requires Node, a browser
-test library, and pagelike. Review the example README before running its checks.
+The directory package is Markdown, JSON and one picture: it carries no scripts
+or hooks, and installing it runs nothing. The local plugin's helper can check a
+bit's files and run it in an installed Chrome before it is published, only when
+the agent asks it to.
 
 The MIT license covers this plugin's code and documentation. Differ's hosted
 service is operated separately under its
