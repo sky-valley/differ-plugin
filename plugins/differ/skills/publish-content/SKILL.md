@@ -99,9 +99,10 @@ writing motion, sound or a drawing loop. In short:
 - Frame callbacks run only once a page is shown, and a card loads before
   anyone swipes to it: draw the first picture in plain code as the page
   loads, then start the loop, or the card comes on screen empty.
-- A card nobody touches stands still after ten seconds and goes on at the
-  next touch, without being told. Make the preview's point well before that,
-  and let wherever it stops look finished.
+- A card nobody touches stands still after ten seconds, and after three
+  seconds on a hot phone, and goes on at the next touch, without being told.
+  Make the preview's point well before that, and let wherever it stops look
+  finished.
 - Move things by the time a frame is given, never by a fixed step a frame:
   the Android app draws a card at most 30 times a second. Size canvases from
   `devicePixelRatio`, capped at 1.5.

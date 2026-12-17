@@ -42,9 +42,11 @@ A card loads before anyone swipes to it. Until it is shown:
 - A card nobody touches for ten seconds stands still where it is, and goes on
   at the next touch or the next time it is shown. The bit is not told: no
   `hide`, and for it no time passes. Make the preview's point well inside ten
-  seconds and let wherever it stops look finished. A preview that runs by
-  itself (a clock face, a ticker) rests like any other. The open bit has no
-  such rest.
+  seconds and let wherever it stops look finished. The phone app rests it
+  after three seconds on a hot phone, and shows a tile's picture with no
+  preview running behind it: the first seconds are what most people see. A
+  preview that runs by itself (a clock face, a ticker) rests like any other.
+  The open bit has no such rest.
 - In the Android app a card draws at most 30 frames a second: frames are
   passed over, time is not slowed. Move things by the time a frame is given,
   or by `performance.now()`, never by a fixed step a frame, or they run at
