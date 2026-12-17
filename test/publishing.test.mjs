@@ -20,7 +20,7 @@ async function harness(t) {
   const control = await fakeControl();
   const root = mkdtempSync(join(tmpdir(), 'differ-publishing-'));
   t.after(async () => { await control.close(); rmSync(root, { recursive: true }); });
-  const env = { ...process.env, DIFFER_PUBLISH_URL: control.origin, DIFFER_CONFIG: join(root, 'publisher.json') };
+  const env = { ...process.env, DIFFER_PUBLISH_URL: control.origin, DIFFER_CONFIG: join(root, 'publisher.json'), CLAUDE_CONFIG_DIR: join(root, 'claude') };
   const cli = (...args) => new Promise((resolve, reject) => execFile(process.execPath, [bundle, ...args], { env, encoding: 'utf8', timeout: 30_000 }, (error, stdout, stderr) => {
     try { resolve(JSON.parse(stdout)); } catch { reject(new Error(`differ ${args.join(' ')} failed: ${stderr || stdout || error}`)); }
   }));

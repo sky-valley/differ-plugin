@@ -14,6 +14,7 @@ import { receiveTask } from './task-receipt.mjs';
 import { pollTasks, taskCursor } from './tasks.mjs';
 import { imageCandidate, inspectVideo } from './media.mjs';
 import { rehearse } from './rehearse.mjs';
+import { updateStatus, turnOnUpdates } from './updates.mjs';
 import metadata from '../package.json' with { type: 'json' };
 
 const error = errorResult;
@@ -65,6 +66,9 @@ async function mcp() {
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(({ agent, agentName }) => connect({ agent, name: agentName })));
   server.registerTool('connection_status', { description: 'Check the saved connection with Differ, or finish connecting after the human approves the connection link. Respect retryAfter; do not poll in a tight loop.', inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connectionStatus));
   server.registerTool('disconnect_account', { description: 'Only when the human requests it, revoke this agent connection and explicitly return future publishing to guest mode. Existing bits keep their ownership.', inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } }, wrap(disconnect));
+  server.registerTool('plugin_updates', { description: "Claude Code only: whether Differ's plugin updates itself, which it does not until the human turns it on. When publisher_status or connection_status answer with updates.offer, offer once, in one line, to turn it on. Send turnOn only after the human agrees: it sets autoUpdate on Differ's marketplace in their Claude Code user settings and changes nothing else.",
+    inputSchema: { turnOn: z.boolean().optional().describe('true only after the human agreed to turn on auto-update for Differ. Omit it to only report.') },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ turnOn }) => turnOn ? turnOnUpdates() : updateStatus()));
   server.registerTool('publication_status', { description: 'Recover a pending publication or verify the saved receipt for a local directory.', inputSchema: { directory }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ directory }) => status(directory)));
   server.registerTool('bind_directory', { description: "Point a directory at an existing bit, or at the connected creator's draft that was never published, so the next publish_directory updates it. Only after the human asked to update that bit and you compared it; local files are not changed.",
     inputSchema: { directory, bitId: z.string().uuid() }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ directory, bitId }) => bind(directory, bitId)));
@@ -96,6 +100,7 @@ async function main() {
     case 'connect': return output(await connect({ agent: option('agent'), name: option('name') }));
     case 'connection-status': return output(await connectionStatus());
     case 'disconnect': return output(await disconnect());
+    case 'updates': return output(args.includes('--on') ? turnOnUpdates() : updateStatus());
     case 'check': return output(check(args[0]));
     case 'rehearse': return output(await rehearse(args[0], { sdk: option('sdk') }));
     case 'status': return output(await status(args[0]));
@@ -119,7 +124,7 @@ async function main() {
       });
       return;
     }
-    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'rehearse APP_OR_CONTENT [--sdk FILE]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
+    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'updates [--on]', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'rehearse APP_OR_CONTENT [--sdk FILE]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
   }
 }
 main().catch(e => { output(error(e)); process.exitCode = 1; });

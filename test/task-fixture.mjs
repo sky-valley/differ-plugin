@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const bundle = fileURLToPath(new URL('../plugins/differ/scripts/differ.cjs', import.meta.url));
@@ -28,7 +28,7 @@ export async function fixture(t) {
   const connected = { mode: 'connected', url, accessToken: 'dfa_test_access', refreshToken: 'dfr_test_refresh', expiresAt: Date.now() + 300_000, accountHandle: 'maker' };
   save(connected);
   const run = (args = ['tasks'], env = {}) => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [bundle, ...args], { env: { ...process.env, DIFFER_CONFIG: config, DIFFER_PUBLISH_URL: url, ...env } });
+    const child = spawn(process.execPath, [bundle, ...args], { env: { ...process.env, DIFFER_CONFIG: config, DIFFER_PUBLISH_URL: url, CLAUDE_CONFIG_DIR: join(dirname(config), 'claude'), ...env } });
     let stdout = '', stderr = '';
     child.stdout.on('data', data => { stdout += data; }); child.stderr.on('data', data => { stderr += data; });
     child.on('error', reject);
