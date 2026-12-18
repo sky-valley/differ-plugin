@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.23
+
+- Claude Code leaves a third-party marketplace's auto-update off, so creators
+  stayed on the version they installed. When it is off, `publisher_status`
+  and `connection_status` now say so in `updates`, and the agent offers once to
+  turn it on. The new `plugin_updates` tool (`updates [--on]` on the command
+  line) reports it, and with `turnOn`, sent only after the human agrees, sets
+  `autoUpdate` on Differ's marketplace in their Claude Code user settings. A
+  switched-off updater (`DISABLE_AUTOUPDATER` and the like) is reported, never
+  overridden.
+
 ## 0.9.22
 
 - The skills and the no-setup prompt say that on a hot phone Differ's phone

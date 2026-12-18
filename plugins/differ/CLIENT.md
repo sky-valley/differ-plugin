@@ -2,7 +2,7 @@
 
 The local bridge exposes publisher_status, check_content, rehearse_content, publish_directory,
 publication_status, get_bit, publish_place, publish_place_draft,
-connect_account, connection_status and disconnect_account, plus optional media
+connect_account, connection_status, disconnect_account and plugin_updates, plus optional media
 helpers. It transfers local asset bytes
 without making the model transcribe them. Copied web app prompts retain their
 reserved bit and upload pass; do not replace them with a fresh plugin publication.
@@ -185,6 +185,20 @@ S256 PKCE, resource validation, and revocation. Dynamic client registration is
 supported for current host interoperability; client metadata documents (CIMD)
 are not yet supported. Production host acceptance still needs testing in each
 host; this is not a claim of App Directory approval or mobile file access.
+
+## Plugin updates
+
+Claude Code auto-updates a third-party marketplace only when its user turns it
+on; marketplace.json cannot. When Differ was installed from its Claude Code
+marketplace with auto-update off, or with every plugin update switched off by
+DISABLE_AUTOUPDATER, DISABLE_UPDATES or CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC,
+publisher_status and connection_status answer with `updates`, and
+`updates.offer` while it is off. The agent offers once; plugin_updates with
+turnOn, sent only after the human agrees, sets autoUpdate on the differ entry
+of extraKnownMarketplaces in the user's Claude Code settings.json and changes
+nothing else. It never sets FORCE_AUTOUPDATE_PLUGINS: lifting a switched-off
+updater is the human's choice. Other agents and the directory listing get no
+`updates`.
 
 ## Durable local state
 

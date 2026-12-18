@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { problem, connectionError } from './diagnostics.mjs';
+import { updateHint } from './updates.mjs';
 
 const defaultPublisher = 'https://publish.getdiffer.com';
 const client = 'differ-plugin';
@@ -124,7 +125,7 @@ export async function connectionStatus() {
   // expired. Ask Control, so a dead connection is never reported as connected.
   const active = await activeConfiguration();
   const account = await request(active.url, '/v1/publishing/account', { bearer: active.token });
-  return { state: 'connected', handle: account.handle };
+  return { state: 'connected', handle: account.handle, ...updateHint() };
 }
 // Polls the device grant; the caller holds the connection lock.
 async function finishPairing(config) {
@@ -140,7 +141,7 @@ async function finishPairing(config) {
   atomic(configPath(), connected);
   const account = await request(pending.url, '/v1/publishing/account', { bearer: connected.accessToken });
   atomic(configPath(), { ...connected, accountHandle: account.handle });
-  return { state: 'connected', handle: account.handle, notice: 'Future bits are yours. Earlier guest bits still need their own claim link.' };
+  return { state: 'connected', handle: account.handle, notice: 'Future bits are yours. Earlier guest bits still need their own claim link.', ...updateHint() };
 }
 export async function disconnect() {
   const unlock = connectionLock();

@@ -7,6 +7,7 @@ import { problem } from './diagnostics.mjs';
 import { contentDirectory, caption as checkCaption, bindingName, readBinding, assetReport, requirePreview } from './project.mjs';
 import { previewPage, sdkStandIn } from './preview.mjs';
 import { withSDK } from './splice.mjs';
+import { updateHint } from './updates.mjs';
 
 import { atomic, configuration, activeConfiguration, request } from './connection.mjs';
 export { configuration };
@@ -19,7 +20,7 @@ const publicState = (config, bitId) => request(config.url, `/v1/publishing/bits/
 export async function doctor() {
   const config = await activeConfiguration();
   const capabilities = await request(config.url, '/v1/publishing/capabilities');
-  return { ready: true, mode: config.mode, url: config.url, ...await account(config), limits: capabilities.limits,
+  return { ready: true, mode: config.mode, url: config.url, ...await account(config), limits: capabilities.limits, ...updateHint(),
     notice: config.mode === 'guest' ? 'Ready without sign-in. A guest upload is a draft only its maker sees until they post it from its private claim link, within 24 hours; show that link and deadline after publishing. Run connect to publish as yourself.' : 'New bits are automatically yours. Earlier guest bits need their own claim link.' };
 }
 export function pack(directory) {

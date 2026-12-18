@@ -36747,13 +36747,13 @@ var StdioServerTransport = class {
 };
 
 // helper/main.mjs
-var import_node_fs13 = require("node:fs");
+var import_node_fs14 = require("node:fs");
 
 // helper/client.mjs
-var import_node_fs3 = require("node:fs");
-var import_node_path4 = require("node:path");
+var import_node_fs4 = require("node:fs");
+var import_node_path5 = require("node:path");
 var import_node_http = require("node:http");
-var import_node_crypto3 = require("node:crypto");
+var import_node_crypto4 = require("node:crypto");
 
 // node_modules/entities/dist/decode-codepoint.js
 var c1 = [
@@ -39490,27 +39490,97 @@ function withSDK(bytes, tag) {
   return html.slice(0, at) + tag + html.slice(at);
 }
 
-// helper/connection.mjs
+// helper/updates.mjs
 var import_node_fs2 = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path3 = require("node:path");
 var import_node_crypto2 = require("node:crypto");
+var marketplace = "differ";
+var blockers = ["DISABLE_UPDATES", "DISABLE_AUTOUPDATER", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"];
+var set2 = (value) => value !== void 0 && value !== null && !["", "0", "false"].includes(String(value).trim().toLowerCase());
+var claudeDirectory = (env) => env.CLAUDE_CONFIG_DIR || (0, import_node_path3.join)((0, import_node_os.homedir)(), ".claude");
+function readJSON(path, name) {
+  if (!(0, import_node_fs2.existsSync)(path)) return void 0;
+  try {
+    return JSON.parse((0, import_node_fs2.readFileSync)(path, "utf8"));
+  } catch {
+    throw problem("unreadable_settings", `${name} is not valid JSON.`, `Fix ${path} by hand, then retry. Nothing was changed.`);
+  }
+}
+function where(env) {
+  const root = claudeDirectory(env);
+  return { settings: (0, import_node_path3.join)(root, "settings.json"), known: (0, import_node_path3.join)(root, "plugins", "known_marketplaces.json") };
+}
+function updateStatus({ env = process.env } = {}) {
+  const paths = where(env);
+  const entry = readJSON(paths.known, "known_marketplaces.json")?.[marketplace];
+  if (!entry) return { applies: false };
+  const settings = readJSON(paths.settings, "settings.json") ?? {};
+  const declared = settings.extraKnownMarketplaces?.[marketplace]?.autoUpdate;
+  const autoUpdate = typeof declared === "boolean" ? declared : entry.autoUpdate === true;
+  const value = (name) => env[name] ?? settings.env?.[name];
+  const blockedBy = set2(value("FORCE_AUTOUPDATE_PLUGINS")) ? [] : blockers.filter((name) => set2(value(name)));
+  const answer = { applies: true, autoUpdate, settings: paths.settings };
+  if (blockedBy.length) Object.assign(answer, {
+    blockedBy,
+    note: `${blockedBy.join(" and ")} stops every plugin's auto-update in Claude Code. Setting FORCE_AUTOUPDATE_PLUGINS=1 lets plugins update again; it is the human's choice, and this tool does not set it.`
+  });
+  if (!autoUpdate) answer.offer = "Differ does not update itself here. Offer once, in one line, to turn auto-update on; call plugin_updates with turnOn only after the human agrees.";
+  return answer;
+}
+function updateHint(options) {
+  try {
+    const status2 = updateStatus(options);
+    return status2.applies && (!status2.autoUpdate || status2.blockedBy) ? { updates: status2 } : {};
+  } catch {
+    return {};
+  }
+}
+function turnOnUpdates({ env = process.env } = {}) {
+  const status2 = updateStatus({ env });
+  if (!status2.applies) throw problem("not_claude_code_marketplace", "Differ was not installed from its Claude Code marketplace here.", "Nothing to turn on: this install updates another way. Nothing was changed.");
+  const paths = where(env);
+  const known = readJSON(paths.known, "known_marketplaces.json")[marketplace];
+  const settings = readJSON(paths.settings, "settings.json") ?? {};
+  if (typeof settings !== "object" || Array.isArray(settings)) throw problem("unreadable_settings", "settings.json is not a JSON object.", `Fix ${paths.settings} by hand, then retry. Nothing was changed.`);
+  const declared = settings.extraKnownMarketplaces?.[marketplace];
+  if (declared?.autoUpdate !== true) {
+    settings.extraKnownMarketplaces = { ...settings.extraKnownMarketplaces, [marketplace]: { source: known.source, ...declared, autoUpdate: true } };
+    const mode = (0, import_node_fs2.existsSync)(paths.settings) ? (0, import_node_fs2.statSync)(paths.settings).mode & 511 : 384;
+    const temp = `${paths.settings}.${(0, import_node_crypto2.randomUUID)()}.tmp`;
+    (0, import_node_fs2.writeFileSync)(temp, `${JSON.stringify(settings, null, 2)}
+`, { mode, flag: "wx" });
+    (0, import_node_fs2.renameSync)(temp, paths.settings);
+  }
+  const after = updateStatus({ env });
+  return {
+    ...after,
+    changed: declared?.autoUpdate !== true,
+    next: after.blockedBy ? `Turned on, but Claude Code updates no plugin while ${after.blockedBy.join(" and ")} is set: say so to the human.` : "Claude Code updates Differ in the background from its next session on."
+  };
+}
+
+// helper/connection.mjs
+var import_node_fs3 = require("node:fs");
+var import_node_os2 = require("node:os");
+var import_node_path4 = require("node:path");
+var import_node_crypto3 = require("node:crypto");
 var defaultPublisher = "https://publish.getdiffer.com";
 var client = "differ-plugin";
 var reconnect = "Run connect. Guest publishing requires an explicit disconnect first.";
-var configPath = () => process.env.DIFFER_CONFIG || (0, import_node_path3.join)((0, import_node_os.homedir)(), ".config", "differ", "publisher.json");
+var configPath = () => process.env.DIFFER_CONFIG || (0, import_node_path4.join)((0, import_node_os2.homedir)(), ".config", "differ", "publisher.json");
 function atomic(path, value) {
-  (0, import_node_fs2.mkdirSync)((0, import_node_path3.dirname)(path), { recursive: true, mode: 448 });
-  const temp = `${path}.${(0, import_node_crypto2.randomUUID)()}.tmp`;
-  (0, import_node_fs2.writeFileSync)(temp, `${JSON.stringify(value, null, 2)}
+  (0, import_node_fs3.mkdirSync)((0, import_node_path4.dirname)(path), { recursive: true, mode: 448 });
+  const temp = `${path}.${(0, import_node_crypto3.randomUUID)()}.tmp`;
+  (0, import_node_fs3.writeFileSync)(temp, `${JSON.stringify(value, null, 2)}
 `, { mode: 384, flag: "wx" });
-  (0, import_node_fs2.renameSync)(temp, path);
+  (0, import_node_fs3.renameSync)(temp, path);
 }
 function saved() {
-  if (!(0, import_node_fs2.existsSync)(configPath())) return {};
-  const stat = (0, import_node_fs2.lstatSync)(configPath());
+  if (!(0, import_node_fs3.existsSync)(configPath())) return {};
+  const stat = (0, import_node_fs3.lstatSync)(configPath());
   if (!stat.isFile() || stat.mode & 63) throw problem("unsafe_credentials", "Differ configuration must be a private regular file (mode 600).", "Restrict its permissions before continuing.");
-  return JSON.parse((0, import_node_fs2.readFileSync)(configPath(), "utf8"));
+  return JSON.parse((0, import_node_fs3.readFileSync)(configPath(), "utf8"));
 }
 function origin(value) {
   const parsed = new URL(value);
@@ -39559,24 +39629,24 @@ async function request(url2, path, { bearer, body, method = body === void 0 ? "G
 }
 function connectionLock() {
   const path = configPath() + ".lock";
-  (0, import_node_fs2.mkdirSync)((0, import_node_path3.dirname)(path), { recursive: true, mode: 448 });
+  (0, import_node_fs3.mkdirSync)((0, import_node_path4.dirname)(path), { recursive: true, mode: 448 });
   try {
-    (0, import_node_fs2.writeFileSync)(path, String(process.pid), { flag: "wx", mode: 384 });
+    (0, import_node_fs3.writeFileSync)(path, String(process.pid), { flag: "wx", mode: 384 });
   } catch (error63) {
     if (error63.code !== "EEXIST") throw error63;
     let active = true;
     try {
-      process.kill(Number((0, import_node_fs2.readFileSync)(path, "utf8")), 0);
+      process.kill(Number((0, import_node_fs3.readFileSync)(path, "utf8")), 0);
     } catch (e) {
       if (e.code === "ESRCH") active = false;
     }
     if (!active) {
-      (0, import_node_fs2.unlinkSync)(path);
+      (0, import_node_fs3.unlinkSync)(path);
       return connectionLock();
     }
     throw problem("connection_busy", "Another Differ process is updating this connection.", "Retry shortly.");
   }
-  return () => (0, import_node_fs2.unlinkSync)(path);
+  return () => (0, import_node_fs3.unlinkSync)(path);
 }
 var connection = (url2, tokens) => ({ url: url2, mode: "connected", accessToken: tokens.access_token, refreshToken: tokens.refresh_token, expiresAt: Date.now() + tokens.expires_in * 1e3 });
 async function activeConfiguration() {
@@ -39637,7 +39707,7 @@ async function connectionStatus() {
   if (config2.mode !== "connected") return { state: "guest" };
   const active = await activeConfiguration();
   const account2 = await request(active.url, "/v1/publishing/account", { bearer: active.token });
-  return { state: "connected", handle: account2.handle };
+  return { state: "connected", handle: account2.handle, ...updateHint() };
 }
 async function finishPairing(config2) {
   const pending = config2.pendingConnection;
@@ -39656,7 +39726,7 @@ async function finishPairing(config2) {
   atomic(configPath(), connected);
   const account2 = await request(pending.url, "/v1/publishing/account", { bearer: connected.accessToken });
   atomic(configPath(), { ...connected, accountHandle: account2.handle });
-  return { state: "connected", handle: account2.handle, notice: "Future bits are yours. Earlier guest bits still need their own claim link." };
+  return { state: "connected", handle: account2.handle, notice: "Future bits are yours. Earlier guest bits still need their own claim link.", ...updateHint() };
 }
 async function disconnect() {
   const unlock = connectionLock();
@@ -39671,7 +39741,7 @@ async function disconnect() {
 }
 
 // helper/client.mjs
-var read = (path) => JSON.parse((0, import_node_fs3.readFileSync)(path, "utf8"));
+var read = (path) => JSON.parse((0, import_node_fs4.readFileSync)(path, "utf8"));
 var account = (config2) => config2.mode === "connected" ? request(config2.url, "/v1/publishing/account", { bearer: config2.token }) : null;
 var publicState = (config2, bitId) => request(config2.url, `/v1/publishing/bits/${bitId}`);
 async function doctor() {
@@ -39683,6 +39753,7 @@ async function doctor() {
     url: config2.url,
     ...await account(config2),
     limits: capabilities.limits,
+    ...updateHint(),
     notice: config2.mode === "guest" ? "Ready without sign-in. A guest upload is a draft only its maker sees until they post it from its private claim link, within 24 hours; show that link and deadline after publishing. Run connect to publish as yourself." : "New bits are automatically yours. Earlier guest bits need their own claim link."
   };
 }
@@ -39692,12 +39763,12 @@ function pack(directory) {
   let bytes = 0;
   readBinding(root);
   function walk(path) {
-    for (const entry of (0, import_node_fs3.readdirSync)(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of (0, import_node_fs4.readdirSync)(path, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.name === ".differ") continue;
-      const full = (0, import_node_path4.join)(path, entry.name);
-      const name = (0, import_node_path4.relative)(root, full).replaceAll("\\", "/");
+      const full = (0, import_node_path5.join)(path, entry.name);
+      const name = (0, import_node_path5.relative)(root, full).replaceAll("\\", "/");
       if (name === bindingName) continue;
-      const stat = (0, import_node_fs3.lstatSync)(full);
+      const stat = (0, import_node_fs4.lstatSync)(full);
       const reason = entry.isSymbolicLink() ? "symbolic link" : stat.isFile() && stat.nlink > 1 ? "hard-linked file" : entry.name.startsWith(".") ? "hidden entry" : ["node_modules", "tools", "research", "artifacts", "recordings"].includes(entry.name) ? "tooling/scratch directory" : null;
       if (reason) throw problem("unsafe_input", `Refusing ${name}: ${reason}.`, "Select a content-only directory; keep originals, experiments and recordings outside it.");
       if (reserved(entry.isDirectory() ? `${name}/` : name)) throw problem("reserved_path", `Refusing ${name}: Differ reserves ${reservedPrefixes.join(", ")}.`, "Rename or move it; Differ serves those paths itself.");
@@ -39708,7 +39779,7 @@ function pack(directory) {
       if (!stat.isFile() || !safePath(name)) throw problem("unsupported_file", `Unsupported static asset: ${name}.`, "Select the built content output, not source or server code.");
       bytes += stat.size;
       if (bytes > limits.bytes || files.length >= limits.files) throw problem("artifact_too_large", "The bit exceeds 20 MiB or 256 files.", "Compress media or remove unused assets.");
-      files.push({ path: name, content: (0, import_node_fs3.readFileSync)(full).toString("base64") });
+      files.push({ path: name, content: (0, import_node_fs4.readFileSync)(full).toString("base64") });
     }
   }
   walk(root);
@@ -39724,13 +39795,13 @@ function check2(directory) {
   } : { state: "not_requested" };
   return { valid: true, validation: "static", participation, directory: artifact.root, files: artifact.files.length, bytes: artifact.bytes, artifactId: artifact.artifactId, ...assetReport(artifact), checks: "Static paths and obvious secrets checked; browser interaction and visual quality still need review." };
 }
-var statePath = (directory) => (0, import_node_path4.join)((0, import_node_path4.resolve)(directory), ".differ", "state.json");
+var statePath = (directory) => (0, import_node_path5.join)((0, import_node_path5.resolve)(directory), ".differ", "state.json");
 var stateVersion = 2;
 function stateFor(directory, config2, rebinding = false) {
   const binding = readBinding(directory);
   if (binding && binding.publisher !== config2.url) throw problem("target_changed", "The portable binding names another publisher.", "Use the intended publisher configuration; never silently retarget this bit.");
   const path = statePath(directory);
-  const state = (0, import_node_fs3.existsSync)(path) ? read(path) : {
+  const state = (0, import_node_fs4.existsSync)(path) ? read(path) : {
     version: stateVersion,
     url: config2.url,
     ...binding ? { receipt: { bitId: binding.bitId, versionId: binding.versionId } } : {}
@@ -39742,16 +39813,16 @@ function stateFor(directory, config2, rebinding = false) {
 }
 function saveBinding(directory, state, caption2) {
   const receipt = state.receipt;
-  atomic((0, import_node_path4.join)(directory, bindingName), { version: 1, publisher: state.url, bitId: receipt.bitId, versionId: receipt.versionId, caption: caption2 ?? "" });
+  atomic((0, import_node_path5.join)(directory, bindingName), { version: 1, publisher: state.url, bitId: receipt.bitId, versionId: receipt.versionId, caption: caption2 ?? "" });
 }
 function lock(directory) {
-  const path = (0, import_node_path4.join)((0, import_node_path4.resolve)(directory), ".differ", "lock");
-  if ((0, import_node_fs3.existsSync)((0, import_node_path4.dirname)(path)) && (!(0, import_node_fs3.lstatSync)((0, import_node_path4.dirname)(path)).isDirectory() || (0, import_node_fs3.lstatSync)((0, import_node_path4.dirname)(path)).isSymbolicLink())) throw problem("unsafe_state", ".differ must be a real directory, not a link.", "Use a safe content directory.");
-  (0, import_node_fs3.mkdirSync)((0, import_node_path4.dirname)(path), { recursive: true, mode: 448 });
-  const ignore = (0, import_node_path4.join)((0, import_node_path4.dirname)(path), ".gitignore");
-  if (!(0, import_node_fs3.existsSync)(ignore)) (0, import_node_fs3.writeFileSync)(ignore, "*\n", { mode: 384, flag: "wx" });
+  const path = (0, import_node_path5.join)((0, import_node_path5.resolve)(directory), ".differ", "lock");
+  if ((0, import_node_fs4.existsSync)((0, import_node_path5.dirname)(path)) && (!(0, import_node_fs4.lstatSync)((0, import_node_path5.dirname)(path)).isDirectory() || (0, import_node_fs4.lstatSync)((0, import_node_path5.dirname)(path)).isSymbolicLink())) throw problem("unsafe_state", ".differ must be a real directory, not a link.", "Use a safe content directory.");
+  (0, import_node_fs4.mkdirSync)((0, import_node_path5.dirname)(path), { recursive: true, mode: 448 });
+  const ignore = (0, import_node_path5.join)((0, import_node_path5.dirname)(path), ".gitignore");
+  if (!(0, import_node_fs4.existsSync)(ignore)) (0, import_node_fs4.writeFileSync)(ignore, "*\n", { mode: 384, flag: "wx" });
   try {
-    (0, import_node_fs3.writeFileSync)(path, JSON.stringify({ pid: process.pid }), { flag: "wx", mode: 384 });
+    (0, import_node_fs4.writeFileSync)(path, JSON.stringify({ pid: process.pid }), { flag: "wx", mode: 384 });
   } catch (error63) {
     if (error63.code !== "EEXIST") throw error63;
     let active = true;
@@ -39761,10 +39832,10 @@ function lock(directory) {
       if (e.code === "ESRCH") active = false;
     }
     if (active) throw problem("publication_busy", "Another publisher is using this directory.", "Wait for it to finish, then run status.");
-    (0, import_node_fs3.unlinkSync)(path);
+    (0, import_node_fs4.unlinkSync)(path);
     return lock(directory);
   }
-  return () => (0, import_node_fs3.unlinkSync)(path);
+  return () => (0, import_node_fs4.unlinkSync)(path);
 }
 async function status(directory) {
   directory = contentDirectory(directory);
@@ -39828,7 +39899,7 @@ async function bindDraft(directory, config2, state, bitId) {
   state.receipt = { bitId, versionId: null };
   delete state.lastInput;
   atomic(statePath(directory), state);
-  (0, import_node_fs3.rmSync)((0, import_node_path4.join)(directory, bindingName), { force: true });
+  (0, import_node_fs4.rmSync)((0, import_node_path5.join)(directory, bindingName), { force: true });
   return { bound: true, bitId, draft: true, expectedVersionId: null, recovery: "Local files were not changed. The next publish replaces this draft; it stays unpublished until the creator publishes it in Differ." };
 }
 async function bearerFor(config2, state, me) {
@@ -39896,9 +39967,9 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
   if (!state.bit) {
     if (state.receipt && !me) throw problem("ownership_required", "A public bit binding does not grant editing rights.", "Use the original private workspace or connect the owner. To make your own, create a diff.");
     state.bit = {
-      id: state.receipt?.bitId ?? (0, import_node_crypto3.randomUUID)(),
+      id: state.receipt?.bitId ?? (0, import_node_crypto4.randomUUID)(),
       mode: me ? "connected" : "guest",
-      ...me ? { accountHandle: me.handle } : { ownerProof: (0, import_node_crypto3.randomBytes)(32).toString("hex") },
+      ...me ? { accountHandle: me.handle } : { ownerProof: (0, import_node_crypto4.randomBytes)(32).toString("hex") },
       ...parentBitId ? { parent: { bitId: parentBitId, versionId: parentVersionId } } : {}
     };
     atomic(statePath(directory), state);
@@ -39913,7 +39984,7 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
   const bearer = await bearerFor(config2, state, me);
   const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? void 0 : saved2);
   const input2 = state.pending ?? {
-    requestId: (0, import_node_crypto3.randomUUID)(),
+    requestId: (0, import_node_crypto4.randomUUID)(),
     artifactId: artifact.artifactId,
     caption: caption2,
     expectedVersionId: state.receipt?.versionId ?? null,
@@ -40002,7 +40073,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.22",
+  version: "0.9.23",
   private: true,
   type: "module",
   engines: {
@@ -40036,35 +40107,35 @@ var package_default = {
 
 // helper/codex.mjs
 var import_node_child_process = require("node:child_process");
-var import_node_path6 = require("node:path");
+var import_node_path7 = require("node:path");
 
 // helper/task-store.mjs
-var import_node_fs4 = require("node:fs");
-var import_node_path5 = require("node:path");
-var import_node_crypto4 = require("node:crypto");
+var import_node_fs5 = require("node:fs");
+var import_node_path6 = require("node:path");
+var import_node_crypto5 = require("node:crypto");
 var validTaskID = (id) => typeof id === "string" && /^agt_[a-f0-9]{64}$/.test(id);
 var uuid5 = (value) => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
 var taskError = (code = "invalid_task_state") => problem(code, "The task could not proceed.", "Keep its local files. Check the account and task status before retrying.");
 var editTask = (task) => Boolean(task.delivery?.editorSessionId);
-var taskRoot = () => (0, import_node_path5.join)((0, import_node_path5.dirname)(configPath()), "tasks");
+var taskRoot = () => (0, import_node_path6.join)((0, import_node_path6.dirname)(configPath()), "tasks");
 function privateDirectory(path) {
-  (0, import_node_fs4.mkdirSync)(path, { recursive: true, mode: 448 });
-  const stat = (0, import_node_fs4.lstatSync)(path);
+  (0, import_node_fs5.mkdirSync)(path, { recursive: true, mode: 448 });
+  const stat = (0, import_node_fs5.lstatSync)(path);
   if (!stat.isDirectory() || stat.isSymbolicLink() || stat.mode & 63) throw taskError("unsafe_task_directory");
 }
 function taskDirectory(id) {
   if (!validTaskID(id)) throw taskError("invalid_task_id");
   privateDirectory(taskRoot());
-  const path = (0, import_node_path5.join)(taskRoot(), id);
+  const path = (0, import_node_path6.join)(taskRoot(), id);
   privateDirectory(path);
   return path;
 }
 function readTask(id) {
-  const path = (0, import_node_path5.join)(taskDirectory(id), "task.json");
+  const path = (0, import_node_path6.join)(taskDirectory(id), "task.json");
   try {
-    const stat = (0, import_node_fs4.lstatSync)(path);
+    const stat = (0, import_node_fs5.lstatSync)(path);
     if (!stat.isFile() || stat.nlink !== 1 || stat.mode & 63) throw taskError();
-    const value = JSON.parse((0, import_node_fs4.readFileSync)(path, "utf8"));
+    const value = JSON.parse((0, import_node_fs5.readFileSync)(path, "utf8"));
     if (value.schema !== 1 || value.id !== id || !uuid5(value.claimId)) throw taskError();
     return value;
   } catch (error63) {
@@ -40073,47 +40144,47 @@ function readTask(id) {
   }
 }
 function saveTask(task) {
-  savePrivate((0, import_node_path5.join)(taskDirectory(task.id), "task.json"), task);
+  savePrivate((0, import_node_path6.join)(taskDirectory(task.id), "task.json"), task);
 }
 function savePrivate(path, value) {
-  const directory = (0, import_node_path5.dirname)(path);
+  const directory = (0, import_node_path6.dirname)(path);
   privateDirectory(directory);
-  const temporary = (0, import_node_path5.join)(directory, `${(0, import_node_crypto4.randomUUID)()}.tmp`);
+  const temporary = (0, import_node_path6.join)(directory, `${(0, import_node_crypto5.randomUUID)()}.tmp`);
   let fd;
   try {
-    fd = (0, import_node_fs4.openSync)(temporary, "wx", 384);
-    (0, import_node_fs4.writeFileSync)(fd, JSON.stringify(value));
-    (0, import_node_fs4.fsyncSync)(fd);
-    (0, import_node_fs4.closeSync)(fd);
+    fd = (0, import_node_fs5.openSync)(temporary, "wx", 384);
+    (0, import_node_fs5.writeFileSync)(fd, JSON.stringify(value));
+    (0, import_node_fs5.fsyncSync)(fd);
+    (0, import_node_fs5.closeSync)(fd);
     fd = void 0;
-    (0, import_node_fs4.renameSync)(temporary, path);
-    fd = (0, import_node_fs4.openSync)(directory, "r");
-    (0, import_node_fs4.fsyncSync)(fd);
+    (0, import_node_fs5.renameSync)(temporary, path);
+    fd = (0, import_node_fs5.openSync)(directory, "r");
+    (0, import_node_fs5.fsyncSync)(fd);
   } finally {
-    if (fd !== void 0) (0, import_node_fs4.closeSync)(fd);
+    if (fd !== void 0) (0, import_node_fs5.closeSync)(fd);
     try {
-      (0, import_node_fs4.unlinkSync)(temporary);
+      (0, import_node_fs5.unlinkSync)(temporary);
     } catch {
     }
   }
 }
 function localTasks() {
   privateDirectory(taskRoot());
-  return (0, import_node_fs4.readdirSync)(taskRoot()).filter(validTaskID).map(readTask).filter(Boolean);
+  return (0, import_node_fs5.readdirSync)(taskRoot()).filter(validTaskID).map(readTask).filter(Boolean);
 }
 async function withTask(id, operation) {
-  const path = (0, import_node_path5.join)(taskDirectory(id), "lock");
+  const path = (0, import_node_path6.join)(taskDirectory(id), "lock");
   try {
-    (0, import_node_fs4.writeFileSync)(path, String(process.pid), { flag: "wx", mode: 384 });
+    (0, import_node_fs5.writeFileSync)(path, String(process.pid), { flag: "wx", mode: 384 });
   } catch (error63) {
     if (error63.code !== "EEXIST") throw error63;
-    const pid = Number((0, import_node_fs4.readFileSync)(path, "utf8"));
+    const pid = Number((0, import_node_fs5.readFileSync)(path, "utf8"));
     if (!Number.isSafeInteger(pid) || pid < 1) throw taskError("task_busy");
     try {
       process.kill(pid, 0);
     } catch (e) {
       if (e.code === "ESRCH") {
-        (0, import_node_fs4.unlinkSync)(path);
+        (0, import_node_fs5.unlinkSync)(path);
         return withTask(id, operation);
       }
     }
@@ -40122,7 +40193,7 @@ async function withTask(id, operation) {
   try {
     return await operation(readTask(id));
   } finally {
-    (0, import_node_fs4.unlinkSync)(path);
+    (0, import_node_fs5.unlinkSync)(path);
   }
 }
 
@@ -40235,7 +40306,7 @@ async function runCodex({
     send({ method: "initialized", params: {} });
     if (sessionId && afterTurnId) {
       const { thread } = await call("thread/read", { threadId: sessionId });
-      if (thread?.id !== sessionId || typeof thread.cwd !== "string" || (0, import_node_path6.resolve)(thread.cwd) !== (0, import_node_path6.resolve)(cwd)) throw taskError("codex_invalid_response");
+      if (thread?.id !== sessionId || typeof thread.cwd !== "string" || (0, import_node_path7.resolve)(thread.cwd) !== (0, import_node_path7.resolve)(cwd)) throw taskError("codex_invalid_response");
       const page = await call("thread/turns/list", { threadId: sessionId, limit: 20, sortDirection: "desc", itemsView: "full" });
       const turns = page?.data;
       if (!Array.isArray(turns)) throw taskError("codex_invalid_response");
@@ -40484,7 +40555,7 @@ async function runPi({ cwd, prompt, sessionId, onSession, signal, command: comma
 }
 
 // helper/claude.mjs
-var import_node_crypto5 = require("node:crypto");
+var import_node_crypto6 = require("node:crypto");
 var ready = (text) => {
   try {
     return JSON.parse(text)?.status === "ready";
@@ -40493,7 +40564,7 @@ var ready = (text) => {
   }
 };
 async function runClaude({ cwd, prompt, sessionId, onSession, signal, command: command2 = "claude", args = [] }) {
-  const id = sessionId ?? (0, import_node_crypto5.randomUUID)();
+  const id = sessionId ?? (0, import_node_crypto6.randomUUID)();
   if (!uuid5(id)) throw taskError("invalid_session");
   const process3 = agentProcess({ command: command2, cwd, signal, args: [
     ...args,
@@ -40528,8 +40599,8 @@ async function runClaude({ cwd, prompt, sessionId, onSession, signal, command: c
 }
 
 // helper/task-source.mjs
-var import_node_fs5 = require("node:fs");
-var import_node_path7 = require("node:path");
+var import_node_fs6 = require("node:fs");
+var import_node_path8 = require("node:path");
 
 // helper/task-api.mjs
 var refusalCode = /^[a-z][a-z0-9_]{0,63}$/;
@@ -40601,10 +40672,10 @@ function sourceImages(source) {
   return images;
 }
 function workspaceFor(task) {
-  const path = (0, import_node_path7.join)(taskDirectory(task.id), "workspace");
-  if ((0, import_node_fs5.existsSync)(path)) {
-    if (!(0, import_node_fs5.lstatSync)(path).isDirectory() || (0, import_node_fs5.lstatSync)(path).isSymbolicLink()) throw taskError("unsafe_task_directory");
-    const marker = JSON.parse((0, import_node_fs5.readFileSync)((0, import_node_path7.join)(path, "source.json"), "utf8"));
+  const path = (0, import_node_path8.join)(taskDirectory(task.id), "workspace");
+  if ((0, import_node_fs6.existsSync)(path)) {
+    if (!(0, import_node_fs6.lstatSync)(path).isDirectory() || (0, import_node_fs6.lstatSync)(path).isSymbolicLink()) throw taskError("unsafe_task_directory");
+    const marker = JSON.parse((0, import_node_fs6.readFileSync)((0, import_node_path8.join)(path, "source.json"), "utf8"));
     if (marker.bitId !== task.delivery.parentBitId || marker.versionId !== task.delivery.parentVersionId) throw taskError();
   }
   return path;
@@ -40615,7 +40686,7 @@ async function prepareTask(id) {
     const config2 = configuration();
     if (config2.mode !== "connected" || task.publisher !== config2.url) throw taskError("account_connection_required");
     const workspace = workspaceFor(task);
-    if (!(0, import_node_fs5.existsSync)(workspace)) {
+    if (!(0, import_node_fs6.existsSync)(workspace)) {
       const fresh = task.delivery.parentBitId === "" && task.delivery.parentVersionId === "", edit = editTask(task);
       const maxBytes = limits.wireBytes + (edit ? Math.ceil(imageLimits.count * imageLimits.bytes * 4 / 3) + 64 * 1024 : 0);
       const source = fresh ? { bitId: "", versionId: "" } : await taskRequest(`/${id}/source?claimId=${task.claimId}`, { maxBytes });
@@ -40641,25 +40712,25 @@ async function prepareTask(id) {
           parts.pop();
         }
       }
-      const temporary = (0, import_node_fs5.mkdtempSync)((0, import_node_path7.join)(taskDirectory(id), "source-"));
+      const temporary = (0, import_node_fs6.mkdtempSync)((0, import_node_path8.join)(taskDirectory(id), "source-"));
       try {
-        (0, import_node_fs5.mkdirSync)((0, import_node_path7.join)(temporary, "content"), { mode: 448 });
+        (0, import_node_fs6.mkdirSync)((0, import_node_path8.join)(temporary, "content"), { mode: 448 });
         for (const [path, bytes] of artifact.files) {
-          const target = (0, import_node_path7.join)(temporary, "content", path);
-          (0, import_node_fs5.mkdirSync)((0, import_node_path7.dirname)(target), { recursive: true, mode: 448 });
-          (0, import_node_fs5.writeFileSync)(target, bytes, { flag: "wx", mode: 384 });
+          const target = (0, import_node_path8.join)(temporary, "content", path);
+          (0, import_node_fs6.mkdirSync)((0, import_node_path8.dirname)(target), { recursive: true, mode: 448 });
+          (0, import_node_fs6.writeFileSync)(target, bytes, { flag: "wx", mode: 384 });
         }
-        if (images.size) (0, import_node_fs5.mkdirSync)((0, import_node_path7.join)(temporary, "images"), { mode: 448 });
-        for (const [name, bytes] of images) (0, import_node_fs5.writeFileSync)((0, import_node_path7.join)(temporary, "images", name), bytes, { flag: "wx", mode: 384 });
-        (0, import_node_fs5.writeFileSync)((0, import_node_path7.join)(temporary, "source.json"), JSON.stringify({ bitId: source.bitId, versionId: source.versionId, artifactId: artifact.artifactId, ...edit ? { images: [...images.keys()] } : {} }), { flag: "wx", mode: 384 });
-        (0, import_node_fs5.renameSync)(temporary, workspace);
+        if (images.size) (0, import_node_fs6.mkdirSync)((0, import_node_path8.join)(temporary, "images"), { mode: 448 });
+        for (const [name, bytes] of images) (0, import_node_fs6.writeFileSync)((0, import_node_path8.join)(temporary, "images", name), bytes, { flag: "wx", mode: 384 });
+        (0, import_node_fs6.writeFileSync)((0, import_node_path8.join)(temporary, "source.json"), JSON.stringify({ bitId: source.bitId, versionId: source.versionId, artifactId: artifact.artifactId, ...edit ? { images: [...images.keys()] } : {} }), { flag: "wx", mode: 384 });
+        (0, import_node_fs6.renameSync)(temporary, workspace);
       } finally {
-        (0, import_node_fs5.rmSync)(temporary, { recursive: true, force: true });
+        (0, import_node_fs6.rmSync)(temporary, { recursive: true, force: true });
       }
     }
     task.prepared = true;
     saveTask(task);
-    return { id, state: task.state, directory: (0, import_node_path7.join)(workspace, "content") };
+    return { id, state: task.state, directory: (0, import_node_path8.join)(workspace, "content") };
   });
 }
 
@@ -40699,8 +40770,8 @@ async function openTask(id, ui = "terminal") {
 }
 
 // helper/task-watch.mjs
-var import_node_fs8 = require("node:fs");
-var import_node_path10 = require("node:path");
+var import_node_fs9 = require("node:fs");
+var import_node_path11 = require("node:path");
 
 // helper/tasks.mjs
 var invalidCursor = () => problem("invalid_task_cursor", "The task cursor must be a nonnegative safe integer.", "Use tasks, or tasks --after with the next value from the previous page.");
@@ -40737,7 +40808,7 @@ async function pollTasks(after = 0) {
 }
 
 // helper/task-receipt.mjs
-var import_node_crypto6 = require("node:crypto");
+var import_node_crypto7 = require("node:crypto");
 var editorID = (value, prefix) => typeof value === "string" && new RegExp(`^${prefix}_[A-Za-z0-9_-]{1,64}$`).test(value);
 function editorValid(delivery) {
   const session = delivery.editorSessionId ?? "", turn = delivery.editorTurnId ?? "";
@@ -40756,7 +40827,7 @@ async function receiveTask(id, version2) {
     if (task && task.publisher !== config2.url) throw taskError("target_changed");
     if (task && !["claiming", "saved"].includes(task.state)) return taskSummary(task);
     if (!task || task.state === "claiming" && version2 > task.offerVersion) {
-      task = { schema: 1, id, publisher: config2.url, claimId: (0, import_node_crypto6.randomUUID)(), offerVersion: version2, state: "claiming" };
+      task = { schema: 1, id, publisher: config2.url, claimId: (0, import_node_crypto7.randomUUID)(), offerVersion: version2, state: "claiming" };
       saveTask(task);
     }
     if (!task.delivery) {
@@ -40785,13 +40856,13 @@ async function receiveTask(id, version2) {
 }
 
 // helper/task-runner.mjs
-var import_node_fs7 = require("node:fs");
-var import_node_path9 = require("node:path");
+var import_node_fs8 = require("node:fs");
+var import_node_path10 = require("node:path");
 
 // helper/task-publication.mjs
-var import_node_fs6 = require("node:fs");
-var import_node_path8 = require("node:path");
-var import_node_crypto7 = require("node:crypto");
+var import_node_fs7 = require("node:fs");
+var import_node_path9 = require("node:path");
+var import_node_crypto8 = require("node:crypto");
 var optionalText = (value) => value === void 0 || typeof value === "string";
 var object3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 var selectionValid = (value) => object3(value) && optionalText(value.label) && optionalText(value.selector) && optionalText(value.text) && (value.region === void 0 || object3(value.region) && ["x", "y", "width", "height"].every((key) => Number.isFinite(value.region[key])));
@@ -40814,13 +40885,13 @@ function taskInput(task) {
 async function publishTask(task) {
   const config2 = await activeConfiguration();
   if (config2.mode !== "connected" || config2.url !== task.publisher) throw taskError("account_connection_required");
-  const path = (0, import_node_path8.join)(taskDirectory(task.id), "publication.json");
+  const path = (0, import_node_path9.join)(taskDirectory(task.id), "publication.json");
   let saved2;
-  if ((0, import_node_fs6.existsSync)(path)) saved2 = JSON.parse((0, import_node_fs6.readFileSync)(path, "utf8"));
+  if ((0, import_node_fs7.existsSync)(path)) saved2 = JSON.parse((0, import_node_fs7.readFileSync)(path, "utf8"));
   else {
-    const input2 = taskInput(task), artifact = pack((0, import_node_path8.join)(workspaceFor(task), "content"));
-    saved2 = { bitId: (0, import_node_crypto7.randomUUID)(), body: {
-      requestId: (0, import_node_crypto7.randomUUID)(),
+    const input2 = taskInput(task), artifact = pack((0, import_node_path9.join)(workspaceFor(task), "content"));
+    saved2 = { bitId: (0, import_node_crypto8.randomUUID)(), body: {
+      requestId: (0, import_node_crypto8.randomUUID)(),
       publish: input2.publish,
       caption: input2.caption,
       expectedVersionId: null,
@@ -40838,7 +40909,7 @@ async function publishTask(task) {
     throw taskError("task_publication_pending");
   }
   if (receipt?.state !== "succeeded" || Boolean(receipt.draft) !== !saved2.body.publish || receipt.bitId !== saved2.bitId || !uuid5(receipt.versionId)) throw taskError("invalid_publication_response");
-  savePrivate((0, import_node_path8.join)(workspaceFor(task), "content", "differ-bit.json"), {
+  savePrivate((0, import_node_path9.join)(workspaceFor(task), "content", "differ-bit.json"), {
     version: 1,
     publisher: config2.url,
     bitId: receipt.bitId,
@@ -40848,13 +40919,13 @@ async function publishTask(task) {
   return { bitId: receipt.bitId, versionId: receipt.versionId, ...receipt.draft ? { draft: true } : {} };
 }
 async function submitEdit(task) {
-  const path = (0, import_node_path8.join)(taskDirectory(task.id), "edit.json");
+  const path = (0, import_node_path9.join)(taskDirectory(task.id), "edit.json");
   let saved2;
-  if ((0, import_node_fs6.existsSync)(path)) saved2 = JSON.parse((0, import_node_fs6.readFileSync)(path, "utf8"));
+  if ((0, import_node_fs7.existsSync)(path)) saved2 = JSON.parse((0, import_node_fs7.readFileSync)(path, "utf8"));
   else {
     let artifact;
     try {
-      artifact = pack((0, import_node_path8.join)(workspaceFor(task), "content"));
+      artifact = pack((0, import_node_path9.join)(workspaceFor(task), "content"));
     } catch {
       throw taskError("task_edit_invalid");
     }
@@ -40898,7 +40969,7 @@ function picked(selection, index) {
   return `${index + 1}. ${parts.join("; ") || "(no details)"}`;
 }
 function editInstructions(task, input2) {
-  const marker = JSON.parse((0, import_node_fs7.readFileSync)((0, import_node_path9.join)(workspaceFor(task), "source.json"), "utf8"));
+  const marker = JSON.parse((0, import_node_fs8.readFileSync)((0, import_node_path10.join)(workspaceFor(task), "source.json"), "utf8"));
   const images = Array.isArray(marker.images) ? marker.images : [];
   const selections = input2.selections.length ? `
 
@@ -41077,24 +41148,24 @@ function pause(ms, signal) {
 }
 function receiverLock() {
   privateDirectory(taskRoot());
-  const path = (0, import_node_path10.join)(taskRoot(), "receiver.lock");
+  const path = (0, import_node_path11.join)(taskRoot(), "receiver.lock");
   try {
-    (0, import_node_fs8.writeFileSync)(path, String(process.pid), { flag: "wx", mode: 384 });
+    (0, import_node_fs9.writeFileSync)(path, String(process.pid), { flag: "wx", mode: 384 });
   } catch (error63) {
     if (error63.code !== "EEXIST") throw error63;
-    const pid = Number((0, import_node_fs8.readFileSync)(path, "utf8"));
+    const pid = Number((0, import_node_fs9.readFileSync)(path, "utf8"));
     if (!Number.isSafeInteger(pid) || pid < 1) throw taskError("receiver_busy");
     try {
       process.kill(pid, 0);
     } catch (e) {
       if (e.code === "ESRCH") {
-        (0, import_node_fs8.unlinkSync)(path);
+        (0, import_node_fs9.unlinkSync)(path);
         return receiverLock();
       }
     }
     throw taskError("receiver_busy");
   }
-  return () => (0, import_node_fs8.unlinkSync)(path);
+  return () => (0, import_node_fs9.unlinkSync)(path);
 }
 async function watchTasks({ signal, intervalMs = 5e3, report = () => {
 }, execute = advanceTask, agent = "codex" } = {}) {
@@ -41163,9 +41234,9 @@ async function watchTasks({ signal, intervalMs = 5e3, report = () => {
 }
 
 // helper/task-service.mjs
-var import_node_fs9 = require("node:fs");
-var import_node_os2 = require("node:os");
-var import_node_path11 = require("node:path");
+var import_node_fs10 = require("node:fs");
+var import_node_os3 = require("node:os");
+var import_node_path12 = require("node:path");
 var import_node_child_process4 = require("node:child_process");
 var label = "com.getdiffer.tasks";
 var xml = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -41182,14 +41253,14 @@ function receiverPlist({ node: node2, helper, config: config2, publisher: publis
 function installReceiver(remove = false, agent = "codex") {
   taskAgent(agent);
   if (process.platform !== "darwin") throw taskError("use_tasks_watch");
-  const file2 = (0, import_node_path11.join)((0, import_node_os2.homedir)(), "Library", "LaunchAgents", `${label}.plist`), domain2 = `gui/${process.getuid()}`;
+  const file2 = (0, import_node_path12.join)((0, import_node_os3.homedir)(), "Library", "LaunchAgents", `${label}.plist`), domain2 = `gui/${process.getuid()}`;
   if (remove) {
     try {
       (0, import_node_child_process4.execFileSync)("/bin/launchctl", ["bootout", `${domain2}/${label}`], { stdio: "ignore" });
     } catch {
     }
     try {
-      (0, import_node_fs9.unlinkSync)(file2);
+      (0, import_node_fs10.unlinkSync)(file2);
     } catch (error63) {
       if (error63.code !== "ENOENT") throw error63;
     }
@@ -41197,16 +41268,16 @@ function installReceiver(remove = false, agent = "codex") {
   }
   const config2 = configuration();
   if (config2.mode !== "connected") throw taskError("account_connection_required");
-  const root = (0, import_node_path11.join)(taskRoot(), "receiver");
+  const root = (0, import_node_path12.join)(taskRoot(), "receiver");
   privateDirectory(taskRoot());
   privateDirectory(root);
-  const helper = (0, import_node_path11.join)(root, "differ.cjs"), log = (0, import_node_path11.join)(root, "receiver.log");
-  (0, import_node_fs9.copyFileSync)((0, import_node_path11.resolve)(process.argv[1]), helper);
-  (0, import_node_fs9.chmodSync)(helper, 384);
-  (0, import_node_fs9.writeFileSync)(log, "", { flag: "a", mode: 384 });
-  (0, import_node_fs9.chmodSync)(log, 384);
-  (0, import_node_fs9.mkdirSync)((0, import_node_path11.join)((0, import_node_os2.homedir)(), "Library", "LaunchAgents"), { recursive: true });
-  (0, import_node_fs9.writeFileSync)(file2, receiverPlist({ node: process.execPath, helper, config: (0, import_node_path11.resolve)(configPath()), publisher: config2.url, path: process.env.PATH || "", log, agent }), { mode: 384 });
+  const helper = (0, import_node_path12.join)(root, "differ.cjs"), log = (0, import_node_path12.join)(root, "receiver.log");
+  (0, import_node_fs10.copyFileSync)((0, import_node_path12.resolve)(process.argv[1]), helper);
+  (0, import_node_fs10.chmodSync)(helper, 384);
+  (0, import_node_fs10.writeFileSync)(log, "", { flag: "a", mode: 384 });
+  (0, import_node_fs10.chmodSync)(log, 384);
+  (0, import_node_fs10.mkdirSync)((0, import_node_path12.join)((0, import_node_os3.homedir)(), "Library", "LaunchAgents"), { recursive: true });
+  (0, import_node_fs10.writeFileSync)(file2, receiverPlist({ node: process.execPath, helper, config: (0, import_node_path12.resolve)(configPath()), publisher: config2.url, path: process.env.PATH || "", log, agent }), { mode: 384 });
   try {
     (0, import_node_child_process4.execFileSync)("/bin/launchctl", ["bootout", `${domain2}/${label}`], { stdio: "ignore" });
   } catch {
@@ -41221,8 +41292,8 @@ function installReceiver(remove = false, agent = "codex") {
 
 // helper/media.mjs
 var import_node_child_process5 = require("node:child_process");
-var import_node_fs10 = require("node:fs");
-var import_node_path12 = require("node:path");
+var import_node_fs11 = require("node:fs");
+var import_node_path13 = require("node:path");
 function command(name, args, options = {}) {
   try {
     return (0, import_node_child_process5.execFileSync)(name, args, { timeout: 6e4, maxBuffer: 32 * 1024 * 1024, ...options });
@@ -41232,19 +41303,19 @@ function command(name, args, options = {}) {
 }
 function inputFile(path) {
   if (typeof path !== "string") throw problem("missing_file", "Supply a local media file.", "Select the exact source file.");
-  const full = (0, import_node_path12.resolve)(path);
-  const stat = (0, import_node_fs10.lstatSync)(full);
+  const full = (0, import_node_path13.resolve)(path);
+  const stat = (0, import_node_fs11.lstatSync)(full);
   if (!stat.isFile() || stat.isSymbolicLink()) throw problem("unsafe_input", "Media input must be a regular file.", "Select the original file, not a link.");
   return full;
 }
 function imageCandidate(input2, output3, quality = 85) {
   const source = inputFile(input2);
   if (!/\.(png|jpe?g)$/i.test(source)) throw problem("unsupported_image", "Candidates support still PNG/JPEG sources.", "Do not flatten animation; use an appropriate format-specific workflow.");
-  if (typeof output3 !== "string" || (0, import_node_path12.extname)(output3).toLowerCase() !== ".webp" || !Number.isFinite(quality) || quality < 0 || quality > 100) throw problem("invalid_candidate", "Specify a new .webp output and quality 0\u2013100.", "Write candidates outside publishable content; review before adopting.");
-  const target = (0, import_node_path12.resolve)(output3);
-  (0, import_node_fs10.realpathSync)((0, import_node_path12.dirname)(target));
-  if ((0, import_node_fs10.existsSync)(target)) throw problem("output_exists", "Candidate output already exists.", "Choose a new path; originals and previous candidates are never overwritten.");
-  const original = (0, import_node_fs10.readFileSync)(source);
+  if (typeof output3 !== "string" || (0, import_node_path13.extname)(output3).toLowerCase() !== ".webp" || !Number.isFinite(quality) || quality < 0 || quality > 100) throw problem("invalid_candidate", "Specify a new .webp output and quality 0\u2013100.", "Write candidates outside publishable content; review before adopting.");
+  const target = (0, import_node_path13.resolve)(output3);
+  (0, import_node_fs11.realpathSync)((0, import_node_path13.dirname)(target));
+  if ((0, import_node_fs11.existsSync)(target)) throw problem("output_exists", "Candidate output already exists.", "Choose a new path; originals and previous candidates are never overwritten.");
+  const original = (0, import_node_fs11.readFileSync)(source);
   if (/\.png$/i.test(source)) {
     for (let offset2 = 8; offset2 + 12 <= original.length; ) {
       if (original.toString("ascii", offset2 + 4, offset2 + 8) === "acTL") throw problem("animated_image", "Animated PNG requires a different encoder.", "Keep animation intact; do not convert it as a still image.");
@@ -41252,7 +41323,7 @@ function imageCandidate(input2, output3, quality = 85) {
     }
   }
   const candidate = command("cwebp", ["-preset", "photo", "-q", String(quality), "-m", "6", "-sharp_yuv", "-metadata", "icc", "-quiet", source, "-o", "-"], { stdio: ["ignore", "pipe", "pipe"] });
-  (0, import_node_fs10.writeFileSync)(target, candidate, { flag: "wx" });
+  (0, import_node_fs11.writeFileSync)(target, candidate, { flag: "wx" });
   return {
     source,
     candidate: target,
@@ -41272,51 +41343,51 @@ function inspectVideo(input2) {
 }
 
 // helper/rehearse.mjs
-var import_node_crypto9 = require("node:crypto");
+var import_node_crypto10 = require("node:crypto");
 var import_node_events = require("node:events");
-var import_node_fs12 = require("node:fs");
-var import_node_os4 = require("node:os");
-var import_node_path14 = require("node:path");
+var import_node_fs13 = require("node:fs");
+var import_node_os5 = require("node:os");
+var import_node_path15 = require("node:path");
 
 // helper/chrome.mjs
 var import_node_child_process6 = require("node:child_process");
-var import_node_fs11 = require("node:fs");
-var import_node_os3 = require("node:os");
-var import_node_path13 = require("node:path");
+var import_node_fs12 = require("node:fs");
+var import_node_os4 = require("node:os");
+var import_node_path14 = require("node:path");
 var isFileOnDisk = (path) => {
   try {
-    return (0, import_node_fs11.statSync)(path).isFile();
+    return (0, import_node_fs12.statSync)(path).isFile();
   } catch {
     return false;
   }
 };
 var listOnDisk = (path) => {
   try {
-    return (0, import_node_fs11.readdirSync)(path);
+    return (0, import_node_fs12.readdirSync)(path);
   } catch {
     return [];
   }
 };
 var waysToABrowser = "Install Chrome, or set DIFFER_CHROME to the program of a Chrome, Chromium, Edge or Brave you have (or to a script that starts it with the flags it needs here). Without one, upload a draft and open its link in Differ, which runs it under the same clock.";
-function findChrome({ env = process.env, platform = process.platform, home = (0, import_node_os3.homedir)(), isFile = isFileOnDisk, list: list2 = listOnDisk } = {}) {
+function findChrome({ env = process.env, platform = process.platform, home = (0, import_node_os4.homedir)(), isFile = isFileOnDisk, list: list2 = listOnDisk } = {}) {
   if (env.DIFFER_CHROME) {
     if (isFile(env.DIFFER_CHROME)) return env.DIFFER_CHROME;
     throw problem("browser_not_found", "DIFFER_CHROME names no file.", waysToABrowser);
   }
-  const { join: join12 } = platform === "win32" ? import_node_path13.win32 : import_node_path13.posix;
-  const installed = platform === "darwin" ? ["Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser"].flatMap((name) => ["/Applications", join12(home, "Applications")].map((folder) => join12(folder, `${name}.app`, "Contents", "MacOS", name))) : platform === "win32" ? [["Google", "Chrome", "Application", "chrome.exe"], ["Chromium", "Application", "chrome.exe"], ["Microsoft", "Edge", "Application", "msedge.exe"], ["BraveSoftware", "Brave-Browser", "Application", "brave.exe"]].flatMap((parts) => [env.PROGRAMFILES, env["PROGRAMFILES(X86)"], env.LOCALAPPDATA].filter(Boolean).map((folder) => join12(folder, ...parts))) : ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"].flatMap((name) => (env.PATH ?? "").split(":").filter(Boolean).map((folder) => join12(folder, name)));
+  const { join: join13 } = platform === "win32" ? import_node_path14.win32 : import_node_path14.posix;
+  const installed = platform === "darwin" ? ["Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser"].flatMap((name) => ["/Applications", join13(home, "Applications")].map((folder) => join13(folder, `${name}.app`, "Contents", "MacOS", name))) : platform === "win32" ? [["Google", "Chrome", "Application", "chrome.exe"], ["Chromium", "Application", "chrome.exe"], ["Microsoft", "Edge", "Application", "msedge.exe"], ["BraveSoftware", "Brave-Browser", "Application", "brave.exe"]].flatMap((parts) => [env.PROGRAMFILES, env["PROGRAMFILES(X86)"], env.LOCALAPPDATA].filter(Boolean).map((folder) => join13(folder, ...parts))) : ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"].flatMap((name) => (env.PATH ?? "").split(":").filter(Boolean).map((folder) => join13(folder, name)));
   const found = installed.find(isFile);
   if (found) return found;
   const caches = [
     env.PLAYWRIGHT_BROWSERS_PATH && env.PLAYWRIGHT_BROWSERS_PATH !== "0" ? env.PLAYWRIGHT_BROWSERS_PATH : null,
-    platform === "darwin" ? join12(home, "Library", "Caches", "ms-playwright") : platform === "win32" ? env.LOCALAPPDATA && join12(env.LOCALAPPDATA, "ms-playwright") : join12(env.XDG_CACHE_HOME || join12(home, ".cache"), "ms-playwright")
+    platform === "darwin" ? join13(home, "Library", "Caches", "ms-playwright") : platform === "win32" ? env.LOCALAPPDATA && join13(env.LOCALAPPDATA, "ms-playwright") : join13(env.XDG_CACHE_HOME || join13(home, ".cache"), "ms-playwright")
   ];
   const programs = [["chrome"], ["chrome.exe"], ["Chromium.app", "Contents", "MacOS", "Chromium"], ["Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"]];
   for (const cache of caches.filter(Boolean)) {
     const builds = list2(cache).filter((name) => /^chromium-\d+$/.test(name)).sort((a, b) => Number(b.slice(9)) - Number(a.slice(9)));
     for (const build of builds) {
-      for (const folder of list2(join12(cache, build)).filter((name) => name.startsWith("chrome-"))) {
-        const program = programs.map((parts) => join12(cache, build, folder, ...parts)).find(isFile);
+      for (const folder of list2(join13(cache, build)).filter((name) => name.startsWith("chrome-"))) {
+        const program = programs.map((parts) => join13(cache, build, folder, ...parts)).find(isFile);
         if (program) return program;
       }
     }
@@ -41329,7 +41400,7 @@ function requireChrome(options) {
   return chrome;
 }
 function launch(binary) {
-  const profile = (0, import_node_fs11.mkdtempSync)((0, import_node_path13.join)((0, import_node_os3.tmpdir)(), "differ-chrome-"));
+  const profile = (0, import_node_fs12.mkdtempSync)((0, import_node_path14.join)((0, import_node_os4.tmpdir)(), "differ-chrome-"));
   const child = (0, import_node_child_process6.spawn)(binary, [
     "--headless=new",
     "--remote-debugging-pipe",
@@ -41404,7 +41475,7 @@ function launch(binary) {
     await exited;
     clearTimeout(timer);
     try {
-      (0, import_node_fs11.rmSync)(profile, { recursive: true, force: true, maxRetries: 3 });
+      (0, import_node_fs12.rmSync)(profile, { recursive: true, force: true, maxRetries: 3 });
     } catch {
     }
   };
@@ -41469,7 +41540,7 @@ function changed(a, b) {
 }
 
 // helper/skills.mjs
-var import_node_crypto8 = require("node:crypto");
+var import_node_crypto9 = require("node:crypto");
 
 // node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/client.js
 var ExperimentalClientTasks = class {
@@ -43759,7 +43830,7 @@ var StreamableHTTPClientTransport = class {
 // helper/skills.mjs
 var extension = "io.modelcontextprotocol/skills";
 var segment = /^[A-Za-z0-9._-]+$/;
-var digest = (bytes) => "sha256:" + (0, import_node_crypto8.createHash)("sha256").update(bytes).digest("hex");
+var digest = (bytes) => "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(bytes).digest("hex");
 var listResult = external_exports.object({ skills: external_exports.array(external_exports.object({
   uri: external_exports.string(),
   frontmatter: external_exports.object({ name: external_exports.string() }).passthrough(),
@@ -44249,7 +44320,7 @@ async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahe
     if (/<\/script|<!--/i.test(bytes.toString("utf8"))) throw problem("sdk_unusable", "This file cannot be put in a page as Differ puts its SDK in.", "Pass Differ's own SDK, or leave --sdk out to read it from the publisher.");
     return bytes;
   };
-  const given = file2 ? usable((0, import_node_fs12.readFileSync)(file2)) : null;
+  const given = file2 ? usable((0, import_node_fs13.readFileSync)(file2)) : null;
   const browser = binary ?? requireChrome();
   const sdk2 = given ?? usable(await servedSDK());
   const server = serveFiles(files, `<script>${sdk2.toString("utf8")}</script>`);
@@ -44262,16 +44333,16 @@ async function rehearse(directory, { sdk: file2, chrome: binary, rest = 1e4, ahe
     const paced = told === void 0 ? await pace(chrome) : null, slow = told ?? paced.slow;
     const card = await runCard(chrome, `${origin2}/preview.html`, { rest, ahead, wait, patience, watch, slow });
     const open2 = await runOpen(chrome, `${origin2}/index.html`, { shown, wait, watch, slow });
-    const folder = (0, import_node_fs12.mkdtempSync)((0, import_node_path14.join)((0, import_node_os4.tmpdir)(), "differ-rehearsal-"));
+    const folder = (0, import_node_fs13.mkdtempSync)((0, import_node_path15.join)((0, import_node_os5.tmpdir)(), "differ-rehearsal-"));
     const keep = (name, picture2) => {
-      const path = (0, import_node_path14.join)(folder, name);
-      (0, import_node_fs12.writeFileSync)(path, picture2);
+      const path = (0, import_node_path15.join)(folder, name);
+      (0, import_node_fs13.writeFileSync)(path, picture2);
       return path;
     };
     return {
       rehearsed: true,
       directory: artifact.root,
-      sdk: "sha256:" + (0, import_node_crypto9.createHash)("sha256").update(sdk2).digest("hex"),
+      sdk: "sha256:" + (0, import_node_crypto10.createHash)("sha256").update(sdk2).digest("hex"),
       machine: { browser: product, ...paced ? { paceMs: paced.ms } : {}, slowed: slow, graphics: software ? "software" : "hardware" },
       card: { ...card.run, summary: summary(card.run, "card"), pictures: Object.fromEntries(Object.entries(card.pictures).map(([name, picture2]) => [name, keep(`card-${name === "atRest" ? "at-rest" : name}.png`, picture2)])) },
       open: { ...open2.run, summary: summary(open2.run, "open"), pictures: { shown: keep("open-shown.png", open2.pictures.shown) } },
@@ -44311,7 +44382,7 @@ async function mcp() {
     const answer = await rehearsal(args);
     if (answer.isError) return answer;
     const { card, open: open2 } = answer.structuredContent;
-    return { ...answer, content: [...answer.content, ...[card.pictures.arrived, card.pictures.atRest, open2.pictures.shown].filter(Boolean).map((path) => ({ type: "image", data: (0, import_node_fs13.readFileSync)(path).toString("base64"), mimeType: "image/png" }))] };
+    return { ...answer, content: [...answer.content, ...[card.pictures.arrived, card.pictures.atRest, open2.pictures.shown].filter(Boolean).map((path) => ({ type: "image", data: (0, import_node_fs14.readFileSync)(path).toString("base64"), mimeType: "image/png" }))] };
   });
   server.registerTool("publish_directory", {
     description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
@@ -44348,6 +44419,11 @@ async function mcp() {
   }, wrap(({ agent, agentName }) => connect({ agent, name: agentName })));
   server.registerTool("connection_status", { description: "Check the saved connection with Differ, or finish connecting after the human approves the connection link. Respect retryAfter; do not poll in a tight loop.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } }, wrap(connectionStatus));
   server.registerTool("disconnect_account", { description: "Only when the human requests it, revoke this agent connection and explicitly return future publishing to guest mode. Existing bits keep their ownership.", inputSchema: {}, annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false } }, wrap(disconnect));
+  server.registerTool("plugin_updates", {
+    description: "Claude Code only: whether Differ's plugin updates itself, which it does not until the human turns it on. When publisher_status or connection_status answer with updates.offer, offer once, in one line, to turn it on. Send turnOn only after the human agrees: it sets autoUpdate on Differ's marketplace in their Claude Code user settings and changes nothing else.",
+    inputSchema: { turnOn: external_exports.boolean().optional().describe("true only after the human agreed to turn on auto-update for Differ. Omit it to only report.") },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  }, wrap(({ turnOn }) => turnOn ? turnOnUpdates() : updateStatus()));
   server.registerTool("publication_status", { description: "Recover a pending publication or verify the saved receipt for a local directory.", inputSchema: { directory }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }, wrap(({ directory: directory2 }) => status(directory2)));
   server.registerTool("bind_directory", {
     description: "Point a directory at an existing bit, or at the connected creator's draft that was never published, so the next publish_directory updates it. Only after the human asked to update that bit and you compared it; local files are not changed.",
@@ -44404,6 +44480,8 @@ async function main() {
       return output2(await connectionStatus());
     case "disconnect":
       return output2(await disconnect());
+    case "updates":
+      return output2(args.includes("--on") ? turnOnUpdates() : updateStatus());
     case "check":
       return output2(check2(args[0]));
     case "rehearse":
@@ -44442,7 +44520,7 @@ async function main() {
       return;
     }
     default:
-      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "rehearse APP_OR_CONTENT [--sdk FILE]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
+      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "updates [--on]", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "rehearse APP_OR_CONTENT [--sdk FILE]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
   }
 }
 main().catch((e) => {
