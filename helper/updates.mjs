@@ -63,6 +63,7 @@ export function turnOnUpdates({ env = process.env } = {}) {
     writeFileSync(temp, `${JSON.stringify(settings, null, 2)}\n`, { mode, flag: 'wx' });
     renameSync(temp, paths.settings);
   }
-  return { ...updateStatus({ env }), changed: declared?.autoUpdate !== true,
-    next: 'Claude Code updates Differ in the background from its next session on.' };
+  const after = updateStatus({ env });
+  return { ...after, changed: declared?.autoUpdate !== true,
+    next: after.blockedBy ? `Turned on, but Claude Code updates no plugin while ${after.blockedBy.join(' and ')} is set: say so to the human.` : 'Claude Code updates Differ in the background from its next session on.' };
 }

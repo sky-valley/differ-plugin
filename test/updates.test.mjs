@@ -40,6 +40,7 @@ test('turning it on writes only the Differ entry and keeps the rest of settings'
   const home = claude(t, { known: { differ: { source } }, settings: kept });
   const answer = turnOnUpdates({ env: home.env });
   assert.equal(answer.changed, true);
+  assert.match(answer.next, /next session/);
   assert.equal(answer.autoUpdate, true);
   assert.equal(answer.offer, undefined);
   const after = home.settings();
@@ -68,6 +69,7 @@ test('the updater switched off is reported, and only the human lifts it', t => {
   const answer = turnOnUpdates({ env: home.env });
   assert.deepEqual(answer.blockedBy, ['DISABLE_AUTOUPDATER']);
   assert.match(answer.note, /FORCE_AUTOUPDATE_PLUGINS=1/);
+  assert.match(answer.next, /updates no plugin while DISABLE_AUTOUPDATER is set/);
   assert.equal(home.settings().env.FORCE_AUTOUPDATE_PLUGINS, undefined, 'never set for them');
   assert.ok(updateHint({ env: home.env }).updates, 'still worth saying while blocked');
   assert.equal(updateStatus({ env: { ...home.env, FORCE_AUTOUPDATE_PLUGINS: '1' } }).blockedBy, undefined);

@@ -39552,10 +39552,11 @@ function turnOnUpdates({ env = process.env } = {}) {
 `, { mode, flag: "wx" });
     (0, import_node_fs2.renameSync)(temp, paths.settings);
   }
+  const after = updateStatus({ env });
   return {
-    ...updateStatus({ env }),
+    ...after,
     changed: declared?.autoUpdate !== true,
-    next: "Claude Code updates Differ in the background from its next session on."
+    next: after.blockedBy ? `Turned on, but Claude Code updates no plugin while ${after.blockedBy.join(" and ")} is set: say so to the human.` : "Claude Code updates Differ in the background from its next session on."
   };
 }
 
