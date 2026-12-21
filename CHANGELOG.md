@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.25
+
+- The skills and the no-setup prompt tell a bit how to share, best first:
+  post what someone made as their own bit with `differ.post`, which both
+  pages of the copy read with `differ.field`; a picture of their result; and
+  only when neither fits, the post's own link from `differ.link(state)` or
+  `differ.share({text, state})`. Never the page's own address, which opens the
+  bare page with nothing of Differ around it.
+
 ## 0.9.24
 
 - The skills and the no-setup prompt tell agents about `<differ-follow>`: a
