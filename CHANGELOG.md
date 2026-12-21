@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.24
+
+- The skills and the no-setup prompt tell agents about `<differ-follow>`: a
+  Follow button for the bit's own maker that Differ fills in and keeps live
+  (already following, the maker's own bit, signed out), with
+  `differ.on("maker")` and `differ.follow()` for a button of the bit's own.
+  It follows only whoever published the bit, never a handle the bit writes.
+- The place reference says that Differ now holds a place's clock as it holds
+  a bit's: no pause or resume code, and what it cannot hold to stop on hide.
+
 ## 0.9.23
 
 - Claude Code leaves a third-party marketplace's auto-update off, so creators
