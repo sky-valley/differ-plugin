@@ -82,6 +82,14 @@ include or reference anything under `/__differ/`.
   (invalid_mentions, too_many_mentions). Show each as their @handle and,
   when someone taps it, call `differ.openProfile("maya")`: Differ opens their
   profile. It works only right after a tap and answers `false` otherwise.
+- A bit that offers to share shares its post, never its own address: Differ
+  already has a Share for the post, so offer what it cannot. Best first: post
+  what someone made as their own bit with
+  `differ.post({field, value, caption})`, which both pages of their copy read
+  with `await differ.field(field)`; a picture of their result with
+  `navigator.share({files})`; and only when neither fits, a link with
+  `differ.link(state)` or `differ.share({text, state})`. Read
+  [how a bit shares](references/sharing.md) before adding a Share button.
 - To let people follow the bit's maker, put `<differ-follow></differ-follow>`
   where it fits, such as the last screen of a story. Differ fills it in: it
   reads "Follow @handle" with the handle of whoever published this version,

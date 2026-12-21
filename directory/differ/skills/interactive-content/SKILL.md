@@ -56,6 +56,9 @@ can do" lists what Differ can hold and enforce; promise nothing outside it.
   opinion, surprise. A share button supplies transport, not motivation.
   Share the actual piece or personal result; recipients need context and a
   meaningful next action without reconstructing the sender's session.
+  Share through Differ, best first (post it as their own, a picture, or a
+  link from `differ.link`), never the page's own address: see the publishing
+  skill's sharing reference.
 - Preserve authored moments and saved artifacts. Freeze snapshots when the
   moment matters; distinguish edits, versions, and someone else's response.
 - Design for the actual surface: immediate mobile readability, reachable touch
