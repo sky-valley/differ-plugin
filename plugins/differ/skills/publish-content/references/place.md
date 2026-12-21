@@ -61,10 +61,16 @@ never reference `/__differ/sdk.js`. Read the creator's data only through it:
 - `differ.showList("followers")`, `differ.showList("following")` and
   `differ.showList("bits")` ask Differ to open that list, as the profile does.
   Make every count the place shows a button that calls it.
-- `differ.on("hide", …)` and `differ.on("show", …)`: Differ does not hold a
-  place's page still as it holds a bit's, so pause everything, sound
-  included, while the place is hidden. Sound may start as soon as the place
-  opens.
+- `differ.on("hide", …)` and `differ.on("show", …)`: Differ holds a place's
+  clock as it holds a bit's ([clock](references/clock.md)): while nobody sees the
+  place, its frames, timers, CSS and Web animations, sound, video and
+  `performance.now()` stand still, and go on from the same moment when it is
+  seen again. So write no pause or resume code, and never stop something on
+  hide that show does not start again. Move things by the time a frame is
+  given or by `performance.now()`, never by a fixed step a frame or by
+  `Date`. Differ cannot hold an animated GIF, WebP or PNG, a worker,
+  `speechSynthesis` or a frame of another site: stop those on hide and start
+  them on show. Sound may start as soon as the place opens.
 - `differ.on("layout", ({ handle, follow }) => …)` says where Differ drew the
   name and Follow, as `{ x, y, width, height }` in CSS px, so the place can
   build around them.

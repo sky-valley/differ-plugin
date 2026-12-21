@@ -82,6 +82,20 @@ include or reference anything under `/__differ/`.
   (invalid_mentions, too_many_mentions). Show each as their @handle and,
   when someone taps it, call `differ.openProfile("maya")`: Differ opens their
   profile. It works only right after a tap and answers `false` otherwise.
+- To let people follow the bit's maker, put `<differ-follow></differ-follow>`
+  where it fits, such as the last screen of a story. Differ fills it in: it
+  reads "Follow @handle" with the handle of whoever published this version,
+  so in a diff it names the diff's maker, and "Following @handle" once the
+  person follows them; a tap follows or stops following, and Differ says so
+  in its own words. Write no handle, count or sign-in for it. It takes the
+  page's font and colour; set `--differ-follow-fill` and
+  `--differ-follow-ink` on it for the button's ground and words, or style
+  `differ-follow::part(button)` and its `[following]` look. It shows only in
+  the open bit inside Differ, never on a card or outside Differ, so never
+  make it the only thing on a screen. To draw your own, `differ.on('maker',
+  fn)` calls `fn({handle, following, you})` (`you` when the maker is the one
+  looking), and `differ.follow(true)` or `differ.follow(false)`, called
+  straight from a tap, asks Differ to follow or stop following them.
 - Inside Differ a page starts hidden and not opened: read the open state from
   `open`. A late subscriber still gets the last show or hide and the last open
   once. Outside Differ the page starts shown, the open bit counts as opened
