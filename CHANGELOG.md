@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.26
+
+- The skills and the no-setup prompt tell a bit to keep what a person made
+  when a phone reloads its page: save progress to localStorage or IndexedDB
+  as they go, never only on `beforeunload` or `pagehide`, restore it on load
+  and start fresh if it is missing or broken, and keep `preview.html` apart
+  from it.
+- A bit's own share buttons, best first: share its link (`differ.share` or
+  `differ.link`) and Make your own (`differ.post`), with saving a picture
+  second.
+- The README and directory README say how to add Differ to Claude or ChatGPT
+  chat as a connector (`https://publish.getdiffer.com/mcp`) and check it with
+  `get_profile`.
+
 ## 0.9.25
 
 - The skills and the no-setup prompt tell a bit how to share, best first:
