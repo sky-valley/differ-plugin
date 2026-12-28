@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.26
+
+- Dependency security upgrades: `hono` 4.13.28 and `domutils` 4.1.2, with their notices.
+
 ## 0.9.25
 
 - The skills and the no-setup prompt tell a bit how to share, best first:
