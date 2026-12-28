@@ -53,19 +53,24 @@ chat. Installation does not connect a Differ account.
 
 ### Claude or ChatGPT app
 
-These apps can't install this plugin or run its helper, but they can use
-Differ's connector. The person adds it once, in the app's settings:
+Add Differ's connector once in your chat app. No local install is needed.
 
 - **Claude:** Settings → Connectors → Add custom connector.
 - **ChatGPT:** Settings → Connectors → Create.
 
-Paste this address, `https://publish.getdiffer.com/mcp`, then sign in to
-Differ when the app asks. In a new chat, say “connect my Differ account”.
-Some plans can't add custom connectors; then use the last option.
+Enter `https://publish.getdiffer.com/mcp` as the connector URL and sign in
+to Differ when prompted. Start a new chat and ask “Check my Differ account”
+to see which handle is connected.
 
-Agents in one of these apps: if Differ's connector tools are already
-available, use them. If not, tell the person these steps; you can't add the
-connector yourself.
+**For agents in Claude or ChatGPT chat** — Don't run shell commands, install
+the local Claude Code or Codex plugin, or run `connection-status`.
+
+- If Differ's tools are available, call `get_profile` to check the connected
+  handle or start the app's OAuth sign-in flow.
+- If the tools are missing, give the user the exact Settings → Connectors
+  path for their app and the URL above. You can't add the connector yourself.
+- If their plan doesn't support custom connectors, offer the
+  [prompt to make a bit without setup](https://app.getdiffer.com/create/prompt).
 
 ### ZIP or remote connector
 

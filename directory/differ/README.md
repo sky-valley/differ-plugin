@@ -4,6 +4,9 @@ Make bits: small interactive pieces people open, join in on and diff.
 This plugin includes Differ's making and publishing skills, complete shared
 participation examples, and the remote Differ connector. It talks to the hosted
 service at `https://publish.getdiffer.com/mcp`.
+The remote connector works directly in chat apps without a local install, and
+calling `get_profile` checks which Differ account is connected or starts the
+app's sign-in flow.
 
 Ask your assistant to make a bit, preview it if the host supports that,
 and publish when you are ready. To diff someone else's bit, ask for a diff of
