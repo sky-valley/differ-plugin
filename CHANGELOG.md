@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.26
+
+- The skills and the no-setup prompt warn that a phone can reclaim and reload
+  a bit's page under memory pressure, so bits where losing work would hurt
+  save progress incrementally to `localStorage` or IndexedDB, restore cleanly
+  on load, and keep `preview.html` independent of saved progress.
+- Shareable posts now make **Share a link** (`differ.link(state)` /
+  `differ.share({text, state})`) and **Make your own** (`differ.post`) primary
+  actions, keeping **Save as image** secondary across skills and the no-setup
+  prompt.
+- Clarified remote MCP connector setup for Claude and ChatGPT chat in
+  `README.md` and the directory README, explicitly guiding chat agents to
+  call `get_profile` instead of trying local plugin or shell setup.
+
 ## 0.9.25
 
 - The skills and the no-setup prompt tell a bit how to share, best first:
