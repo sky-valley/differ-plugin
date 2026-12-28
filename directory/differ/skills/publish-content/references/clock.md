@@ -82,6 +82,28 @@ page loads or is shown. After a no, go on without it and ask again only on
 another tap. A bit that asks every time it is shown makes the phone ask, or
 refuse, over and over.
 
+## When the phone reloads a page
+
+A hidden page can go on from the same moment only if the phone keeps it.
+When memory is tight, a phone can reclaim the bit's WebView while Differ is
+in the background, the person is in another tab or they have scrolled past
+the card in the feed. When they come back, the page loads from scratch.
+Anything held only in JavaScript variables is gone.
+
+Where losing progress would hurt, save it as the person goes. Save each
+move in a game or puzzle, each stroke of a drawing, each step of something
+they make, each choice or answer. Use `localStorage` or `IndexedDB` on the
+bit's own origin (`<bit-id>.differ.page`). Do not wait for `beforeunload` or
+`pagehide`. The phone may send neither.
+
+On load, parse and check what you saved. Pick up where the person left off
+or start fresh if it is missing or corrupt. Where it fits, give them a clear
+way to start over.
+
+Keep saves small. Save the strokes of a drawing, for instance, instead of
+putting a large base64 image in `localStorage`. Use `IndexedDB` for larger
+files. Never make the first screen of `preview.html` depend on a save.
+
 ## Seeing it
 
 Your own browser checks and the helper's local preview run a page without

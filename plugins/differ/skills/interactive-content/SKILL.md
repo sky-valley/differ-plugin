@@ -56,9 +56,11 @@ can do" lists what Differ can hold and enforce; promise nothing outside it.
   opinion, surprise. A share button supplies transport, not motivation.
   Share the actual piece or personal result; recipients need context and a
   meaningful next action without reconstructing the sender's session.
-  Share through Differ, best first (post it as their own, a picture, or a
-  link from `differ.link`), never the page's own address: see the publishing
-  skill's sharing reference.
+  Share through Differ, never the page's own address. Lead with two primary actions.
+  **Share a link** with `differ.share` or copy the result's URL from `differ.link`.
+  Offer **Make your own** alongside it when recipients can personalize the piece
+  and post their copy with `differ.post`. Keep **Save as image** secondary.
+  See the publishing skill's sharing reference.
 - Preserve authored moments and saved artifacts. Freeze snapshots when the
   moment matters; distinguish edits, versions, and someone else's response.
 - Design for the actual surface: immediate mobile readability, reachable touch
@@ -100,9 +102,10 @@ can do" lists what Differ can hold and enforce; promise nothing outside it.
 Default to portable HTML/CSS/JS and static assets. Simple infrastructure can
 support rich content. Use browser storage/compute where appropriate; add server
 capabilities only for concrete needs such as shared durable state, trusted
-decisions, secrets, or work that must outlive a tab. Honour explicit stack
-requirements and the destination's runtime contract. This skill grants no
-publishing authority.
+decisions, secrets, or work that must outlive a tab. A phone short of memory
+can reload a bit's WebView, so save meaningful progress in browser storage
+as the person goes and restore it on load. Honour explicit stack requirements
+and the destination's runtime contract. This skill grants no publishing authority.
 
 On Differ, a root `rules.html` selects the document runtime. Authored HTML can
 compose live documents under `/data/`; `/uploads/` holds participant images.

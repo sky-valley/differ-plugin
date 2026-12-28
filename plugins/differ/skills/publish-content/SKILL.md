@@ -82,13 +82,13 @@ include or reference anything under `/__differ/`.
   (invalid_mentions, too_many_mentions). Show each as their @handle and,
   when someone taps it, call `differ.openProfile("maya")`: Differ opens their
   profile. It works only right after a tap and answers `false` otherwise.
-- A bit that offers to share shares its post, never its own address: Differ
-  already has a Share for the post, so offer what it cannot. Best first: post
-  what someone made as their own bit with
-  `differ.post({field, value, caption})`, which both pages of their copy read
-  with `await differ.field(field)`; a picture of their result with
-  `navigator.share({files})`; and only when neither fits, a link with
-  `differ.link(state)` or `differ.share({text, state})`. Read
+- A bit shares its post, never its own address. Lead with two primary actions.
+  **Share a link** with `differ.share({text, state})` or copy the URL from
+  `differ.link(state)` to open the result in Differ. Alongside it, offer
+  **Make your own** for pieces people can personalize and pass on. Post their
+  copy with `differ.post({field, value, caption})`. Both pages read the value
+  with `await differ.field(field)`. Keep **Save as image** secondary, using
+  `navigator.share({files})` or a download. Read
   [how a bit shares](references/sharing.md) before adding a Share button.
 - To let people follow the bit's maker, put `<differ-follow></differ-follow>`
   where it fits, such as the last screen of a story. Differ fills it in: it
@@ -118,6 +118,9 @@ writing motion, sound or a drawing loop. In short:
   still, and it goes on from the same moment. Write no pause or resume code,
   and never stop something on `hide` that `show` does not start again. Start
   on `show` only what must be seen from its beginning.
+- When memory is tight, a phone can reclaim the page and reload it. Where
+  losing progress would hurt, save it to `localStorage` or `IndexedDB` as the
+  person goes, never just on `beforeunload` or `pagehide`, and restore it on load.
 - Frame callbacks run only once a page is shown, and a card loads before
   anyone swipes to it: draw the first picture in plain code as the page
   loads, then start the loop, or the card comes on screen empty.

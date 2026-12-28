@@ -10,15 +10,32 @@ its files are served. Whoever opens it gets the bare page, pinned to that
 version, with nothing of Differ around it. Never build a link from
 `location`, and never share or copy the page's own address.
 
-Pick the first of these that fits what the bit is for.
+## 1. Share a link (primary default)
 
-## 1. Post it as their own
+Offer **Share a link** or **Copy link** so the recipient opens the bit in
+Differ with the sender's result or choices. Use `differ.share({text, state})`
+for Share and copy the URL from `differ.link(state)` for Copy link.
 
-When what someone made is worth others making theirs too and passing on (a
-gift, a card, a set of tiles, a wish list), offer to post it as a bit of their
-own. Their post is this bit with their result in it: its preview shows what
-they made, so the feed shows their result, and whoever opens it can make one
-and post it in turn.
+- `differ.link(state)` answers the post's link,
+  `https://app.getdiffer.com/bit/<bit>`, and with a state, `#open=` and that
+  state, any JSON of at most 4096 bytes. Whoever opens it gets the bit in
+  Differ, and the open bit hears the state as `differ.on('open', fn)` does a
+  preview's `differ.open(state)`. It answers `null` outside a published bit.
+- `differ.share({text, state})`, straight from a tap, shares that link: through
+  the Differ app's own share sheet in the app, and through the browser's, or
+  by copying it, elsewhere. `text` is an optional line, at most 500
+  characters. It answers `'shared'`, `'copied'`, `'cancelled'` or
+  `'unavailable'`.
+
+A link opens the bit's current version, so read an old state as you can. Keep
+a state small: what someone chose, not what the page shows.
+
+## 2. Make your own — post it as their own (primary default)
+
+For a gift, card, set of tiles or wish list someone would personalize and
+pass on, put **Make your own** alongside **Share a link**. Let the recipient
+customize the piece and post their own copy. Its preview shows their result
+in the feed, and the next person can make one in turn.
 
 - `preview.html` draws its first screen from one JSON field:
   `<script type="application/json" id="gift" data-differ-editable>…</script>`,
@@ -39,11 +56,14 @@ and post it in turn.
 - It answers `true` when it opened that page, and `false` when it could not:
   outside a published bit (a draft or a stage), or not right after a tap.
 
-## 2. Share a picture
+`differ.share` and `differ.post` only work right after a tap, so call them
+straight from one, never on a timer or as the page loads.
 
-When the result is theirs alone (a score, a portrait, a card for themselves)
-and others would not make their own, draw it and share it as a picture. Draw
-it to a canvas at about 1080 px wide, with the bit's look, then:
+## 3. Save as image (secondary)
+
+For a result someone wants to keep or share outside Differ, offer **Save as
+image** as a smaller, optional button after the primary actions. Draw the
+result to a canvas about 1080 px wide in the bit's style.
 
 ```js
 canvas.toBlob(async blob => {
@@ -60,26 +80,3 @@ canvas.toBlob(async blob => {
 
 Call it straight from the tap. `differ.link(state)` puts the link to the bit's
 post beside the picture, so it leads back to the bit.
-
-## 3. Share a link
-
-Only when neither fits, and the bit has a reason to send its own link that
-the app's Share does not cover (it is often embedded on other sites, or the
-link carries what someone made), offer one.
-
-- `differ.link(state)` answers the post's link,
-  `https://app.getdiffer.com/bit/<bit>`, and with a state, `#open=` and that
-  state, any JSON of at most 4096 bytes. Whoever opens it gets the bit in
-  Differ, and the open bit hears the state as `differ.on('open', fn)` does a
-  preview's `differ.open(state)`. It answers `null` outside a published bit.
-- `differ.share({text, state})`, straight from a tap, shares that link: through
-  the Differ app's own share sheet in the app, and through the browser's, or
-  by copying it, elsewhere. `text` is an optional line, at most 500
-  characters. It answers `'shared'`, `'copied'`, `'cancelled'` or
-  `'unavailable'`.
-
-A link opens the bit's current version, so read an old state as you can. Keep
-a state small: what someone chose, not what the page shows.
-
-`differ.share` and `differ.post` only work right after a tap, so call them
-straight from one, never on a timer or as the page loads.

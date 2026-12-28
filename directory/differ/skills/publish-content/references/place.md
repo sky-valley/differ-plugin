@@ -1,14 +1,37 @@
 # Making a creator's place
 
 A place is a creator's own page on Differ, shown full screen behind their
-profile on a phone. It isn't a bit: it isn't in the feed, has no caption and
-no versions, and each creator has one. Treat 390×693 CSS px as the reference
-screen and make it responsive. Make a place that feels like the creator, set
-in a real world, with its own look carried through every detail. Their bits
-can live in it.
+profile, on a phone and on a computer. It isn't a bit: it isn't in the feed,
+has no caption and no versions, and each creator has one. Make one page with a
+layout for each: treat 390×693 CSS px as the phone's reference screen and
+1280×800 as the computer's ([below](#on-a-computer)). Make a place that feels
+like the creator, set in a real world, with its own look carried through every
+detail. Their bits can live in it.
 
 Only a connected creator with a handle has a place; there are no guest places.
 Keep this reference aligned with Differ's own place prompt on its Create page.
+
+## On a computer
+
+- Visitors on a computer see the place across their whole window, beside
+  Differ's side menu: from about 940 px wide to as wide as a screen gets, and
+  at any height. Use the phone's layout under 900 px wide and the computer's
+  from there: `@media (min-width: 900px)`, and
+  `matchMedia("(min-width: 900px)")` in code. It is the same `index.html`, and
+  both follow a window that is resized, with no reload.
+- Design it for the width: never the phone's screen stretched, or a phone's
+  column in the middle with empty sides. Carry the same world out to both
+  edges, show more of it, and set side by side what the phone stacks. Keep
+  lines of text short enough to read, and nothing scrolls sideways.
+- There is a mouse and no finger: whatever a tap, swipe or tilt does on a
+  phone, a mouse can do too, and what can be clicked shows it under the
+  pointer.
+- Say where the name and Follow go there with `wide` in `differ.json` (below).
+  It is also what tells Differ the place is made for a computer: without it a
+  computer shows the place small, at a phone's shape.
+- Look at it at 390×693, 944×700, 1280×800 and 1920×1000.
+- Changing a place that has no `wide`, ask the creator whether they want it
+  for a computer too; don't add it to a place that has no layout for one.
 
 ## What Differ draws over it
 
@@ -100,9 +123,10 @@ Outside Differ these calls still read, so the place can be tried on its own.
 
 ## differ.json, beside index.html
 
-It places and styles the name and Follow on the 390×693 screen. Differ checks
-it when the place is uploaded and refuses anything it can't draw well, with a
-`code` and a `message` that says what to fix.
+It places and styles the name and Follow on the phone's 390×693 screen, and
+with `wide` places them on the computer's 1280×800. Differ checks it when the
+place is uploaded and refuses anything it can't draw well, with a `code` and a
+`message` that says what to fix.
 
 ```json
 {
@@ -111,7 +135,8 @@ it when the place is uploaded and refuses anything it can't draw well, with a
     "color": "#ff5fa2", "glow": "#ff5fa2", "plate": { "background": "#06090d", "radius": 6, "padding": 10 } },
   "follow": { "at": { "x": 28, "y": 180 }, "font": "nunito", "size": 16, "weight": 800, "letterSpacing": 0.14, "case": "upper",
     "height": 44, "paddingX": 18, "radius": 8, "background": "#06090d", "color": "#ffb341", "glow": "#ffb341",
-    "border": { "color": "#ffb341", "width": 2 }, "following": { "background": "#ffb341", "color": "#1a1a1a" } }
+    "border": { "color": "#ffb341", "width": 2 }, "following": { "background": "#ffb341", "color": "#1a1a1a" } },
+  "wide": { "handle": { "at": { "x": 48, "y": 120 } }, "follow": { "at": { "x": 52, "y": 216 } } }
 }
 ```
 
@@ -119,6 +144,11 @@ it when the place is uploaded and refuses anything it can't draw well, with a
   top, and don't let them overlap. y 98 is right under Differ's back and ⋯
   keys on every phone: Differ moves the name and Follow with them, and says
   where in `layout`.
+- `wide` takes only `at` for each, the top-left corner on the 1280×800 screen:
+  keep both fully on it and between 98 and 726 px from the top, and don't let
+  them overlap. They look as they do on the phone, and in a bigger or smaller
+  window Differ keeps them at the same share of the way across and down, and
+  says where in `layout`.
 - `font`: a kit font by name (bebas-neue, fraunces, nunito, pixelify-sans,
   zen-maru-gothic), or the path of a `.woff2` in the place of at most 300 KB.
   Leave it out for Differ's own.

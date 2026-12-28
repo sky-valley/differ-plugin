@@ -45,3 +45,30 @@ test('the prompt for making a bit without setup says what a bit should weigh', a
     assert.ok(prompt.includes(rule), `the prompt lacks: ${rule}`);
   }
 });
+
+// On phones, Differ can close and reload a bit's WebView under memory pressure
+// (gdiffer #698), so the fallback prompt asks bits to persist progress and
+// restore cleanly on load.
+test('the prompt for making a bit without setup says to persist progress across reloads', async () => {
+  const page = await readFile(new URL('../docs/make-without-setup.md', import.meta.url), 'utf8');
+  const prompt = page.match(/````text\n([\s\S]*?)````/)[1];
+  for (const rule of [
+    'When memory is tight',
+    "reclaim and reload the bit's page",
+    'save progress to localStorage or IndexedDB',
+    'beforeunload or pagehide',
+    'Restore progress on load',
+    'Keep preview.html independent of saved progress',
+  ]) {
+    assert.ok(prompt.includes(rule), `the prompt lacks: ${rule}`);
+  }
+});
+
+// Shareable posts make Share a link and Make your own primary and keep Save as
+// image secondary.
+test('the prompt for making a bit without setup leads with Share a link and Make your own', async () => {
+  const page = await readFile(new URL('../docs/make-without-setup.md', import.meta.url), 'utf8');
+  const prompt = page.match(/````text\n([\s\S]*?)````/)[1];
+  assert.match(prompt, /two actions primary:[\s\S]*1\. Share a link[\s\S]*2\. Make your own[\s\S]*Save as image secondary/);
+  assert.doesNotMatch(prompt, /Only when neither fits/);
+});
