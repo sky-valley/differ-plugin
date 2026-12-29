@@ -6,7 +6,8 @@ Codex. Start as a guest, then claim the bit or connect your Differ account.
 This is the public home of Differ's creator plugin, extracted from apps-to-diff.
 The plugin is MIT licensed. The hosted publishing service remains separate.
 **Differ is listed in Anthropic's directory for Claude, as a plugin and as a
-connector. GitHub releases are also available for manual installation.**
+connector, and in OpenAI's plugin directory. GitHub releases are also available
+for manual installation.**
 
 ## Install
 
