@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.27
+
+- Dependency updates in the local helper: `domutils` 4.1.2 and `hono`
+  4.13.28, with the third-party notices made again.
+
 ## 0.9.26
 
 - The skills and the no-setup prompt warn that a phone can reclaim and reload
