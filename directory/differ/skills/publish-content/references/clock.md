@@ -57,6 +57,26 @@ A card loads before anyone swipes to it. Until it is shown:
 - Draw only when something changes. A loop that redraws a still screen costs
   what a moving one does.
 
+## A bit made for listening
+
+An audio tour, a story, a radio show or a podcast is listened to with the
+phone locked or in a pocket. Say what is playing for the lock screen, as
+music sites do: `navigator.mediaSession.metadata = new MediaMetadata({ title,
+artist, album, artwork })`, set as it starts playing and again as the track
+or stop changes.
+
+- A page that says so plays on when the phone locks or it rests untouched:
+  what is playing goes on, and the next sound, started from the last one's
+  `ended`, plays too. Its drawing and its time still stand still, so move on
+  from the sound's own events (`ended`, `timeupdate`), never from a timer.
+  Moving on to another bit stops it.
+- Play it from an `<audio>` element. Safari on the iPhone stops Web Audio
+  when the phone locks.
+- The lock screen names its maker on Differ after your `artist`. Give an
+  `artwork` picture from the bit's own files, or none.
+- A page that says nothing of what is playing goes quiet when the phone
+  locks. A game's music should: leave the lock screen alone there.
+
 ## What Differ cannot hold
 
 These run on behind a hidden card and through a rest, where they cost battery

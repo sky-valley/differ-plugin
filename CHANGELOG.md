@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.28
+
+- The publish skill tells agents how to make a bit for listening (an audio
+  tour, a story, a radio show): say what is playing with
+  `navigator.mediaSession.metadata`, and it plays on when the phone locks,
+  with the maker named on Differ after the bit's artist on the lock screen.
+  A page that says nothing of what is playing goes quiet when the phone locks.
+
 ## 0.9.27
 
 - Dependency updates in the local helper: `domutils` 4.1.2 and `hono`
