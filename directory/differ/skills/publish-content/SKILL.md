@@ -136,6 +136,11 @@ writing motion, sound or a drawing loop. In short:
   and in the open bit stop them on `hide` and start them on `show`.
 - Ask for the camera or the microphone only in the open bit, when someone
   taps for it, and after a no only on another tap.
+- A bit made for listening (an audio tour, a story, a radio show) says what
+  is playing for the lock screen, with `navigator.mediaSession.metadata`, and
+  plays its sound from an `<audio>` element: then it plays on when the phone
+  locks, moving on from the sound's own events. A page that says nothing
+  goes quiet when the phone locks.
 
 ## Weight, and files Differ can read
 
