@@ -40073,7 +40073,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.28",
+  version: "0.9.29",
   private: true,
   type: "module",
   engines: {
@@ -41178,9 +41178,31 @@ async function watchTasks({ signal, intervalMs = 5e3, report = () => {
       report(value);
     }
   };
-  const failure2 = (key, error63) => emit(key, { id: key, code: /^[a-z_]+$/.test(error63.code || "") ? error63.code : "task_unavailable" });
+  const saved2 = () => {
+    try {
+      const c = configuration();
+      return `${c.mode}:${c.refreshToken ?? ""}:${c.accessToken ?? ""}`;
+    } catch {
+      return "unreadable";
+    }
+  };
+  let refused = null;
+  const held = () => {
+    if (refused === null) return false;
+    if (saved2() === refused) return true;
+    refused = null;
+    return false;
+  };
+  const failure2 = (key, error63) => {
+    if (error63.code === "reconnect_required") refused = saved2();
+    emit(key, { id: key, code: /^[a-z_]+$/.test(error63.code || "") ? error63.code : "task_unavailable" });
+  };
   async function deliver() {
     while (!signal?.aborted) {
+      if (held()) {
+        await pause(intervalMs, signal);
+        continue;
+      }
       try {
         for (const task of localTasks().filter((t) => ["claiming", "saved"].includes(t.state))) {
           if (signal?.aborted) break;
@@ -41211,6 +41233,10 @@ async function watchTasks({ signal, intervalMs = 5e3, report = () => {
   }
   async function work2() {
     while (!signal?.aborted) {
+      if (held()) {
+        await pause(intervalMs, signal);
+        continue;
+      }
       try {
         for (const task of localTasks().filter((t) => !["claiming", "saved", "completed", "failed"].includes(t.state))) {
           if (signal?.aborted) break;

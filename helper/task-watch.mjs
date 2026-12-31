@@ -5,6 +5,7 @@ import { receiveTask } from './task-receipt.mjs';
 import {taskAgent} from './task-agents.mjs';
 import { advanceTask } from './task-runner.mjs';
 import { localTasks, taskRoot, privateDirectory, taskError } from './task-store.mjs';
+import { configuration } from './connection.mjs';
 
 function pause(ms,signal) {
   return new Promise(resolve=>{
@@ -30,9 +31,19 @@ export async function watchTasks({signal,intervalMs=5000,report=()=>{},execute=a
   taskAgent(agent);
   const unlock=receiverLock(), reported=new Map();
   const emit=(key,value)=>{const text=JSON.stringify(value);if(reported.get(key)!==text){reported.set(key,text);report(value);}};
-  const failure=(key,error)=>emit(key,{id:key,code:/^[a-z_]+$/.test(error.code||'')?error.code:'task_unavailable'});
+  // A connection Control refused stays refused: asking again every round only
+  // fills Control's refusals (one receiver asked every few seconds for hours).
+  // The receiver waits, asking nothing, until the saved connection changes.
+  const saved=()=>{try{const c=configuration();return `${c.mode}:${c.refreshToken??''}:${c.accessToken??''}`;}catch{return 'unreadable';}};
+  let refused=null;
+  const held=()=>{if(refused===null)return false;if(saved()===refused)return true;refused=null;return false;};
+  const failure=(key,error)=>{
+    if(error.code==='reconnect_required')refused=saved();
+    emit(key,{id:key,code:/^[a-z_]+$/.test(error.code||'')?error.code:'task_unavailable'});
+  };
   async function deliver(){
     while(!signal?.aborted){
+      if(held()){await pause(intervalMs,signal);continue;}
       try{
         for(const task of localTasks().filter(t=>['claiming','saved'].includes(t.state))){
           if(signal?.aborted)break;
@@ -53,6 +64,7 @@ export async function watchTasks({signal,intervalMs=5000,report=()=>{},execute=a
   }
   async function work(){
     while(!signal?.aborted){
+      if(held()){await pause(intervalMs,signal);continue;}
       try{
         for(const task of localTasks().filter(t=>!['claiming','saved','completed','failed'].includes(t.state))){
           if(signal?.aborted)break;
