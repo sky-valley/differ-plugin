@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.29
+
+- The background task receiver stops asking Differ once its connection is
+  refused. It used to retry every five seconds for as long as it ran (launchd
+  restarts it), so one receiver with a lapsed connection sent Differ thousands
+  of refused refreshes an hour. It now reports `reconnect_required` once and
+  waits, asking nothing, until the account is connected again, then picks up
+  where it left off.
+
 ## 0.9.28
 
 - The publish skill tells agents how to make a bit for listening (an audio
