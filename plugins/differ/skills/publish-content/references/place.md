@@ -154,6 +154,15 @@ place is uploaded and refuses anything it can't draw well, with a `code` and a
   Leave it out for Differ's own.
 - `size` 16 to 72; `weight` 100 to 900; `letterSpacing` -0.05 to 0.5 em;
   `case` none, upper or lower; `rotate` -12 to 12 degrees.
+- The name is the creator's real @handle on one line, 3 to 30 letters, and
+  its `size` is the largest Differ draws it. A name too long for that size is
+  drawn smaller, down to 16 px, so it stays on the screen and clear of
+  Follow, and the upload's answer says so in `warnings` (`name_fitted`):
+  nothing to fix. So set `size` for the look, never smaller for a long
+  handle. A place is refused for a name (`frame_name_too_long`) only when it
+  has no room at 16 px either; then give the name more room, as the message
+  says: further to the left, less padding or letter spacing, or Follow under
+  it and not beside it.
 - Colours as `#rrggbb`. The name needs a `plate` (background, radius,
   padding) or an `outline` (color, width 1 to 4) whose colour contrasts with
   its text at least 4.5:1, since the place behind it can be any colour.
@@ -186,5 +195,6 @@ with `publish_place_as_me` (connector) or `publish_place_draft` /
 the place now without looking at it first. Publishing replaces their live
 place at once and keeps no history.
 
-A refusal names what to fix: fix it and upload again. A place needs a handle,
-so a creator without one chooses it in the app first.
+A refusal names what to fix: fix it and upload again. `warnings` in an
+answer say what Differ did with the upload that is not an error. A place
+needs a handle, so a creator without one chooses it in the app first.
