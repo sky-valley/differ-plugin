@@ -50,7 +50,7 @@ export async function fakeControl() {
     failNextVersion(status, code, { commit = false } = {}) { failures.push({ status, code, commit }); },
     claim(id, handle, caption) { const bit = bits.get(id); bit.owner = handle; bit.versions.at(-1).caption = caption; },
     // Another holder of the bit's credential publishes behind the plugin's back.
-    advance(id) { bits.get(id).versions.push({ id: randomUUID(), caption: 'Elsewhere', createdAt: new Date().toISOString() }); },
+    advance(id) { bits.get(id).versions.push({ id: randomUUID(), caption: 'Elsewhere', createdAt: new Date().toISOString(), files: {} }); },
     approve(handle) { [...devices.values()].at(-1).handle = handle; },
     deny() { [...devices.values()].at(-1).denied = true; },
     revokeAll() { for (const grant of grants.values()) grant.live = false; },
@@ -81,11 +81,11 @@ export async function fakeControl() {
     // Control decodes with DisallowUnknownFields, nested structs included.
     if (!only(body, keys)) reject(400, 'invalid_json', 'Supply one valid JSON request.');
   }
-  function artifactId(files) {
-    const manifest = { files: {} };
-    for (const file of [...files].sort((a, b) => a.path < b.path ? -1 : 1)) manifest.files[file.path] = sha256(Buffer.from(file.content, 'base64'));
-    return sha256(JSON.stringify(manifest));
-  }
+  // A version's files as Control names them: each path's SHA-256, and the
+  // artifact, the digest of that map with its paths in order.
+  const digestsOf = files => Object.fromEntries(files.map(file => [file.path, sha256(Buffer.from(file.content, 'base64'))]));
+  const artifactOf = digests => sha256(JSON.stringify({ files: Object.fromEntries(Object.keys(digests).sort().map(path => [path, digests[path]])) }));
+  const artifactId = files => artifactOf(digestsOf(files));
   // Receipts carry no per-version page: url is the bit's page (or its draft:
   // a guest's is reviewed and posted on App's Create page).
   const receiptView = (bit, receipt) => receipt.draft
@@ -97,8 +97,17 @@ export async function fakeControl() {
     && !/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(caption) && caption.split('\n').length <= 4;
   function publish(id, headers, body) {
     const bit = bits.get(id); const as = author(bearerOf(headers), bit);
-    strict(headers, body, ['requestId', 'caption', 'expectedVersionId', 'files', 'parentBitId', 'parentVersionId', 'publish']);
-    if (!uuid.test(body.requestId) || !Array.isArray(body.files) || !body.files.every(file => only(file, ['path', 'content']))) reject(400, 'invalid_publication', 'Supply valid bit, request and expected version identifiers.');
+    strict(headers, body, ['requestId', 'caption', 'expectedVersionId', 'files', 'changedFiles', 'removedPaths', 'artifactId', 'parentBitId', 'parentVersionId', 'publish']);
+    const listed = files => files === undefined || (Array.isArray(files) && files.every(file => only(file, ['path', 'content'])));
+    const paths = body.removedPaths === undefined || (Array.isArray(body.removedPaths) && body.removedPaths.every(path => typeof path === 'string'));
+    if (!uuid.test(body.requestId) || !listed(body.files) || !listed(body.changedFiles) || !paths || !['undefined', 'string'].includes(typeof body.artifactId)) reject(400, 'invalid_publication', 'Supply valid bit, request and expected version identifiers.');
+    // Control's upload of changes (gdiffer decision 0249): the files that are
+    // new or changed and the paths that go, made to the version the upload
+    // names. A list that holds nothing counts as left out.
+    const changes = !!(body.changedFiles?.length || body.removedPaths?.length);
+    if (changes && body.files?.length) reject(400, 'invalid_changes', 'Send every file as files, or only what changed as changedFiles and removedPaths: not both.');
+    if (changes && !body.expectedVersionId) reject(400, 'invalid_changes', 'Changes are made to one version of the bit: name it as expectedVersionId.');
+    if (!changes && !body.files?.length) reject(400, 'invalid_bundle', 'Supply 1–256 static files.');
     if (body.caption !== undefined && !validCaption(body.caption)) reject(400, 'invalid_caption', 'Supply a caption of 1–200 characters.');
     if (body.publish !== undefined && typeof body.publish !== 'boolean') reject(400, 'invalid_json', 'Supply one valid JSON request.');
     // A person's upload is a draft unless it publishes now; a guest's when it
@@ -107,12 +116,16 @@ export async function fakeControl() {
     if (as.handle && body.publish && body.caption === undefined) reject(400, 'caption_required', "Supply a caption: the maker's own words, 1–200 characters.");
     const failure = failures.shift();
     if (failure && !failure.commit) reject(failure.status, failure.code, 'Injected failure.');
-    const artifact = artifactId(body.files);
-    const fingerprint = JSON.stringify([artifact, body.caption ?? '', body.expectedVersionId, body.parentBitId ?? '', body.parentVersionId ?? '', body.publish === true]);
+    // Every file is known again by the artifact it makes; changes by what
+    // they ask for, since a retry finds the draft they changed replaced.
+    const asked = [body.caption ?? '', body.expectedVersionId, body.parentBitId ?? '', body.parentVersionId ?? '', body.publish === true];
+    const fingerprint = JSON.stringify(changes
+      ? ['changes', digestsOf(body.changedFiles ?? []), [...body.removedPaths ?? []].sort(), body.artifactId ?? '', ...asked]
+      : [artifactId(body.files ?? []), ...asked]);
     const saved = bit?.receipts.get(body.requestId);
     if (saved) {
       if (saved.fingerprint !== fingerprint) reject(409, 'request_conflict', 'This request identifier belongs to a different publication.');
-      return receiptView(bit, saved.receipt);
+      return { ...receiptView(bit, saved.receipt), ...saved.made };
     }
     if (as.guest && bit.owner) reject(403, 'owner_conflict', 'This bit was claimed. Publish its changes as its owner.');
     // Control's checkPublication: the expected version is the bit's current
@@ -121,21 +134,37 @@ export async function fakeControl() {
     if (expected !== current && !(bit?.draft && expected === bit.draft.id && bit.draft.basedOn === current)) reject(409, 'version_conflict', 'The bit changed after this draft.');
     const parent = body.parentBitId ? { bitId: body.parentBitId, versionId: body.parentVersionId } : undefined;
     if (current && parent && (bit.parent?.bitId !== parent.bitId || bit.parent?.versionId !== parent.versionId)) reject(409, 'parent_conflict', 'A version cannot replace its original source.');
+    // The whole version: every file sent, or the files of the version named
+    // but for those removed, with those changed over them.
+    let files = digestsOf(body.files ?? []);
+    if (changes) {
+      files = { ...(bit.draft?.id === expected ? bit.draft : bit.versions.at(-1)).files };
+      for (const path of body.removedPaths ?? []) {
+        if (!Object.hasOwn(files, path)) reject(400, 'invalid_changes', `${path} is not a file of the version these changes are made to, so it cannot be removed.`);
+        delete files[path];
+      }
+      Object.assign(files, digestsOf(body.changedFiles ?? []));
+    }
+    const artifact = artifactOf(files);
+    if (body.artifactId !== undefined && body.artifactId !== artifact) reject(409, 'artifact_mismatch', 'These changes do not make the artifactId sent with them. Nothing was saved. Send every file as files instead.');
     const target = bit ?? { id, owner: as.handle, versions: [], receipts: new Map() };
     // A bit not yet published takes the source an upload names and keeps its
     // own when an upload names none.
     if (!current && parent) target.parent = parent;
     bits.set(id, target);
     const versionId = randomUUID();
-    const version = { id: versionId, caption: body.caption ?? '', createdAt: new Date().toISOString() };
+    const version = { id: versionId, caption: body.caption ?? '', createdAt: new Date().toISOString(), files };
     // A draft waits as the bit's one draft, a guest's for the rest of its
     // day; going live replaces it.
     if (drafts) target.draft = { ...version, basedOn: current, expiresAt: as.handle ? new Date(Date.now() + 7 * 86_400_000).toISOString() : target.expiresAt };
     else { target.versions.push(version); delete target.draft; }
     const receipt = { state: 'succeeded', requestId: body.requestId, bitId: id, versionId, artifactId: artifact, ...(drafts ? { draft: true } : {}) };
-    target.receipts.set(body.requestId, { fingerprint, receipt });
+    // An upload of changes is answered with every path of the version it
+    // made, its retry too. The operation route answers the receipt alone.
+    const made = changes ? { paths: Object.keys(files).sort() } : {};
+    target.receipts.set(body.requestId, { fingerprint, receipt, made });
     if (failure) reject(failure.status, failure.code, 'Injected failure after commit.');
-    return receiptView(target, receipt);
+    return { ...receiptView(target, receipt), ...made };
   }
   function operation(id, request, headers) {
     const bit = bits.get(id); author(bearerOf(headers), bit);

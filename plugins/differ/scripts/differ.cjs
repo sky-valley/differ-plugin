@@ -39048,7 +39048,7 @@ function validateArtifact(input2) {
   for (const [path, content] of [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
     manifest.files[path] = (0, import_node_crypto.createHash)("sha256").update(content).digest("hex");
   }
-  return { artifactId: (0, import_node_crypto.createHash)("sha256").update(JSON.stringify(manifest)).digest("hex"), files, bytes };
+  return { artifactId: (0, import_node_crypto.createHash)("sha256").update(JSON.stringify(manifest)).digest("hex"), digests: manifest.files, files, bytes };
 }
 
 // helper/diagnostics.mjs
@@ -39600,7 +39600,11 @@ var recoveries = {
   reconnect_required: reconnect,
   owner_conflict: "Connect the account that owns this bit, or publish your own as a diff.",
   version_conflict: "Compare get-bit ID with your files, then deliberately bind DIR --bit ID and publish again.",
-  bit_expired: "Unclaimed guest bits expire after 24 hours. Publish again with --new to start a new bit."
+  bit_expired: "Unclaimed guest bits expire after 24 hours. Publish again with --new to start a new bit.",
+  // Changes refused this way are sent again whole at once (client.mjs). These
+  // are read only if that upload is refused the same way.
+  artifact_mismatch: "Run publish again: it sends every file.",
+  invalid_changes: "Run publish again: it sends every file."
 };
 async function request(url2, path, { bearer, body, method = body === void 0 ? "GET" : "POST" } = {}) {
   let response;
@@ -39784,7 +39788,7 @@ function pack(directory) {
   }
   walk(root);
   const validated = validateArtifact({ files });
-  return { root, files, artifactId: validated.artifactId, bytes: validated.bytes };
+  return { root, files, artifactId: validated.artifactId, digests: validated.digests, bytes: validated.bytes };
 }
 function check2(directory) {
   const artifact = requirePreview(pack(directory));
@@ -39931,7 +39935,14 @@ function claimReceipt(receipt, state) {
   if (receipt.draft) return { ...receipt, contentVerified: false, notice: "Saved as a draft, not published yet. Open the returned url to preview it, confirm its caption and publish it." };
   return receipt.state === "succeeded" && !receipt.claimed && state.bit?.claimUrl ? { ...receipt, claimUrl: state.bit.claimUrl, claimLinkPrivate: true } : receipt;
 }
-var draft = ({ requestId, caption: caption2, expectedVersionId, parentBitId, parentVersionId, publish: publish2 }, files) => ({ requestId, ...caption2 ? { caption: caption2 } : {}, expectedVersionId, files, ...parentBitId ? { parentBitId, parentVersionId } : {}, ...publish2 !== void 0 ? { publish: publish2 } : {} });
+var draft = ({ requestId, caption: caption2, expectedVersionId, parentBitId, parentVersionId, publish: publish2 }, sent) => ({ requestId, ...caption2 ? { caption: caption2 } : {}, expectedVersionId, ...sent, ...parentBitId ? { parentBitId, parentVersionId } : {}, ...publish2 !== void 0 ? { publish: publish2 } : {} });
+function sending(artifact, kept) {
+  if (!kept) return { files: artifact.files };
+  let changedFiles = artifact.files.filter((file2) => !Object.hasOwn(kept, file2.path) || kept[file2.path] !== artifact.digests[file2.path]);
+  const removedPaths = Object.keys(kept).filter((path) => !Object.hasOwn(artifact.digests, path)).sort();
+  if (!changedFiles.length && !removedPaths.length) changedFiles = [artifact.files.reduce((least, file2) => file2.content.length < least.content.length ? file2 : least)];
+  return { ...changedFiles.length ? { changedFiles } : {}, ...removedPaths.length ? { removedPaths } : {}, artifactId: artifact.artifactId };
+}
 var outcomeUnknown = (error63) => !(error63.status >= 400 && error63.status < 500) || ["reconnect_required", "upload_busy"].includes(error63.code);
 async function creatorStatus(config2, state, directory, me) {
   if (state.pending && !state.bit) throw problem("invalid_state", "The pending publication has no saved publishing identity.", "Keep the private journal and recover its publishing identity before retrying.");
@@ -39986,6 +39997,7 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
   const input2 = state.pending ?? {
     requestId: (0, import_node_crypto4.randomUUID)(),
     artifactId: artifact.artifactId,
+    digests: artifact.digests,
     caption: caption2,
     expectedVersionId: state.receipt?.versionId ?? null,
     ...parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {},
@@ -39993,9 +40005,21 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
   };
   state.pending = input2;
   atomic(statePath(directory), state);
+  const send = async (sent) => {
+    const { paths, ...receipt2 } = await request(config2.url, `/v1/publishing/bits/${state.bit.id}/versions`, { bearer, body: draft(input2, sent) });
+    return receipt2;
+  };
+  const kept = state.lastInput?.digests;
   let receipt;
   try {
-    receipt = await request(config2.url, `/v1/publishing/bits/${state.bit.id}/versions`, { bearer, body: draft(input2, artifact.files) });
+    try {
+      receipt = await send(sending(artifact, kept));
+    } catch (error63) {
+      if (!kept || !["artifact_mismatch", "invalid_changes"].includes(error63.code)) throw error63;
+      delete state.lastInput.digests;
+      atomic(statePath(directory), state);
+      receipt = await send(sending(artifact));
+    }
   } catch (error63) {
     if (!outcomeUnknown(error63)) {
       state.rejected = { input: input2, code: error63.code };
@@ -40073,7 +40097,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.29",
+  version: "0.9.30",
   private: true,
   type: "module",
   engines: {
@@ -44411,7 +44435,7 @@ async function mcp() {
     return { ...answer, content: [...answer.content, ...[card.pictures.arrived, card.pictures.atRest, open2.pictures.shown].filter(Boolean).map((path) => ({ type: "image", data: (0, import_node_fs14.readFileSync)(path).toString("base64"), mimeType: "image/png" }))] };
   });
   server.registerTool("publish_directory", {
-    description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
+    description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory: only the files that changed since its last upload are sent. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
     inputSchema: {
       directory,
       caption: external_exports.string().optional().describe("The maker's own words shown over the bit: 1\u2013200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Defaults to the caption differ-bit.json saved for this bit."),

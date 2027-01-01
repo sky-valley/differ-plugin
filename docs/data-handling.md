@@ -6,14 +6,17 @@ for the hosted Differ service's privacy policy or terms.
 The local helper reads the app/content directory explicitly selected by the
 agent. Static checking and local preview do not upload files. Publication sends
 the selected files and any caption to `https://publish.getdiffer.com` by default
-and creates a public bit served through Differ. The remote connector receives files
+and creates a public bit served through Differ. After a directory's first
+upload, a later one sends only the files that changed since, and Differ keeps
+the rest. The remote connector receives files
 passed in a tool call or uploaded to an authorized URL; it has no direct access
 to the user's filesystem.
 
 The local helper stores account credentials in
 `~/.config/differ/publisher.json` with restrictive permissions. Each publishing
 project keeps private guest proofs, upload capabilities, claim links, saved
-requests and receipts in `.differ/state.json`. Do not commit or upload this
+requests and receipts, and the SHA-256 of each file it last uploaded (how it
+knows what changed), in `.differ/state.json`. Do not commit or upload this
 directory. `differ-bit.json` is a public bit/version binding with that version's caption,
 not a credential.
 `DIFFER_CONFIG` can choose an isolated private config; `DIFFER_PUBLISH_URL` can

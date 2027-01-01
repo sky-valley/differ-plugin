@@ -44,7 +44,7 @@ export function pack(directory) {
   }
   walk(root);
   const validated = validateArtifact({ files });
-  return { root, files, artifactId: validated.artifactId, bytes: validated.bytes };
+  return { root, files, artifactId: validated.artifactId, digests: validated.digests, bytes: validated.bytes };
 }
 export function check(directory) {
   const artifact = requirePreview(pack(directory));
@@ -183,8 +183,25 @@ function claimReceipt(receipt, state) {
     ? { ...receipt, claimUrl: state.bit.claimUrl, claimLinkPrivate: true } : receipt;
 }
 // The path names the bit and the bearer its author; the body carries neither.
-const draft = ({ requestId, caption, expectedVersionId, parentBitId, parentVersionId, publish }, files) =>
-  ({ requestId, ...(caption ? { caption } : {}), expectedVersionId, files, ...(parentBitId ? { parentBitId, parentVersionId } : {}), ...(publish !== undefined ? { publish } : {}) });
+// sent is the version's files, every one or only what changed (sending).
+const draft = ({ requestId, caption, expectedVersionId, parentBitId, parentVersionId, publish }, sent) =>
+  ({ requestId, ...(caption ? { caption } : {}), expectedVersionId, ...sent, ...(parentBitId ? { parentBitId, parentVersionId } : {}), ...(publish !== undefined ? { publish } : {}) });
+// What an upload sends of the directory. Once an upload of it has succeeded,
+// Differ keeps that version and the journal its files (kept: each path's
+// digest), so only the files that differ from it go, whole, with the paths
+// that went and the artifact the whole directory makes. Differ makes the
+// version from those and the files it kept, holds it to every rule a whole
+// upload is held to, and refuses it unless it comes to that artifact: a
+// journal that is wrong about the bit cannot publish a mix. Changes cannot be
+// empty, so an upload that changes no file (another caption, a draft now
+// published) sends its smallest file again. With nothing kept, every file goes.
+function sending(artifact, kept) {
+  if (!kept) return { files: artifact.files };
+  let changedFiles = artifact.files.filter(file => !Object.hasOwn(kept, file.path) || kept[file.path] !== artifact.digests[file.path]);
+  const removedPaths = Object.keys(kept).filter(path => !Object.hasOwn(artifact.digests, path)).sort();
+  if (!changedFiles.length && !removedPaths.length) changedFiles = [artifact.files.reduce((least, file) => file.content.length < least.content.length ? file : least)];
+  return { ...(changedFiles.length ? { changedFiles } : {}), ...(removedPaths.length ? { removedPaths } : {}), artifactId: artifact.artifactId };
+}
 // Control refuses with a 4xx before committing anything, so that request is
 // dropped. A retry refused for its credential or a busy upload slot may follow
 // an attempt that did commit; those, network failures and 5xx keep the request.
@@ -238,13 +255,29 @@ async function publishCreator(config, state, directory, artifact, caption, { new
   const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? undefined : saved);
   // Every upload is a draft unless asked to publish now: a guest's says so,
   // as Control keeps it live otherwise; a creator's is one by default.
-  const input = state.pending ?? { requestId: randomUUID(), artifactId: artifact.artifactId, caption,
+  const input = state.pending ?? { requestId: randomUUID(), artifactId: artifact.artifactId, digests: artifact.digests, caption,
     expectedVersionId: state.receipt?.versionId ?? null, ...(parent ? { parentBitId: parent.bitId, parentVersionId: parent.versionId } : {}),
     ...(now ? { publish: true } : state.bit.mode === 'guest' ? { publish: false } : {}) };
   state.pending = input; atomic(statePath(directory), state);
+  // paths, every file of a version made from changes, is for a sender that
+  // holds no directory: here the directory is that list.
+  const send = async sent => { const { paths, ...receipt } = await request(config.url, `/v1/publishing/bits/${state.bit.id}/versions`, { bearer, body: draft(input, sent) }); return receipt; };
+  // The version input.expectedVersionId names is the one the last upload
+  // made, whose files the journal keeps. A retry of a saved request finds
+  // them as its first try did, so it is the same request again.
+  const kept = state.lastInput?.digests;
   let receipt;
-  try { receipt = await request(config.url, `/v1/publishing/bits/${state.bit.id}/versions`, { bearer, body: draft(input, artifact.files) }); }
-  catch (error) {
+  try {
+    try { receipt = await send(sending(artifact, kept)); }
+    catch (error) {
+      // Differ could not make this version from the one it keeps. Nothing was
+      // saved, so the journal's record of that version is dropped and the
+      // same publication goes again with every file.
+      if (!kept || !['artifact_mismatch', 'invalid_changes'].includes(error.code)) throw error;
+      delete state.lastInput.digests; atomic(statePath(directory), state);
+      receipt = await send(sending(artifact));
+    }
+  } catch (error) {
     if (!outcomeUnknown(error)) { state.rejected = { input, code: error.code }; delete state.pending; atomic(statePath(directory), state); }
     throw error;
   }

@@ -88,6 +88,7 @@ export function validateArtifact(input) {
     manifest.files[path] = createHash('sha256').update(content).digest('hex');
   }
   // Match Control's canonical complete path-to-file-digest manifest. Receipts
-  // identify this manifest so identical local files can reuse their publication.
-  return { artifactId: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'), files, bytes };
+  // identify this manifest so identical local files can reuse their publication,
+  // and its digests say which files an upload has to send again.
+  return { artifactId: createHash('sha256').update(JSON.stringify(manifest)).digest('hex'), digests: manifest.files, files, bytes };
 }
