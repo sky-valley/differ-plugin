@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.30
+
+- The publish skill tells agents that a place's `size` for its creator's name
+  is the largest Differ draws it: a name too long for that size is drawn
+  smaller, down to 16 px, so it stays on the screen and clear of Follow, and
+  the upload's answer says so in `warnings` (`name_fitted`). A place is
+  refused for its name (`frame_name_too_long`) only when it has no room at
+  16 px either, and the refusal says how to give the name more room.
+
 ## 0.9.29
 
 - The background task receiver stops asking Differ once its connection is
