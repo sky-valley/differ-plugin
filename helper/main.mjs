@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { doctor, check, preview, publish, status, getBit, bind, connect, connectingAgents, connectionStatus, disconnect, uploadPlace, publishPlaceDraft } from './client.mjs';
+import { doctor, check, preview, publish, editCaption, status, getBit, bind, connect, connectingAgents, connectionStatus, disconnect, uploadPlace, publishPlaceDraft } from './client.mjs';
 import { errorResult } from './diagnostics.mjs';
 import {openTask} from './task-agents.mjs';
 import { watchTasks } from './task-watch.mjs';
@@ -44,13 +44,21 @@ async function mcp() {
   server.registerTool('publish_directory', {
     description: 'Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory: only the files that changed since its last upload are sent. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.',
     inputSchema: { directory,
-      caption: z.string().optional().describe("The maker's own words shown over the bit: 1–200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Defaults to the caption differ-bit.json saved for this bit."),
+      caption: z.string().optional().describe("The maker's own words shown over the bit: 1–200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Omit it when the words stay: a posted bit keeps the caption it has, and a draft the one last suggested for it. To change only a posted bit's caption, call edit_caption, which uploads nothing."),
       newBit: z.boolean().optional().describe('true only when the human asked for a separate, unrelated bit from this directory. Omit it to update the bit this directory already published or drafted.'),
       parentBitId: z.string().uuid().optional().describe("For a diff's first upload: the source bit's id, with parentVersionId. Later uploads from the same directory update that diff whether or not you name it again; another parent starts another diff."),
       parentVersionId: z.string().uuid().optional().describe("For a diff's first upload: the source bit's exact version id."),
       publish: z.boolean().optional().describe('true only when the human explicitly asked to publish or post now without previewing, with the caption they confirmed: it goes public at once. Otherwise omit it, and the upload waits as a draft.') },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   }, wrap(({ directory, caption, ...options }) => publish(directory, caption, options)));
+  server.registerTool('edit_caption', {
+    description: "Change the caption of a bit the connected creator has posted, with nothing uploaded, only when the human asks and with the words they gave or confirmed. The new caption is public at once, and the bit keeps its files and its link. Name the bit by the directory it was published from, or by bitId when it has no directory on this computer. A draft nobody published has no caption to edit: the human confirms one as they publish it. A guest bit changes its caption by publishing it again.",
+    inputSchema: {
+      directory: z.string().optional().describe('The app or content directory the bit was published from. Omit it, and pass bitId, when the bit has none on this computer.'),
+      bitId: z.string().uuid().optional().describe("The bit's id, the UUID in its link, when no directory here was published as it. Otherwise omit it."),
+      caption: z.string().describe("The new caption, the human's own words or ones they confirmed: 1–200 characters, at most 3 line breaks.") },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+  }, wrap(editCaption));
   server.registerTool('publish_place', {
     description: "Upload the connected creator's place, their own page behind their profile, when the human asks. It is saved as the place's draft and changes nothing visitors see: say it is not published yet and show its reviewUrl, where they look at it in their profile's frame and publish it. There are no guest places.",
     inputSchema: { directory,
@@ -109,6 +117,7 @@ async function main() {
     case 'image-candidate': return output(imageCandidate(args[0], option('output'), option('quality') === undefined ? 85 : Number(option('quality'))));
     case 'inspect-video': return output(inspectVideo(args[0]));
     case 'publish': return output(await publish(args[0], option('caption'), { newBit: args.includes('--new'), parentBitId: option('parent-bit'), parentVersionId: option('parent-version'), publish: args.includes('--publish') }));
+    case 'caption': return output(await editCaption({ directory: args[0]?.startsWith('--') ? undefined : args[0], bitId: option('bit'), caption: option('caption') }));
     case 'place': return output(await uploadPlace(args[0], { publish: args.includes('--publish') }));
     case 'place-publish': return output(await publishPlaceDraft());
     case 'preview': {
@@ -124,7 +133,7 @@ async function main() {
       });
       return;
     }
-    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'updates [--on]', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'rehearse APP_OR_CONTENT [--sdk FILE]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
+    default: output({ commands: ['doctor', 'tasks [--after SEQUENCE]', 'task-receive ID VERSION', 'task-source ID', 'task-run ID [--agent codex|claude-code|pi|opencode]', 'task-open ID [--interface terminal|desktop]', 'task-status ID', 'tasks-watch [--agent codex|claude-code|pi|opencode]', 'tasks-install [--agent codex|claude-code|pi|opencode]', 'tasks-uninstall', 'connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]', 'connection-status', 'disconnect', 'updates [--on]', 'check APP_OR_CONTENT', 'preview APP_OR_CONTENT [--port N]', 'rehearse APP_OR_CONTENT [--sdk FILE]', 'publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]', 'caption [APP_OR_CONTENT] [--bit UUID] --caption CAPTION', 'place APP_OR_CONTENT [--publish]', 'place-publish', 'status APP_OR_CONTENT', 'get-bit UUID', 'bind APP_OR_CONTENT --bit UUID', 'image-candidate FILE --output NEW.webp [--quality 85]', 'inspect-video FILE', 'mcp'], note: 'Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat.' });
   }
 }
 main().catch(e => { output(error(e)); process.exitCode = 1; });

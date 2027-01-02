@@ -49,6 +49,12 @@ export async function fakeControl() {
     claimUrl: (id, proof) => `https://claims.test/private/${id}#${proof}`,
     failNextVersion(status, code, { commit = false } = {}) { failures.push({ status, code, commit }); },
     claim(id, handle, caption) { const bit = bits.get(id); bit.owner = handle; bit.versions.at(-1).caption = caption; },
+    // Its maker publishes the draft in Differ with the caption they confirm:
+    // the draft's version goes live under its own id.
+    publishDraft(id, caption) { const bit = bits.get(id); const { basedOn, expiresAt, ...version } = bit.draft; bit.versions.push({ ...version, caption }); delete bit.draft; },
+    // Its maker edits the caption in Differ, from the bit's own menu.
+    editCaption(id, caption) { const bit = bits.get(id); bit.versions.push({ ...bit.versions.at(-1), id: randomUUID(), caption }); },
+    remove(id) { bits.get(id).deleted = true; },
     // Another holder of the bit's credential publishes behind the plugin's back.
     advance(id) { bits.get(id).versions.push({ id: randomUUID(), caption: 'Elsewhere', createdAt: new Date().toISOString(), files: {} }); },
     approve(handle) { [...devices.values()].at(-1).handle = handle; },
@@ -67,6 +73,8 @@ export async function fakeControl() {
   }
   function author(bearer, bit) {
     if (!bearer) reject(401, 'unauthorized', 'Supply this bit\'s upload pass, or connect your account to publish as yourself.', challenge());
+    // A deleted bit refuses everyone.
+    if (bit?.deleted) reject(410, 'bit_deleted', 'This bit was deleted.');
     if (bearer.startsWith('dfa_')) {
       const handle = agent(bearer);
       if (bit && bit.owner !== handle) reject(403, 'owner_conflict', 'This bit belongs to another creator.');
@@ -88,13 +96,27 @@ export async function fakeControl() {
   const artifactId = files => artifactOf(digestsOf(files));
   // Receipts carry no per-version page: url is the bit's page (or its draft:
   // a guest's is reviewed and posted on App's Create page).
-  const receiptView = (bit, receipt) => receipt.draft
-    ? bit.owner ? { ...receipt, claimed: true, url: `${bitURL(bit)}/draft`, expiresAt: bit.draft.expiresAt } : { ...receipt, url: `https://app.test/create/${bit.id}`, expiresAt: bit.draft.expiresAt }
-    : { ...receipt, runtimeUrl: runtimeURL(bit.id, receipt.versionId), url: bitURL(bit), ...(bit.owner ? { claimed: true } : { expiresAt: bit.expiresAt }) };
+  // A draft published since reads back as the version it became, and only a
+  // draft that still waits says when it lapses.
+  const receiptView = (bit, receipt) => {
+    const { draft, ...posted } = receipt;
+    if (!draft || bit.versions.some(version => version.id === receipt.versionId)) return { ...posted, runtimeUrl: runtimeURL(bit.id, receipt.versionId), url: bitURL(bit), ...(bit.owner ? { claimed: true } : { expiresAt: bit.expiresAt }) };
+    const lapses = bit.draft?.id === receipt.versionId ? { expiresAt: bit.draft.expiresAt } : {};
+    return bit.owner ? { ...receipt, claimed: true, url: `${bitURL(bit)}/draft`, ...lapses } : { ...receipt, url: `https://app.test/create/${bit.id}`, ...lapses };
+  };
   // Control's caption rule, checked when a caption is sent: an upload's
   // caption is optional (the agent's suggestion) unless a person publishes it now.
   const validCaption = caption => typeof caption === 'string' && !!caption.trim() && [...caption].length <= 200 && Buffer.byteLength(caption) <= 800
     && !/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(caption) && caption.split('\n').length <= 4;
+  // Control's standingCaption (gdiffer decision 0248): a posted bit keeps the
+  // caption it has unless an upload brings words the bit has never had. One
+  // that brings none, or repeats a caption the bit has or had, says nothing
+  // new about the caption.
+  const standingCaption = (bit, caption) => {
+    const current = bit?.versions.at(-1);
+    if (!current) return caption;
+    return (!caption || bit.versions.some(version => version.caption === caption)) && current.caption ? current.caption : caption;
+  };
   function publish(id, headers, body) {
     const bit = bits.get(id); const as = author(bearerOf(headers), bit);
     strict(headers, body, ['requestId', 'caption', 'expectedVersionId', 'files', 'changedFiles', 'removedPaths', 'artifactId', 'parentBitId', 'parentVersionId', 'publish']);
@@ -128,10 +150,12 @@ export async function fakeControl() {
       return { ...receiptView(bit, saved.receipt), ...saved.made };
     }
     if (as.guest && bit.owner) reject(403, 'owner_conflict', 'This bit was claimed. Publish its changes as its owner.');
-    // Control's checkPublication: the expected version is the bit's current
-    // one, or the pending draft made from that current one.
-    const current = bit?.versions.at(-1)?.id ?? null, expected = body.expectedVersionId ?? null;
-    if (expected !== current && !(bit?.draft && expected === bit.draft.id && bit.draft.basedOn === current)) reject(409, 'version_conflict', 'The bit changed after this draft.');
+    // Control's checkPublication: the upload names the bit's current version,
+    // one only captions were written over since (0248), or the waiting draft
+    // made from either. Its base is that version.
+    const live = bit?.versions.at(-1), current = live?.id ?? null, expected = body.expectedVersionId ?? null;
+    const base = expected !== current && bit?.draft?.id === expected ? bit.draft.basedOn : expected;
+    if (base !== current && !(live && bit.versions.some(version => version.id === base && artifactOf(version.files) === artifactOf(live.files)))) reject(409, 'version_conflict', 'The bit changed after this draft.');
     const parent = body.parentBitId ? { bitId: body.parentBitId, versionId: body.parentVersionId } : undefined;
     if (current && parent && (bit.parent?.bitId !== parent.bitId || bit.parent?.versionId !== parent.versionId)) reject(409, 'parent_conflict', 'A version cannot replace its original source.');
     // The whole version: every file sent, or the files of the version named
@@ -153,18 +177,45 @@ export async function fakeControl() {
     if (!current && parent) target.parent = parent;
     bits.set(id, target);
     const versionId = randomUUID();
-    const version = { id: versionId, caption: body.caption ?? '', createdAt: new Date().toISOString(), files };
+    // The caption the upload leaves: the version's, or the one its draft
+    // suggests. A draft keeps the words it was sent.
+    const caption = standingCaption(target, body.caption ?? '');
+    const version = { id: versionId, caption: drafts ? body.caption ?? '' : caption, createdAt: new Date().toISOString(), files };
     // A draft waits as the bit's one draft, a guest's for the rest of its
     // day; going live replaces it.
-    if (drafts) target.draft = { ...version, basedOn: current, expiresAt: as.handle ? new Date(Date.now() + 7 * 86_400_000).toISOString() : target.expiresAt };
+    if (drafts) target.draft = { ...version, basedOn: base, expiresAt: as.handle ? new Date(Date.now() + 7 * 86_400_000).toISOString() : target.expiresAt };
     else { target.versions.push(version); delete target.draft; }
-    const receipt = { state: 'succeeded', requestId: body.requestId, bitId: id, versionId, artifactId: artifact, ...(drafts ? { draft: true } : {}) };
+    const receipt = { state: 'succeeded', requestId: body.requestId, bitId: id, versionId, artifactId: artifact, ...(drafts ? { draft: true } : {}), ...(caption ? { caption } : {}) };
     // An upload of changes is answered with every path of the version it
     // made, its retry too. The operation route answers the receipt alone.
     const made = changes ? { paths: Object.keys(files).sort() } : {};
     target.receipts.set(body.requestId, { fingerprint, receipt, made });
     if (failure) reject(failure.status, failure.code, 'Injected failure after commit.');
     return { ...receiptView(target, receipt), ...made };
+  }
+  // Control's caption edit (gdiffer decision 0248): only a connected agent's
+  // token, for a bit its creator posted. The bit takes a version with the
+  // current one's files and the new words; the same words again change
+  // nothing, and a bit's caption changes ten times an hour.
+  function editCaption(id, headers, body) {
+    const handle = agent(bearerOf(headers));
+    strict(headers, body, ['caption']);
+    if (typeof body.caption !== 'string' || !body.caption.trim()) reject(400, 'caption_required', "Supply a caption: the maker's own words, 1–200 characters.");
+    if (!validCaption(body.caption)) reject(400, 'invalid_caption', 'Supply a caption of 1–200 characters with at most three line breaks.');
+    const caption = body.caption.trim(), bit = bits.get(id), current = bit?.versions.at(-1);
+    if (!current || bit.owner !== handle) {
+      if (bit && !bit.deleted && !current && bit.owner === handle) reject(409, 'not_published', 'This bit is still a draft. Its caption is confirmed when it is published.');
+      if (bit && !bit.deleted && current && !bit.owner) reject(409, 'bit_unclaimed', 'This is a guest bit nobody has claimed. Its caption is set when it is claimed, or by posting it again.');
+      reject(404, 'bit_not_found', 'Bit not found.');
+    }
+    if (bit.deleted) reject(410, 'bit_deleted', 'This bit was deleted.');
+    const edited = versionId => ({ bitId: id, versionId, caption, url: bitURL(bit) });
+    if (current.caption === caption) return edited(current.id);
+    const hour = (bit.captionEdits ?? []).filter(at => at > Date.now() - 3_600_000);
+    if (hour.length >= 10) reject(429, 'caption_rate_limited', 'This caption changed a lot in the last hour. Try again later.');
+    bit.captionEdits = [...hour, Date.now()];
+    bit.versions.push({ id: randomUUID(), caption, createdAt: new Date().toISOString(), files: current.files });
+    return edited(bit.versions.at(-1).id);
   }
   function operation(id, request, headers) {
     const bit = bits.get(id); author(bearerOf(headers), bit);
@@ -174,6 +225,7 @@ export async function fakeControl() {
   function publicState(id) {
     const bit = bits.get(id);
     if (!bit) reject(404, 'bit_not_found', 'Bit not found.');
+    if (bit.deleted) reject(410, 'bit_deleted', 'This bit was deleted.');
     const current = bit.versions.at(-1);
     return { id, ready: !!current, claimed: !!bit.owner, ...(bit.owner ? {} : { expiresAt: bit.expiresAt }), url: bitURL(bit),
       bit: current ? { id, ...(bit.owner ? { handle: bit.owner } : {}), title: '', currentVersionId: current.id,
@@ -241,6 +293,7 @@ export async function fakeControl() {
     }
     if (method === 'POST' && (match = /^\/v1\/publishing\/bits\/([^/]+)\/versions$/.exec(path))) return [200, publish(match[1], headers, body)];
     if (method === 'GET' && (match = /^\/v1\/publishing\/bits\/([^/]+)\/operations\/([^/]+)$/.exec(path))) return [200, operation(match[1], match[2], headers)];
+    if (method === 'PUT' && (match = /^\/v1\/publishing\/bits\/([^/]+)\/caption$/.exec(path))) return [200, editCaption(match[1], headers, body)];
     if (method === 'GET' && (match = /^\/v1\/publishing\/bits\/([^/]+)$/.exec(path))) return [200, publicState(match[1])];
     if (method === 'PUT' && path === '/v1/publishing/place/draft') return [200, uploadPlace(headers, body)];
     if (method === 'POST' && path === '/v1/publishing/place/draft/publish') return [200, publishPlace(headers, body)];

@@ -137,7 +137,9 @@ link; posting makes it public by link, and a posted guest bit expires after 24
 hours unless claimed. Keep the private claim link.
 Connecting your account authorizes future publications; it does not claim old
 guest bits. Connected helper uploads are saved as drafts: follow the returned
-link to preview, confirm the caption and publish. Shared participation requires
+link to preview, confirm the caption and publish. To change only the caption of
+a bit you posted, ask for the new words: `caption` changes them with nothing
+uploaded, and the bit keeps its files and its link. Shared participation requires
 a claimed bit and tested rules. The checker validates static files; it does not
 prove live behavior.
 

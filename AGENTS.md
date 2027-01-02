@@ -65,6 +65,23 @@ the Differ creator plugin. It does not own the hosted publisher or pagelike.
   When a page asks for WebGL and is made none all the same, the rehearsal
   says so and does not judge what the page then drew: do not make it tell
   such a page that it draws nothing.
+- Which caption an upload carries, and what a caption edit leaves alone,
+  repeat a rule of Control's (gdiffer decision 0248): a posted bit's caption is
+  its maker's, who confirms or rewrites it as they publish or claim the bit and
+  may edit it after, in the apps or through `edit_caption`. So `publish` given
+  no caption reads the bit and carries the caption it has, once the
+  directory's last upload is one of the bit's posted versions (`carried` in
+  `helper/client.mjs`), and `editCaption` saves the new words in the directory
+  but leaves its receipt and its files' digests as they were: the version they
+  name still has the bit's files, and a draft waiting there is still the one
+  the next upload names. Send the saved caption instead, and an agent's next
+  upload suggests words the maker replaced. `test/publishing.test.mjs` holds
+  both against `test/fake-control.mjs`, a stand-in written here that repeats
+  what Control's public read says of a bit's versions and how it refuses a
+  caption edit (`not_published`, `bit_unclaimed`, `caption_rate_limited`,
+  `bit_deleted`). When those change in Control, change the stand-in and the
+  helper's ways out (`captionRecoveries`) with them: no test here turns red
+  for it.
 - Use temporary directories and a local HTTP server for tests. Do not publish
   bits, connect a real account, or mutate production during ordinary tests.
 - **This repository is public.** Everything in it, and every commit message,

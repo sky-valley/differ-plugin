@@ -17,6 +17,7 @@ node plugins/differ/scripts/differ.cjs preview my-app
 node plugins/differ/scripts/differ.cjs rehearse my-app
 node plugins/differ/scripts/differ.cjs publish my-app --caption "The maker's own words"
 node plugins/differ/scripts/differ.cjs status my-app
+node plugins/differ/scripts/differ.cjs caption my-app --caption "New words for a posted bit"
 ```
 
 App roots resolve `content/`; explicit static directories work too. `index.html`
@@ -53,10 +54,21 @@ participation reference describes.
 
 `--caption` (tool input `caption`) is the maker's own words over the bit, 1–200
 characters with at most 3 line breaks: the agent suggests it and the maker
-confirms it, again in Differ before the bit goes public. Differ generates the
-bit's title. Guest receipts include the private claim link and real deadline,
+confirms it, again in Differ before the bit goes public. An upload given none
+leaves the words alone: a posted bit keeps the caption it has, whatever its
+maker made of it since, and a draft the one last suggested for it. Guest
+receipts include the private claim link and real deadline,
 and say whether it is a draft or posted; the agent must show all of it. Claiming and connecting an agent are
 separate.
+
+`caption` (tool `edit_caption`) changes a posted bit's caption with nothing
+uploaded, for the connected creator whose bit it is: `caption my-app --caption
+"New words"` for the bit a directory was published as, or `caption --bit ID
+--caption "New words"` for one with no directory on this computer. The new
+words are public at once; the bit keeps its files and its link, and the
+directory remembers them. A draft nobody published has no caption to edit, and
+a guest bit nobody claimed is posted again with the new words: the helper says
+which, and what to run.
 
 To publish future bits as yourself, ask “connect my Differ account”, or run
 `connect`, approve the browser link, then `connection-status`. `connect --agent

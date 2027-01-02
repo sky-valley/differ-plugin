@@ -97,18 +97,66 @@ export async function status(directory) {
   finally { unlock(); }
 }
 // The caption is the maker's words for this version: the one supplied, or
-// the one differ-bit.json saved for the bit when it updates the same bit. The maker confirms it in Differ
+// the one the bit goes by when the same bit is updated (publishCreator). The maker confirms it in Differ
 // before the bit goes public, so an upload may carry none. A connected upload
 // goes live at once only when asked to (now), with the caption the maker confirmed.
 export async function publish(directory, caption, { newBit = false, parentBitId, parentVersionId, publish: now = false } = {}) {
   directory = contentDirectory(directory);
   if (!!parentBitId !== !!parentVersionId) throw problem('invalid_diff', 'A diff requires the source bit and version IDs.', 'Read the source bit first.');
-  // A new bit or a diff starts with no words: a child never copies its parent's.
-  const words = caption !== undefined ? checkCaption(caption) : newBit || parentBitId ? '' : readBinding(directory)?.caption || '';
-  if (now && !words) throw problem('caption_required', 'Publishing now needs the caption the maker confirmed.', 'Ask the maker to confirm a caption and pass it with --caption, or upload a draft they publish in Differ.');
+  const given = caption === undefined ? undefined : checkCaption(caption);
   const config = await activeConfiguration(); const artifact = requirePreview(pack(directory)); const unlock = lock(directory);
-  try { return await publishCreator(config, stateFor(directory, config), directory, artifact, words, { newBit, parentBitId, parentVersionId, now }); }
+  try { return await publishCreator(config, stateFor(directory, config), directory, artifact, given, { newBit, parentBitId, parentVersionId, now }); }
   finally { unlock(); }
+}
+// A posted bit's caption changes with nothing uploaded (gdiffer decision
+// 0248): Differ gives the bit a version with the files it has and the new
+// words, public at once. Only its creator's connected agent edits one, for
+// the bit a directory was published as or the one named by id.
+//
+// The edit is no upload, so a directory's record of the files Differ keeps
+// (its receipt and their digests) stays as it was: the version it names still
+// has the bit's files, and the next upload is made to it. What the directory
+// takes is the words, since an upload sends the caption saved here when it is
+// given none: left with the old ones, it would suggest them again.
+const captionRecoveries = {
+  not_published: 'A draft has no caption to edit: its maker confirms one as they publish it. To suggest another, run publish APP --caption CAPTION, which replaces the draft.',
+  bit_unclaimed: 'Post it again with the new caption, from the directory it was published from: publish APP --caption CAPTION --publish. Once its maker has claimed it, its caption is edited as theirs.',
+  caption_rate_limited: "A bit's caption changes ten times an hour. Tell the human the caption it has now, and run caption again in an hour if they still want the change.",
+  bit_not_found: "Check the id with get-bit ID: it is the UUID in the bit's link. Only the creator who posted a bit edits its caption, so connect as them.",
+};
+const unnamedBit = message => problem('bit_required', message, "Name the directory the bit was published from (caption APP --caption CAPTION), or its id, the UUID in its link (caption --bit ID --caption CAPTION). A bit that is not posted yet takes its caption as it is published: publish APP --caption CAPTION.");
+export async function editCaption({ directory, bitId, caption } = {}) {
+  const words = checkCaption(caption, "Use the maker's own words, 1–200 characters with at most 3 line breaks. An edited caption is public at once.");
+  const config = await activeConfiguration();
+  if (config.mode !== 'connected') throw problem('connection_required', "Only a bit's creator edits its caption.", 'Run connect as the creator who posted it, then caption again. A guest bit nobody claimed changes its caption by posting it again: publish APP --caption CAPTION --publish.');
+  // The same words twice change nothing more, so an edit that got no answer is sent again.
+  const edit = async id => {
+    try {
+      const edited = await request(config.url, `/v1/publishing/bits/${id}/caption`, { bearer: config.token, method: 'PUT', body: { caption: words }, after: 'Then run caption again: the same words twice change nothing more.' });
+      return { ...edited, notice: 'The new caption is public now. The bit keeps its files and its link.' };
+    } catch (error) { throw Object.assign(error, { recovery: captionRecoveries[error.code] ?? error.recovery }); }
+  };
+  if (directory === undefined) {
+    if (!bitId) throw unnamedBit('Name the bit whose caption changes.');
+    return edit(bitId);
+  }
+  directory = contentDirectory(directory);
+  const unlock = lock(directory);
+  try {
+    const state = stateFor(directory, config);
+    const published = state.bit?.id ?? state.receipt?.bitId;
+    if (!published && !bitId) throw unnamedBit('Nothing was published from this directory.');
+    if (published && bitId && published !== bitId) throw problem('bit_mismatch', 'This directory was published as another bit.', 'Name the bit one way: the directory alone, to edit the bit it was published as, or --bit ID alone.');
+    if (!published) return await edit(bitId);
+    // A pending upload comes back with the caption it was sent with, and is
+    // refused if the caption saved here has changed under it.
+    if (state.pending) throw problem('pending_publication', 'This directory has an upload whose outcome is unknown.', 'Run status APP to settle it, and publish again if it is still unknown; then caption again. Or name the bit by id, which leaves this directory alone: caption --bit ID --caption CAPTION.');
+    const edited = await edit(published);
+    if (state.lastInput) { state.lastInput.caption = edited.caption; atomic(statePath(directory), state); }
+    // differ-bit.json names a published version; a draft bound before its first upload has none.
+    if (state.receipt?.versionId) saveBinding(directory, state, edited.caption);
+    return edited;
+  } finally { unlock(); }
 }
 export async function getBit(bitId) {
   const state = await publicState(configuration(), bitId);
@@ -156,8 +204,9 @@ async function bindDraft(directory, config, state, bitId) {
 // The bearer decides who a publication acts for: the connected creator for its
 // own drafts and for guest bits it has since claimed, otherwise the guest
 // upload pass. A claimed bit is the account's when Control names its handle.
-// A caller that already read the account passes it as me.
-async function bearerFor(config, state, me) {
+// A caller that already read the account passes it as me, and one that reads
+// the bit as anyone may, that read as posted.
+async function bearerFor(config, state, me, posted = () => publicState(config, state.bit.id)) {
   const bit = state.bit;
   if (me === undefined) me = await account(config);
   if (bit.mode === 'connected') {
@@ -165,7 +214,7 @@ async function bearerFor(config, state, me) {
     return config.token;
   }
   if (me) {
-    const current = await publicState(config, bit.id);
+    const current = await posted();
     if (current.claimed) {
       if (current.bit?.handle !== me.handle) throw problem('owner_conflict', 'This claimed bit belongs to another creator.', 'Connect its owner or create a diff.');
       bit.mode = 'connected'; bit.accountHandle = me.handle;
@@ -218,12 +267,13 @@ async function creatorStatus(config, state, directory, me) {
   }
   return claimReceipt(receipt, state);
 }
-async function publishCreator(config, state, directory, artifact, caption, { newBit, parentBitId, parentVersionId, now }) {
+// given is the caption passed with this upload, if one was.
+async function publishCreator(config, state, directory, artifact, given, { newBit, parentBitId, parentVersionId, now }) {
   const me = await account(config);
   if (state.pending) {
     const recovered = await creatorStatus(config, state, directory, me);
     if (recovered.state === 'succeeded') return { ...recovered, recovered: true, recovery: 'Recovered the previous upload. Run publish again only if more edits were requested.' };
-    if (state.pending.artifactId !== artifact.artifactId || state.pending.caption !== caption || !!state.pending.publish !== now) throw problem('pending_changed', 'Pending publication belongs to different content.', 'Restore the pending content/caption and retry; never discard uncertain state.');
+    if (state.pending.artifactId !== artifact.artifactId || (given !== undefined && state.pending.caption !== given) || !!state.pending.publish !== now) throw problem('pending_changed', 'Pending publication belongs to different content.', 'Restore the pending content/caption and retry; never discard uncertain state.');
   }
   // A diff's directory keeps updating that diff: naming its own parent again
   // is an update, and an update names the parent the diff was made from.
@@ -231,6 +281,31 @@ async function publishCreator(config, state, directory, artifact, caption, { new
   const saved = state.bit?.parent ?? (state.lastInput?.parentBitId ? { bitId: state.lastInput.parentBitId, versionId: state.lastInput.parentVersionId } : undefined);
   const sameDiff = !!(parentBitId && saved && saved.bitId === parentBitId && saved.versionId === parentVersionId);
   const fork = !state.pending && (newBit || (parentBitId && !sameDiff));
+  // The same content again answers from its receipt, unless it comes with
+  // other words or is a draft that is now to be published.
+  if (!state.pending && !fork && state.receipt?.artifactId === artifact.artifactId && (given === undefined || state.lastInput?.caption === given) && !(now && state.receipt.draft)) return creatorStatus(config, state, directory, me);
+  // The bit this upload goes to, as anyone may read it: read at most once.
+  // A new bit or a new diff is not read before it is made below.
+  let read;
+  const posted = () => read ??= publicState(config, state.bit?.id ?? state.receipt.bitId);
+  // The caption an upload carries when it is given none is the one saved
+  // beside the files: the last this directory sent. Once its last upload is
+  // one of the bit's posted versions, though, the bit's own caption has had
+  // the last word: its maker confirmed or rewrote it as they published or
+  // claimed the bit, and may have edited it since (gdiffer decision 0248).
+  // The upload carries that one, so it never brings back words the maker
+  // replaced. A bit that is gone refuses the read as it would the upload.
+  const carried = async () => {
+    const kept = readBinding(directory)?.caption || '';
+    if (!state.receipt?.versionId) return kept;
+    const { bit } = await posted();
+    if (!bit?.versions.some(version => version.id === state.receipt.versionId)) return kept;
+    return bit.versions.find(version => version.id === bit.currentVersionId)?.caption || kept;
+  };
+  // A pending request goes again as it was saved. A new bit or a new diff
+  // starts with no words: a child never copies its parent's.
+  const caption = given ?? (state.pending ? state.pending.caption : fork ? '' : await carried());
+  if (now && !caption) throw problem('caption_required', 'Publishing now needs the caption the maker confirmed.', 'Ask the maker to confirm a caption and pass it with --caption, or upload a draft they publish in Differ.');
   if (fork) {
     state.previous = [...(state.previous ?? []), { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
     delete state.bit; delete state.receipt; delete state.lastInput;
@@ -248,10 +323,7 @@ async function publishCreator(config, state, directory, artifact, caption, { new
     state.bit.uploadToken = reserved.uploadToken; state.bit.claimUrl = reserved.claimUrl;
     atomic(statePath(directory), state);
   }
-  // The same content again answers from its receipt, unless it is a draft
-  // that is now to be published.
-  if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption && !(now && state.receipt.draft)) return creatorStatus(config, state, directory, me);
-  const bearer = await bearerFor(config, state, me);
+  const bearer = await bearerFor(config, state, me, posted);
   const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? undefined : saved);
   // Every upload is a draft unless asked to publish now: a guest's says so,
   // as Control keeps it live otherwise; a creator's is one by default.

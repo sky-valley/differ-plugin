@@ -39053,11 +39053,11 @@ function validateArtifact(input2) {
 
 // helper/diagnostics.mjs
 var problem = (code, message, recovery, details = {}) => Object.assign(new Error(message), { code, recovery, ...details });
-function connectionError(error63, stage, endpoint) {
+function connectionError(error63, stage, endpoint, after = "Preserve pending state; run status before retrying publication.") {
   const cause = [error63, error63?.cause, ...error63?.cause?.errors || []].map((e) => e?.code || e?.name).find((code) => /^(EACCES|EPERM|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|TimeoutError|AbortError)$/.test(code)) || "unavailable";
   const permission = ["EACCES", "EPERM"].includes(cause);
   const recovery = permission ? "Request network permission for this publisher; do not change credentials." : ["ENOTFOUND", "EAI_AGAIN"].includes(cause) ? "Check DNS and network access; this is not evidence of a bad token." : cause === "ECONNREFUSED" ? "Check that the publisher is running at this endpoint." : "Check network/sandbox access and publisher availability; use normal permission approval if restricted.";
-  return problem(permission ? "network_permission_required" : "connection_failed", `Publisher ${stage} failed (${cause}).`, `${recovery} Preserve pending state; run status before retrying publication.`, { stage, endpoint, cause, retryable: true });
+  return problem(permission ? "network_permission_required" : "connection_failed", `Publisher ${stage} failed (${cause}).`, `${recovery} ${after}`, { stage, endpoint, cause, retryable: true });
 }
 function errorResult(error63) {
   return {
@@ -39149,10 +39149,10 @@ function contentDirectory(input2) {
   if (!(0, import_node_fs.lstatSync)(selected).isDirectory() || (0, import_node_fs.lstatSync)(selected).isSymbolicLink()) throw problem("unsafe_input", "Content must be a real directory.", "Select a content-only directory without links.");
   return selected;
 }
-function caption(value) {
+function caption(value, recovery = "Use the maker's own words; they confirm the caption in Differ before the bit goes public.") {
   const text = typeof value === "string" ? value.trim() : "";
   if (!text || [...text].length > 200 || Buffer.byteLength(text) > 800 || /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(text) || text.split("\n").length > 4)
-    throw problem("invalid_caption", "Supply a caption of 1\u2013200 characters with at most 3 line breaks.", "Use the maker's own words; they confirm the caption in Differ before the bit goes public.");
+    throw problem("invalid_caption", "Supply a caption of 1\u2013200 characters with at most 3 line breaks.", recovery);
   return text;
 }
 function readBinding(directory) {
@@ -39601,12 +39601,13 @@ var recoveries = {
   owner_conflict: "Connect the account that owns this bit, or publish your own as a diff.",
   version_conflict: "Compare get-bit ID with your files, then deliberately bind DIR --bit ID and publish again.",
   bit_expired: "Unclaimed guest bits expire after 24 hours. Publish again with --new to start a new bit.",
+  bit_deleted: "A deleted bit takes nothing more, files or caption. If it was yours and the human wants it back, publish APP --new posts the directory as a new bit.",
   // Changes refused this way are sent again whole at once (client.mjs). These
   // are read only if that upload is refused the same way.
   artifact_mismatch: "Run publish again: it sends every file.",
   invalid_changes: "Run publish again: it sends every file."
 };
-async function request(url2, path, { bearer, body, method = body === void 0 ? "GET" : "POST" } = {}) {
+async function request(url2, path, { bearer, body, method = body === void 0 ? "GET" : "POST", after } = {}) {
   let response;
   try {
     response = await fetch(url2 + path, {
@@ -39617,7 +39618,7 @@ async function request(url2, path, { bearer, body, method = body === void 0 ? "G
       body: body === void 0 ? void 0 : JSON.stringify(body)
     });
   } catch (error63) {
-    throw connectionError(error63, body === void 0 ? "account" : "publication", url2 + path);
+    throw connectionError(error63, body === void 0 ? "account" : "publication", url2 + path, after);
   }
   let data;
   try {
@@ -39854,13 +39855,55 @@ async function status(directory) {
 async function publish(directory, caption2, { newBit = false, parentBitId, parentVersionId, publish: now2 = false } = {}) {
   directory = contentDirectory(directory);
   if (!!parentBitId !== !!parentVersionId) throw problem("invalid_diff", "A diff requires the source bit and version IDs.", "Read the source bit first.");
-  const words = caption2 !== void 0 ? caption(caption2) : newBit || parentBitId ? "" : readBinding(directory)?.caption || "";
-  if (now2 && !words) throw problem("caption_required", "Publishing now needs the caption the maker confirmed.", "Ask the maker to confirm a caption and pass it with --caption, or upload a draft they publish in Differ.");
+  const given = caption2 === void 0 ? void 0 : caption(caption2);
   const config2 = await activeConfiguration();
   const artifact = requirePreview(pack(directory));
   const unlock = lock(directory);
   try {
-    return await publishCreator(config2, stateFor(directory, config2), directory, artifact, words, { newBit, parentBitId, parentVersionId, now: now2 });
+    return await publishCreator(config2, stateFor(directory, config2), directory, artifact, given, { newBit, parentBitId, parentVersionId, now: now2 });
+  } finally {
+    unlock();
+  }
+}
+var captionRecoveries = {
+  not_published: "A draft has no caption to edit: its maker confirms one as they publish it. To suggest another, run publish APP --caption CAPTION, which replaces the draft.",
+  bit_unclaimed: "Post it again with the new caption, from the directory it was published from: publish APP --caption CAPTION --publish. Once its maker has claimed it, its caption is edited as theirs.",
+  caption_rate_limited: "A bit's caption changes ten times an hour. Tell the human the caption it has now, and run caption again in an hour if they still want the change.",
+  bit_not_found: "Check the id with get-bit ID: it is the UUID in the bit's link. Only the creator who posted a bit edits its caption, so connect as them."
+};
+var unnamedBit = (message) => problem("bit_required", message, "Name the directory the bit was published from (caption APP --caption CAPTION), or its id, the UUID in its link (caption --bit ID --caption CAPTION). A bit that is not posted yet takes its caption as it is published: publish APP --caption CAPTION.");
+async function editCaption({ directory, bitId, caption: caption2 } = {}) {
+  const words = caption(caption2, "Use the maker's own words, 1\u2013200 characters with at most 3 line breaks. An edited caption is public at once.");
+  const config2 = await activeConfiguration();
+  if (config2.mode !== "connected") throw problem("connection_required", "Only a bit's creator edits its caption.", "Run connect as the creator who posted it, then caption again. A guest bit nobody claimed changes its caption by posting it again: publish APP --caption CAPTION --publish.");
+  const edit = async (id) => {
+    try {
+      const edited = await request(config2.url, `/v1/publishing/bits/${id}/caption`, { bearer: config2.token, method: "PUT", body: { caption: words }, after: "Then run caption again: the same words twice change nothing more." });
+      return { ...edited, notice: "The new caption is public now. The bit keeps its files and its link." };
+    } catch (error63) {
+      throw Object.assign(error63, { recovery: captionRecoveries[error63.code] ?? error63.recovery });
+    }
+  };
+  if (directory === void 0) {
+    if (!bitId) throw unnamedBit("Name the bit whose caption changes.");
+    return edit(bitId);
+  }
+  directory = contentDirectory(directory);
+  const unlock = lock(directory);
+  try {
+    const state = stateFor(directory, config2);
+    const published = state.bit?.id ?? state.receipt?.bitId;
+    if (!published && !bitId) throw unnamedBit("Nothing was published from this directory.");
+    if (published && bitId && published !== bitId) throw problem("bit_mismatch", "This directory was published as another bit.", "Name the bit one way: the directory alone, to edit the bit it was published as, or --bit ID alone.");
+    if (!published) return await edit(bitId);
+    if (state.pending) throw problem("pending_publication", "This directory has an upload whose outcome is unknown.", "Run status APP to settle it, and publish again if it is still unknown; then caption again. Or name the bit by id, which leaves this directory alone: caption --bit ID --caption CAPTION.");
+    const edited = await edit(published);
+    if (state.lastInput) {
+      state.lastInput.caption = edited.caption;
+      atomic(statePath(directory), state);
+    }
+    if (state.receipt?.versionId) saveBinding(directory, state, edited.caption);
+    return edited;
   } finally {
     unlock();
   }
@@ -39906,7 +39949,7 @@ async function bindDraft(directory, config2, state, bitId) {
   (0, import_node_fs4.rmSync)((0, import_node_path5.join)(directory, bindingName), { force: true });
   return { bound: true, bitId, draft: true, expectedVersionId: null, recovery: "Local files were not changed. The next publish replaces this draft; it stays unpublished until the creator publishes it in Differ." };
 }
-async function bearerFor(config2, state, me) {
+async function bearerFor(config2, state, me, posted = () => publicState(config2, state.bit.id)) {
   const bit = state.bit;
   if (me === void 0) me = await account(config2);
   if (bit.mode === "connected") {
@@ -39914,7 +39957,7 @@ async function bearerFor(config2, state, me) {
     return config2.token;
   }
   if (me) {
-    const current = await publicState(config2, bit.id);
+    const current = await posted();
     if (current.claimed) {
       if (current.bit?.handle !== me.handle) throw problem("owner_conflict", "This claimed bit belongs to another creator.", "Connect its owner or create a diff.");
       bit.mode = "connected";
@@ -39959,16 +40002,28 @@ async function creatorStatus(config2, state, directory, me) {
   }
   return claimReceipt(receipt, state);
 }
-async function publishCreator(config2, state, directory, artifact, caption2, { newBit, parentBitId, parentVersionId, now: now2 }) {
+async function publishCreator(config2, state, directory, artifact, given, { newBit, parentBitId, parentVersionId, now: now2 }) {
   const me = await account(config2);
   if (state.pending) {
     const recovered = await creatorStatus(config2, state, directory, me);
     if (recovered.state === "succeeded") return { ...recovered, recovered: true, recovery: "Recovered the previous upload. Run publish again only if more edits were requested." };
-    if (state.pending.artifactId !== artifact.artifactId || state.pending.caption !== caption2 || !!state.pending.publish !== now2) throw problem("pending_changed", "Pending publication belongs to different content.", "Restore the pending content/caption and retry; never discard uncertain state.");
+    if (state.pending.artifactId !== artifact.artifactId || given !== void 0 && state.pending.caption !== given || !!state.pending.publish !== now2) throw problem("pending_changed", "Pending publication belongs to different content.", "Restore the pending content/caption and retry; never discard uncertain state.");
   }
   const saved2 = state.bit?.parent ?? (state.lastInput?.parentBitId ? { bitId: state.lastInput.parentBitId, versionId: state.lastInput.parentVersionId } : void 0);
   const sameDiff = !!(parentBitId && saved2 && saved2.bitId === parentBitId && saved2.versionId === parentVersionId);
   const fork = !state.pending && (newBit || parentBitId && !sameDiff);
+  if (!state.pending && !fork && state.receipt?.artifactId === artifact.artifactId && (given === void 0 || state.lastInput?.caption === given) && !(now2 && state.receipt.draft)) return creatorStatus(config2, state, directory, me);
+  let read2;
+  const posted = () => read2 ??= publicState(config2, state.bit?.id ?? state.receipt.bitId);
+  const carried = async () => {
+    const kept2 = readBinding(directory)?.caption || "";
+    if (!state.receipt?.versionId) return kept2;
+    const { bit } = await posted();
+    if (!bit?.versions.some((version2) => version2.id === state.receipt.versionId)) return kept2;
+    return bit.versions.find((version2) => version2.id === bit.currentVersionId)?.caption || kept2;
+  };
+  const caption2 = given ?? (state.pending ? state.pending.caption : fork ? "" : await carried());
+  if (now2 && !caption2) throw problem("caption_required", "Publishing now needs the caption the maker confirmed.", "Ask the maker to confirm a caption and pass it with --caption, or upload a draft they publish in Differ.");
   if (fork) {
     state.previous = [...state.previous ?? [], { bit: state.bit, receipt: state.receipt, lastInput: state.lastInput }];
     delete state.bit;
@@ -39991,8 +40046,7 @@ async function publishCreator(config2, state, directory, artifact, caption2, { n
     state.bit.claimUrl = reserved2.claimUrl;
     atomic(statePath(directory), state);
   }
-  if (!state.pending && state.receipt?.artifactId === artifact.artifactId && state.lastInput?.caption === caption2 && !(now2 && state.receipt.draft)) return creatorStatus(config2, state, directory, me);
-  const bearer = await bearerFor(config2, state, me);
+  const bearer = await bearerFor(config2, state, me, posted);
   const parent = parentBitId ? { bitId: parentBitId, versionId: parentVersionId } : state.bit.parent ?? (fork ? void 0 : saved2);
   const input2 = state.pending ?? {
     requestId: (0, import_node_crypto4.randomUUID)(),
@@ -40097,7 +40151,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.31",
+  version: "0.9.32",
   private: true,
   type: "module",
   engines: {
@@ -44438,7 +44492,7 @@ async function mcp() {
     description: "Upload content when the human asks. Works as a guest without sign-in, or as the deliberately connected creator. A new directory creates a bit; its saved identity uploads a new version of that bit, or replaces its draft, so to update a bit or a diff call it again with the same directory: only the files that changed since its last upload are sent. To update a draft made from another directory, run bind with its bit id first. Connected uploads are drafts: when the receipt has draft:true, say it is not published yet and show its url, where the maker previews it, confirms its caption and publishes it. A guest upload is a draft too: say it is not posted, only they can see it, and show its private claim link and expiry, where they look at it and post it; posting makes it public by link. Never hide them or block publishing to demand sign-in.",
     inputSchema: {
       directory,
-      caption: external_exports.string().optional().describe("The maker's own words shown over the bit: 1\u2013200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Defaults to the caption differ-bit.json saved for this bit."),
+      caption: external_exports.string().optional().describe("The maker's own words shown over the bit: 1\u2013200 characters, at most 3 line breaks, checked before upload. Suggest it and let the maker confirm it; they confirm it again in Differ before the bit goes public. Omit it when the words stay: a posted bit keeps the caption it has, and a draft the one last suggested for it. To change only a posted bit's caption, call edit_caption, which uploads nothing."),
       newBit: external_exports.boolean().optional().describe("true only when the human asked for a separate, unrelated bit from this directory. Omit it to update the bit this directory already published or drafted."),
       parentBitId: external_exports.string().uuid().optional().describe("For a diff's first upload: the source bit's id, with parentVersionId. Later uploads from the same directory update that diff whether or not you name it again; another parent starts another diff."),
       parentVersionId: external_exports.string().uuid().optional().describe("For a diff's first upload: the source bit's exact version id."),
@@ -44446,6 +44500,15 @@ async function mcp() {
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
   }, wrap(({ directory: directory2, caption: caption2, ...options }) => publish(directory2, caption2, options)));
+  server.registerTool("edit_caption", {
+    description: "Change the caption of a bit the connected creator has posted, with nothing uploaded, only when the human asks and with the words they gave or confirmed. The new caption is public at once, and the bit keeps its files and its link. Name the bit by the directory it was published from, or by bitId when it has no directory on this computer. A draft nobody published has no caption to edit: the human confirms one as they publish it. A guest bit changes its caption by publishing it again.",
+    inputSchema: {
+      directory: external_exports.string().optional().describe("The app or content directory the bit was published from. Omit it, and pass bitId, when the bit has none on this computer."),
+      bitId: external_exports.string().uuid().optional().describe("The bit's id, the UUID in its link, when no directory here was published as it. Otherwise omit it."),
+      caption: external_exports.string().describe("The new caption, the human's own words or ones they confirmed: 1\u2013200 characters, at most 3 line breaks.")
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true }
+  }, wrap(editCaption));
   server.registerTool("publish_place", {
     description: "Upload the connected creator's place, their own page behind their profile, when the human asks. It is saved as the place's draft and changes nothing visitors see: say it is not published yet and show its reviewUrl, where they look at it in their profile's frame and publish it. There are no guest places.",
     inputSchema: {
@@ -44548,6 +44611,8 @@ async function main() {
       return output2(inspectVideo(args[0]));
     case "publish":
       return output2(await publish(args[0], option("caption"), { newBit: args.includes("--new"), parentBitId: option("parent-bit"), parentVersionId: option("parent-version"), publish: args.includes("--publish") }));
+    case "caption":
+      return output2(await editCaption({ directory: args[0]?.startsWith("--") ? void 0 : args[0], bitId: option("bit"), caption: option("caption") }));
     case "place":
       return output2(await uploadPlace(args[0], { publish: args.includes("--publish") }));
     case "place-publish":
@@ -44570,7 +44635,7 @@ async function main() {
       return;
     }
     default:
-      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "updates [--on]", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "rehearse APP_OR_CONTENT [--sdk FILE]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
+      output2({ commands: ["doctor", "tasks [--after SEQUENCE]", "task-receive ID VERSION", "task-source ID", "task-run ID [--agent codex|claude-code|pi|opencode]", "task-open ID [--interface terminal|desktop]", "task-status ID", "tasks-watch [--agent codex|claude-code|pi|opencode]", "tasks-install [--agent codex|claude-code|pi|opencode]", "tasks-uninstall", "connect [--agent claude-code|codex|pi|opencode|grok|other] [--name NAME]", "connection-status", "disconnect", "updates [--on]", "check APP_OR_CONTENT", "preview APP_OR_CONTENT [--port N]", "rehearse APP_OR_CONTENT [--sdk FILE]", "publish APP_OR_CONTENT [--caption CAPTION] [--new] [--parent-bit UUID --parent-version UUID] [--publish]", "caption [APP_OR_CONTENT] [--bit UUID] --caption CAPTION", "place APP_OR_CONTENT [--publish]", "place-publish", "status APP_OR_CONTENT", "get-bit UUID", "bind APP_OR_CONTENT --bit UUID", "image-candidate FILE --output NEW.webp [--quality 85]", "inspect-video FILE", "mcp"], note: "Node 24+. App roots resolve content/. Keep differ-bit.json with source for team handoff; keep .differ state locally for retries. Guest publishing needs no setup. Connect optionally to publish as yourself. Never pass tokens in chat." });
   }
 }
 main().catch((e) => {

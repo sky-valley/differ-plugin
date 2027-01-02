@@ -1,6 +1,8 @@
 export const problem = (code, message, recovery, details = {}) => Object.assign(new Error(message), { code, recovery, ...details });
 
-export function connectionError(error, stage, endpoint) {
+// after is what to do once the network is back: by default, settle the
+// publication the request may or may not have made.
+export function connectionError(error, stage, endpoint, after = 'Preserve pending state; run status before retrying publication.') {
   const cause = [error, error?.cause, ...(error?.cause?.errors || [])]
     .map(e => e?.code || e?.name).find(code => /^(EACCES|EPERM|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|TimeoutError|AbortError)$/.test(code)) || 'unavailable';
   const permission = ['EACCES', 'EPERM'].includes(cause);
@@ -8,7 +10,7 @@ export function connectionError(error, stage, endpoint) {
     : ['ENOTFOUND', 'EAI_AGAIN'].includes(cause) ? 'Check DNS and network access; this is not evidence of a bad token.'
     : cause === 'ECONNREFUSED' ? 'Check that the publisher is running at this endpoint.'
     : 'Check network/sandbox access and publisher availability; use normal permission approval if restricted.';
-  return problem(permission ? 'network_permission_required' : 'connection_failed', `Publisher ${stage} failed (${cause}).`, `${recovery} Preserve pending state; run status before retrying publication.`, { stage, endpoint, cause, retryable: true });
+  return problem(permission ? 'network_permission_required' : 'connection_failed', `Publisher ${stage} failed (${cause}).`, `${recovery} ${after}`, { stage, endpoint, cause, retryable: true });
 }
 
 export function errorResult(error) {

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.32
+
+- The helper changes a posted bit's caption with nothing uploaded. `caption
+  APP --caption CAPTION` (tool `edit_caption`) changes the words of the bit a
+  directory was published as, and `caption --bit ID --caption CAPTION` those
+  of a bit with no directory on this computer, for the connected creator whose
+  bit it is. The new words are public at once, and the bit keeps its files and
+  its link. The directory remembers them, and its next upload still sends only
+  what changed. Where Differ refuses (a draft nobody published, a guest bit
+  nobody claimed, more than ten changes of one bit in an hour) the helper says
+  what to run instead.
+- An upload never brings back a caption its maker replaced. Given no caption,
+  `publish` (`publish_directory`) sent the one saved in the directory, which
+  can be a suggestion the maker rewrote as they published or claimed the bit,
+  or words they have edited since. Once the directory's last upload is one of
+  the bit's posted versions, it now reads the bit and carries the caption the
+  bit has. A draft still carries the one last suggested for it.
+- A diff updated by naming its parent again keeps its own caption. It was sent
+  with none, as a new diff is.
+- An upload to a bit that was deleted says what to do next: `publish APP --new`
+  posts the directory as a new bit.
+
 ## 0.9.31
 
 - The helper sends only what changed. After a directory's first upload,

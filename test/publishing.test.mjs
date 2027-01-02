@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { fakeControl } from './fake-control.mjs';
 
 const bundle = fileURLToPath(new URL('../plugins/differ/scripts/differ.cjs', import.meta.url));
@@ -87,8 +89,9 @@ test('guest publishing reserves once, uploads a draft with the upload pass as a 
   writeFileSync(join(directory, 'index.html'), html.replace('One', 'Two'));
   h.control.reset();
   const second = await h.cli('publish', directory);
-  const [update, ...extra] = h.control.calls();
+  const [seen, update, ...extra] = h.control.calls();
   assert.deepEqual(extra, [], 'a new version reuses the reservation');
+  assert.deepEqual([seen.method, seen.path, seen.authorization], ['GET', `/v1/publishing/bits/${id}`, undefined], 'given no caption, it first reads whether the bit was posted under other words');
   assert.deepEqual([update.method, update.path, update.authorization], ['POST', `/v1/publishing/bits/${id}/versions`, `Bearer ${pass}`]);
   assert.equal(update.body.expectedVersionId, first.versionId, 'the next upload replaces the draft');
   assert.equal(update.body.publish, false);
@@ -189,8 +192,8 @@ test("after a directory's first upload only what changed is sent, and the versio
   rmSync(join(directory, 'notes.txt'));
   h.control.reset();
   const second = await h.cli('publish', directory);
-  const [update, ...rest] = h.control.calls();
-  assert.deepEqual(rest, [], 'one request');
+  const [seen, update, ...rest] = h.control.calls();
+  assert.deepEqual([lines([seen]), rest], [[`GET /v1/publishing/bits/${id}`], []], 'one read of the bit, for its caption, and one upload');
   assert.deepEqual(Object.keys(update.body).sort(), ['artifactId', 'caption', 'changedFiles', 'expectedVersionId', 'publish', 'removedPaths', 'requestId']);
   assert.deepEqual(update.body.changedFiles, [{ path: 'game.js', content: b64('let score = 1;') }, { path: 'sun.svg', content: b64(sun) }]);
   assert.deepEqual(update.body.removedPaths, ['notes.txt']);
@@ -421,7 +424,7 @@ test('a claimed guest bit refuses its upload pass and is updated as its connecte
   writeFileSync(join(mine, 'index.html'), '<title>Mine</title>v2');
   h.control.reset();
   const refused = await h.cli('publish', mine);
-  assert.deepEqual(h.control.calls().map(r => [r.path, r.authorization, r.status]), [[`/v1/publishing/bits/${guest.bitId}/versions`, `Bearer ${h.control.bit(guest.bitId).uploadToken}`, 403]]);
+  assert.deepEqual(h.control.calls().map(r => [r.path, r.authorization, r.status]), [[`/v1/publishing/bits/${guest.bitId}`, undefined, 200], [`/v1/publishing/bits/${guest.bitId}/versions`, `Bearer ${h.control.bit(guest.bitId).uploadToken}`, 403]]);
   assert.equal(refused.code, 'owner_conflict');
   assert.match(refused.recovery, /Connect the account that owns this bit/);
   assert.equal(h.state(mine).pending, undefined);
@@ -742,4 +745,319 @@ test("a guest posts at once only when asked: the draft waiting is posted live by
   assert.equal(posted.claimUrl, drafted.claimUrl);
   assert.equal(h.control.bit(drafted.bitId).versions.length, 1);
   assert.equal(h.control.bit(drafted.bitId).draft, undefined);
+});
+
+// A posted bit's caption changes with nothing uploaded (gdiffer decision 0248).
+test("a connected agent edits its creator's caption with nothing uploaded; the directory remembers the new words and its next upload keeps them", async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  const token = h.config().accessToken;
+  const files = { 'preview.html': preview, 'index.html': '<title>Mine</title>One', 'style.css': 'h1{color:red}' };
+  const directory = h.bit('captioned', files);
+  const binding = () => json(join(directory, 'differ-bit.json'));
+  const live = await h.cli('publish', directory, '--caption', 'First words', '--publish');
+  const words = 'Better words\nfor @iris';
+
+  h.control.reset();
+  const edited = await h.cli('caption', directory, '--caption', `  ${words}  `);
+  const [edit, ...rest] = h.control.requests;
+  assert.deepEqual(rest, [], 'one request: nothing is read, uploaded or fetched');
+  assert.deepEqual([edit.method, edit.path, edit.authorization, edit.contentType], ['PUT', `/v1/publishing/bits/${live.bitId}/caption`, `Bearer ${token}`, 'application/json']);
+  assert.deepEqual(edit.body, { caption: words }, 'the words go trimmed, and nothing else with them');
+  const bit = h.control.bit(live.bitId);
+  assert.deepEqual([bit.versions.length, bit.versions.at(-1).caption, bit.versions.at(-1).files], [2, words, digests(files)], 'the bit has its files under the new words');
+  const { notice, ...answer } = edited;
+  assert.deepEqual(answer, { bitId: live.bitId, versionId: bit.versions.at(-1).id, caption: words, url: `https://app.test/@maker/bit/${live.bitId}` });
+  assert.match(notice, /public now/);
+  // The directory keeps the words, and its record of the files it last uploaded as it was.
+  assert.deepEqual(binding(), { version: 1, publisher: h.control.origin, bitId: live.bitId, versionId: live.versionId, caption: words });
+  assert.equal(h.state(directory).receipt.versionId, live.versionId);
+
+  assert.equal((await h.cli('caption', directory, '--caption', words)).versionId, answer.versionId, 'the same words again change nothing');
+  assert.equal(bit.versions.length, 2);
+
+  h.control.reset();
+  assert.equal((await h.cli('publish', directory)).state, 'succeeded');
+  assert.equal((await h.cli('publish', directory, '--caption', words)).state, 'succeeded');
+  assert.deepEqual(uploads(h.control), [], 'the same files upload nothing after an edit, with its words or with none');
+  assert.equal(binding().caption, words);
+
+  writeFileSync(join(directory, 'index.html'), '<title>Mine</title>Two');
+  h.control.reset();
+  const updated = await h.cli('publish', directory, '--publish');
+  const [upload] = uploads(h.control);
+  assert.deepEqual([upload.status, upload.body.expectedVersionId, upload.body.files, upload.body.changedFiles.map(file => file.path)], [200, live.versionId, undefined, ['index.html']],
+    'its changes are made to the version it last uploaded, whose files the bit still has');
+  assert.deepEqual([bit.versions.length, bit.versions.at(-1).caption, updated.caption, binding().caption], [3, words, words, words], 'the upload keeps the edited words');
+});
+
+test('a caption is edited by bit id when the bit has no directory here, over the command line and as a tool', async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  const elsewhere = h.bit('elsewhere', { 'preview.html': preview, 'index.html': '<title>Elsewhere</title>' });
+  const live = await h.cli('publish', elsewhere, '--caption', 'Old words', '--publish');
+  rmSync(elsewhere, { recursive: true });
+
+  h.control.reset();
+  const edited = await h.cli('caption', '--bit', live.bitId, '--caption', 'New words');
+  assert.deepEqual(lines(h.control.requests), [`PUT /v1/publishing/bits/${live.bitId}/caption`]);
+  assert.deepEqual([edited.caption, h.control.bit(live.bitId).versions.at(-1).caption], ['New words', 'New words']);
+
+  const client = new Client({ name: 'caption-test', version: '1' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundle, 'mcp'], env: h.env }));
+  try {
+    h.control.reset();
+    const result = await client.callTool({ name: 'edit_caption', arguments: { bitId: live.bitId, caption: 'Newer words' } });
+    assert.equal(result.isError, undefined, JSON.stringify(result.content));
+    assert.deepEqual([result.structuredContent.caption, result.structuredContent.url], ['Newer words', `https://app.test/@maker/bit/${live.bitId}`]);
+    assert.deepEqual(h.control.requests.map(request => [request.method, request.path, request.body]), [['PUT', `/v1/publishing/bits/${live.bitId}/caption`, { caption: 'Newer words' }]]);
+    // A refusal reaches the agent with its way out.
+    const refused = await client.callTool({ name: 'edit_caption', arguments: { bitId: randomUUID(), caption: 'Words' } });
+    assert.equal(refused.isError, true);
+    const problem = JSON.parse(refused.content[0].text);
+    assert.equal(problem.code, 'bit_not_found');
+    assert.match(problem.recovery, /get-bit/);
+  } finally { await client.close(); }
+});
+
+test('a caption edit that cannot be made says what to do instead, and changes nothing here', async t => {
+  const h = await harness(t);
+  const directory = h.bit('refused', { 'preview.html': preview, 'index.html': '<title>Refused</title>v1' });
+  const kept = at => [readFileSync(join(at, 'differ-bit.json'), 'utf8'), readFileSync(join(at, '.differ', 'state.json'), 'utf8')];
+  const guest = await h.cli('publish', directory, '--caption', 'Guest words', '--publish');
+  const before = kept(directory);
+
+  // Only a bit's creator edits its caption: a guest's bit changes by posting it again.
+  h.control.reset();
+  const signedOut = await h.cli('caption', directory, '--caption', 'Other words');
+  assert.equal(signedOut.code, 'connection_required');
+  assert.match(signedOut.recovery, /connect/);
+  assert.match(signedOut.recovery, /publish APP --caption CAPTION --publish/);
+
+  await h.connectAs('maker');
+  h.control.reset();
+  for (const caption of ['   ', 'x'.repeat(201), 'one\ntwo\nthree\nfour\nfive']) {
+    const invalid = await h.cli('caption', directory, '--caption', caption);
+    assert.equal(invalid.code, 'invalid_caption', JSON.stringify(caption));
+    assert.doesNotMatch(invalid.recovery, /before the bit goes public/, 'an edit is public at once');
+  }
+  assert.equal((await h.cli('caption', directory)).code, 'invalid_caption', 'no words given');
+  const unnamed = await h.cli('caption', '--caption', 'Words');
+  assert.equal(unnamed.code, 'bit_required');
+  assert.match(unnamed.recovery, /--bit ID/);
+  const fresh = h.bit('fresh', { 'preview.html': preview, 'index.html': '<title>Fresh</title>' });
+  assert.equal((await h.cli('caption', fresh, '--caption', 'Words')).code, 'bit_required', 'a directory that published nothing names no bit');
+  const other = await h.cli('caption', directory, '--bit', randomUUID(), '--caption', 'Words');
+  assert.equal(other.code, 'bit_mismatch');
+  assert.match(other.recovery, /one way/);
+  assert.deepEqual(h.control.calls(), [], 'each of these stops before anything is sent');
+
+  const unclaimed = await h.cli('caption', directory, '--caption', 'Other words');
+  assert.equal(unclaimed.code, 'bit_unclaimed');
+  assert.match(unclaimed.recovery, /publish APP --caption CAPTION --publish/);
+
+  h.control.claim(guest.bitId, 'someone-else', 'Theirs now');
+  const theirs = await h.cli('caption', directory, '--caption', 'Other words');
+  assert.equal(theirs.code, 'bit_not_found');
+  assert.match(theirs.recovery, /get-bit/);
+
+  h.control.remove(guest.bitId);
+  h.control.claim(guest.bitId, 'maker', 'Mine');
+  const gone = await h.cli('caption', directory, '--caption', 'Other words');
+  assert.equal(gone.code, 'bit_deleted');
+  assert.match(gone.recovery, /--new/);
+  assert.deepEqual(kept(directory), before, 'a refused edit leaves the directory as it was');
+  // The way out it names is real: the same files go up as a new bit.
+  h.control.reset();
+  const anew = await h.cli('publish', directory, '--new');
+  assert.notEqual(anew.bitId, guest.bitId);
+  assert.equal(uploads(h.control).length, 1, 'the files of a bit that is gone start another');
+
+  // A draft nobody published has no caption to edit: the next upload suggests one.
+  const drafted = h.bit('drafted', { 'preview.html': preview, 'index.html': '<title>Drafted</title>v1' });
+  await h.cli('publish', drafted, '--caption', 'Suggested');
+  const draft = await h.cli('caption', drafted, '--caption', 'Other words');
+  assert.equal(draft.code, 'not_published');
+  assert.match(draft.recovery, /publish APP --caption CAPTION/);
+
+  // An upload whose outcome is unknown is settled first, or the bit is named by id.
+  const posted = h.bit('posted', { 'preview.html': preview, 'index.html': '<title>Posted</title>v1' });
+  const live = await h.cli('publish', posted, '--caption', 'Posted words', '--publish');
+  writeFileSync(join(posted, 'index.html'), '<title>Posted</title>v2');
+  h.control.failNextVersion(503, 'content_unavailable');
+  assert.equal((await h.cli('publish', posted)).code, 'content_unavailable');
+  const unsettled = kept(posted);
+  h.control.reset();
+  const pending = await h.cli('caption', posted, '--caption', 'Other words');
+  assert.equal(pending.code, 'pending_publication');
+  assert.match(pending.recovery, /status/);
+  assert.match(pending.recovery, /--bit/);
+  assert.deepEqual(h.control.calls(), []);
+  assert.deepEqual(kept(posted), unsettled);
+  assert.equal((await h.cli('caption', '--bit', live.bitId, '--caption', 'By id')).caption, 'By id');
+
+  // Differ changes a bit's caption ten times an hour.
+  for (let n = 2; n <= 10; n++) assert.equal((await h.cli('caption', '--bit', live.bitId, '--caption', `Words ${n}`)).caption, `Words ${n}`);
+  const often = await h.cli('caption', '--bit', live.bitId, '--caption', 'Words 11');
+  assert.equal(often.code, 'caption_rate_limited');
+  assert.match(often.recovery, /in an hour/);
+  assert.equal(h.control.bit(live.bitId).versions.at(-1).caption, 'Words 10');
+
+  // An edit whose answer never came is safe to send again.
+  await h.control.close();
+  const lost = await h.cli('caption', '--bit', live.bitId, '--caption', 'Words 10');
+  assert.equal(lost.code, 'connection_failed');
+  assert.match(lost.recovery, /caption again/);
+  assert.doesNotMatch(lost.recovery, /run status/);
+});
+
+test('a caption edit leaves a waiting draft waiting, and the next upload from its directory suggests the new words', async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  const directory = h.bit('waiting', { 'preview.html': preview, 'index.html': '<title>Waiting</title>v1' });
+  const live = await h.cli('publish', directory, '--caption', 'First words', '--publish');
+  writeFileSync(join(directory, 'index.html'), '<title>Waiting</title>v2');
+  const drafted = await h.cli('publish', directory);
+  assert.equal(drafted.draft, true);
+
+  h.control.reset();
+  assert.equal((await h.cli('caption', directory, '--caption', 'Second words')).caption, 'Second words');
+  const bit = h.control.bit(live.bitId);
+  assert.deepEqual([bit.versions.at(-1).caption, bit.versions.at(-1).files, bit.draft.id], ['Second words', bit.versions[0].files, drafted.versionId], 'the live bit has the new words over the files it had, and its draft still waits');
+  assert.deepEqual(json(join(directory, 'differ-bit.json')), { version: 1, publisher: h.control.origin, bitId: live.bitId, versionId: drafted.versionId, caption: 'Second words' });
+
+  writeFileSync(join(directory, 'index.html'), '<title>Waiting</title>v3');
+  h.control.reset();
+  const again = await h.cli('publish', directory);
+  const [upload] = uploads(h.control);
+  assert.deepEqual([upload.status, upload.body.expectedVersionId], [200, drafted.versionId], 'the draft is replaced by naming it, as before the edit');
+  assert.deepEqual([again.draft, again.caption, bit.draft.id], [true, 'Second words', again.versionId]);
+});
+
+// An upload sends the caption saved beside the files when it is given none.
+// Those can be words the maker has replaced since: the agent's suggestion
+// they rewrote as they published or claimed the bit, or a caption they
+// edited (gdiffer decision 0248).
+test("an upload given no caption carries the bit's own once its last upload is posted, and never brings back words the maker replaced", async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  const directory = h.bit('replaced', { 'preview.html': preview, 'index.html': '<title>Replaced</title>v1' });
+  const edit = text => writeFileSync(join(directory, 'index.html'), `<title>Replaced</title>${text}`);
+  const binding = () => json(join(directory, 'differ-bit.json'));
+  const sent = async (...args) => { h.control.reset(); const answer = await h.cli('publish', directory, ...args); return [uploads(h.control)[0]?.body.caption, answer]; };
+
+  const drafted = await h.cli('publish', directory, '--caption', 'Agent words');
+  const bit = h.control.bit(drafted.bitId);
+  edit('v2');
+  assert.equal((await sent())[0], 'Agent words', 'a draft that waits keeps the words suggested for it');
+
+  // Its maker publishes it in Differ under words of their own.
+  h.control.publishDraft(drafted.bitId, 'Maker words');
+  h.control.reset();
+  assert.equal((await h.cli('publish', directory)).state, 'succeeded');
+  assert.deepEqual(uploads(h.control), [], 'the same files upload nothing, whatever the bit is called now');
+  edit('v3');
+  const [suggested, third] = await sent();
+  assert.deepEqual([suggested, third.draft, third.caption, bit.draft.caption, binding().caption], ['Maker words', true, 'Maker words', 'Maker words', 'Maker words'], 'the next draft suggests the caption the bit has');
+
+  edit('v4');
+  const [now, fourth] = await sent('--publish');
+  assert.deepEqual([now, fourth.draft, bit.versions.at(-1).caption], ['Maker words', undefined, 'Maker words'], 'published at once, the bit keeps its caption');
+
+  h.control.editCaption(drafted.bitId, 'Edited words');
+  edit('v5');
+  assert.equal((await sent('--publish'))[0], 'Edited words');
+  assert.equal(bit.versions.at(-1).caption, 'Edited words', 'an upload keeps a caption edited in Differ');
+
+  // Words given with an upload are the upload's own, and stay with its draft.
+  edit('v6');
+  assert.equal((await sent('--caption', 'New words'))[0], 'New words');
+  edit('v7');
+  assert.equal((await sent())[0], 'New words', 'the draft they were suggested for still waits');
+  assert.equal(bit.draft.caption, 'New words');
+});
+
+test('a guest bit claimed under other words is updated, and its caption edited, as its creator', async t => {
+  const h = await harness(t);
+  const directory = h.bit('claimed', { 'preview.html': preview, 'index.html': '<title>Claimed</title>v1' });
+  const guest = await h.cli('publish', directory, '--caption', 'Guest words', '--publish');
+  h.control.claim(guest.bitId, 'maker', 'Claimed words');
+  await h.connectAs('maker');
+  const token = h.config().accessToken;
+
+  writeFileSync(join(directory, 'index.html'), '<title>Claimed</title>v2');
+  h.control.reset();
+  const updated = await h.cli('publish', directory);
+  assert.deepEqual(h.control.calls().map(r => [r.method, r.path]), [['GET', '/v1/publishing/account'], ['GET', `/v1/publishing/bits/${guest.bitId}`], ['POST', `/v1/publishing/bits/${guest.bitId}/versions`]], 'the bit is read once');
+  assert.deepEqual([uploads(h.control)[0].body.caption, updated.caption], ['Claimed words', 'Claimed words'], 'the words it was claimed with, not the guest\'s');
+
+  h.control.reset();
+  const edited = await h.cli('caption', directory, '--caption', 'Edited words');
+  assert.deepEqual(h.control.requests.map(r => [r.method, r.path, r.authorization]), [['PUT', `/v1/publishing/bits/${guest.bitId}/caption`, `Bearer ${token}`]]);
+  assert.deepEqual([edited.caption, h.control.bit(guest.bitId).versions.at(-1).caption, json(join(directory, 'differ-bit.json')).caption], ['Edited words', 'Edited words', 'Edited words']);
+});
+
+test('asked to publish now with no caption, a bit that has one keeps it; one that has none is refused before anything is made', async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  // The maker typed the caption in Differ; the agent never suggested one.
+  const directory = h.bit('typed', { 'preview.html': preview, 'index.html': '<title>Typed</title>v1' });
+  const drafted = await h.cli('publish', directory);
+  h.control.publishDraft(drafted.bitId, 'Typed in Differ');
+  writeFileSync(join(directory, 'index.html'), '<title>Typed</title>v2');
+  h.control.reset();
+  const live = await h.cli('publish', directory, '--publish');
+  assert.deepEqual([uploads(h.control)[0].body.caption, live.draft, h.control.bit(drafted.bitId).versions.at(-1).caption], ['Typed in Differ', undefined, 'Typed in Differ']);
+
+  const fresh = h.bit('fresh', { 'preview.html': preview, 'index.html': '<title>Fresh</title>' });
+  h.control.reset();
+  const refused = await h.cli('publish', fresh, '--publish');
+  assert.equal(refused.code, 'caption_required');
+  assert.deepEqual(lines(h.control.calls()), ['GET /v1/publishing/account'], 'no bit is reserved or uploaded');
+  assert.throws(() => h.state(fresh), 'and nothing is saved beside the files');
+});
+
+// Naming a diff's own parent again is an update of that diff, so it carries
+// the diff's words as any update does. Only a new diff starts with none.
+test("a diff's update carries the diff's own words when its parent is named again", async t => {
+  const h = await harness(t);
+  const source = await h.cli('publish', h.bit('source', { 'preview.html': preview, 'index.html': 'source' }), '--caption', 'Source');
+  await h.connectAs('iris');
+  const directory = h.bit('take', { 'preview.html': preview, 'index.html': 'v1' });
+  const parents = ['--parent-bit', source.bitId, '--parent-version', source.versionId];
+  const sent = async (...args) => { h.control.reset(); const answer = await h.cli('publish', directory, ...parents, ...args); return [uploads(h.control)[0]?.body.caption, answer]; };
+  const [, first] = await sent('--caption', 'My take');
+
+  writeFileSync(join(directory, 'index.html'), 'v2');
+  const [suggested, second] = await sent();
+  assert.deepEqual([suggested, second.bitId, h.control.bit(first.bitId).draft.caption], ['My take', first.bitId, 'My take'], 'the draft keeps the words suggested for it');
+
+  h.control.publishDraft(first.bitId, 'Maker take');
+  writeFileSync(join(directory, 'index.html'), 'v3');
+  const [now, third] = await sent('--publish');
+  assert.deepEqual([now, third.code, h.control.bit(first.bitId).versions.at(-1).caption], ['Maker take', undefined, 'Maker take'], 'published at once, the diff keeps the caption its maker gave it');
+});
+
+// The maker deleted the bit in Differ, or it was taken down. Its directory
+// still names it, so the next upload has to say what is left to do.
+test('an update of a bit that was deleted is refused with a way to post its files again, before they are sent', async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  const directory = h.bit('gone', { 'preview.html': preview, 'index.html': '<title>Gone</title>v1' });
+  const live = await h.cli('publish', directory, '--caption', 'Words', '--publish');
+  h.control.remove(live.bitId);
+  writeFileSync(join(directory, 'index.html'), '<title>Gone</title>v2');
+
+  h.control.reset();
+  const refused = await h.cli('publish', directory);
+  assert.equal(refused.code, 'bit_deleted');
+  assert.match(refused.recovery, /publish APP --new/);
+  assert.deepEqual(uploads(h.control), [], 'the bit is read first, so no file goes to one that is gone');
+  const worded = await h.cli('publish', directory, '--caption', 'Other words');
+  assert.deepEqual([worded.code, worded.recovery], [refused.code, refused.recovery], 'given a caption the upload is refused the same way');
+  assert.equal(h.state(directory).pending, undefined, 'and nothing is left pending');
+
+  const anew = await h.cli('publish', directory, '--new');
+  assert.notEqual(anew.bitId, live.bitId);
+  assert.equal(anew.draft, true);
 });
