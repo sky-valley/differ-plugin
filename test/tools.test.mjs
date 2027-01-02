@@ -11,7 +11,7 @@ test('the local tools speak of bits, versions and captions', async () => {
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundle, 'mcp'] }));
   try {
     const tools = Object.fromEntries((await client.listTools()).tools.map(tool => [tool.name, tool]));
-    assert.deepEqual(Object.keys(tools).sort(), ['bind_directory', 'check_content', 'connect_account', 'connection_status', 'disconnect_account', 'get_bit', 'image_candidate', 'inspect_video', 'plugin_updates', 'publication_status', 'publish_directory', 'publish_place', 'publish_place_draft', 'publisher_status', 'rehearse_content']);
+    assert.deepEqual(Object.keys(tools).sort(), ['bind_directory', 'check_content', 'connect_account', 'connection_status', 'disconnect_account', 'edit_caption', 'get_bit', 'image_candidate', 'inspect_video', 'plugin_updates', 'publication_status', 'publish_directory', 'publish_place', 'publish_place_draft', 'publisher_status', 'rehearse_content']);
     assert.deepEqual(Object.keys(tools.publish_directory.inputSchema.properties).sort(), ['caption', 'directory', 'newBit', 'parentBitId', 'parentVersionId', 'publish']);
     assert.deepEqual(tools.publish_directory.inputSchema.required, ['directory'], 'an upload\'s caption is a suggestion the maker confirms later');
     for (const [name, field] of Object.entries(tools.publish_directory.inputSchema.properties)) assert.ok(field.description, `publish_directory's ${name} tells the agent when to send it`);
@@ -20,6 +20,11 @@ test('the local tools speak of bits, versions and captions', async () => {
     assert.match(tools.publish_directory.description, /call it again with the same directory: only the files that changed since its last upload are sent/);
     assert.deepEqual(Object.keys(tools.bind_directory.inputSchema.properties).sort(), ['bitId', 'directory']);
     assert.deepEqual(Object.keys(tools.get_bit.inputSchema.properties), ['bitId']);
+    // A caption edit names its bit by directory or by id, uploads nothing and is public at once.
+    assert.deepEqual(Object.keys(tools.edit_caption.inputSchema.properties).sort(), ['bitId', 'caption', 'directory']);
+    assert.deepEqual(tools.edit_caption.inputSchema.required, ['caption']);
+    assert.match(tools.edit_caption.description, /only when the human asks/);
+    assert.deepEqual([tools.edit_caption.annotations.readOnlyHint, tools.edit_caption.annotations.destructiveHint, tools.edit_caption.annotations.openWorldHint], [false, true, true], "edit_caption replaces a bit's public words at once");
     assert.deepEqual(Object.keys(tools.plugin_updates.inputSchema.properties), ['turnOn']);
     assert.match(tools.plugin_updates.inputSchema.properties.turnOn.description, /only after the human agreed/);
     // Connecting names the agent, so its human can tell their connections apart.

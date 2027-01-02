@@ -20,7 +20,9 @@ public by link for 24 hours, and a change is drafted and posted on the same
 link. To keep one, connect a Differ account through the host's OAuth sign-in
 and the assistant publishes it again as yours. Connected uploads are drafts by
 default: open the returned link to preview, confirm the caption and publish.
-Immediate publication requires an explicit request to skip that preview.
+Immediate publication requires an explicit request to skip that preview. To
+change only the caption of a bit you posted, ask for the new words: nothing is
+uploaded, and the bit keeps its files and its link.
 
 ## Differ's own suggestions in answers
 

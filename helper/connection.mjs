@@ -41,6 +41,7 @@ const recoveries = {
   owner_conflict: 'Connect the account that owns this bit, or publish your own as a diff.',
   version_conflict: 'Compare get-bit ID with your files, then deliberately bind DIR --bit ID and publish again.',
   bit_expired: 'Unclaimed guest bits expire after 24 hours. Publish again with --new to start a new bit.',
+  bit_deleted: 'A deleted bit takes nothing more, files or caption. If it was yours and the human wants it back, publish APP --new posts the directory as a new bit.',
   // Changes refused this way are sent again whole at once (client.mjs). These
   // are read only if that upload is refused the same way.
   artifact_mismatch: 'Run publish again: it sends every file.',
@@ -48,13 +49,15 @@ const recoveries = {
 };
 // Publishing errors are {code, message}; OAuth errors are {error, error_description}.
 // A bearer travels only in the Authorization header, never in a URL or body.
-export async function request(url, path, { bearer, body, method = body === undefined ? 'GET' : 'POST' } = {}) {
+// after says what to do about a request that got no answer, where that is
+// not settling a publication.
+export async function request(url, path, { bearer, body, method = body === undefined ? 'GET' : 'POST', after } = {}) {
   let response;
   try {
     response = await fetch(url + path, { method, redirect: 'error', signal: AbortSignal.timeout(45_000),
       headers: { ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch (error) { throw connectionError(error, body === undefined ? 'account' : 'publication', url + path); }
+  } catch (error) { throw connectionError(error, body === undefined ? 'account' : 'publication', url + path, after); }
   let data;
   try { data = await response.json(); } catch { throw problem('invalid_response', `Publisher returned non-JSON (HTTP ${response.status}).`, 'Keep your pending request and retry later.', { status: response.status }); }
   if (!response.ok) {
