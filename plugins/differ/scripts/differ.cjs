@@ -39592,7 +39592,7 @@ function configuration() {
   const config2 = saved();
   const url2 = publisher();
   if (config2.mode === "connected" && config2.url !== url2) throw problem("target_changed", "Your connection belongs to another publisher.", "Connect separately to the intended publisher.");
-  if (config2.mode && !["guest", "connected"].includes(config2.mode))
+  if (config2.mode && !["guest", "connected", "refused"].includes(config2.mode))
     throw problem("unsupported_configuration", "This publishing configuration is not recognized.", "Connect your account, or disconnect for guest publishing.");
   return { ...config2, url: url2, mode: config2.mode ?? "guest", token: config2.accessToken };
 }
@@ -39653,18 +39653,29 @@ function connectionLock() {
   return () => (0, import_node_fs3.unlinkSync)(path);
 }
 var connection = (url2, tokens) => ({ url: url2, mode: "connected", accessToken: tokens.access_token, refreshToken: tokens.refresh_token, expiresAt: Date.now() + tokens.expires_in * 1e3 });
+var refusedConnection = (config2) => ({ mode: "refused", url: config2.url, ...config2.accountHandle ? { accountHandle: config2.accountHandle } : {} });
+var refusal = (config2) => problem(
+  "reconnect_required",
+  `Differ no longer accepts this agent's sign-in${config2.accountHandle ? ` as @${config2.accountHandle}` : ""}: it expired or was revoked.`,
+  "Ask your human to connect again: run connect and give them its link. Guest publishing requires an explicit disconnect first. If the task receiver was installed, run tasks-install again after connecting."
+);
 async function activeConfiguration() {
   let config2 = configuration();
+  if (config2.mode === "refused") throw refusal(config2);
   if (config2.mode !== "connected" || config2.expiresAt > Date.now() + 3e4) return config2;
   const unlock = connectionLock();
   try {
     config2 = configuration();
+    if (config2.mode === "refused") throw refusal(config2);
     if (config2.mode !== "connected" || config2.expiresAt > Date.now() + 3e4) return config2;
     let tokens;
     try {
       tokens = await request(config2.url, "/oauth/token", { body: { grant_type: "refresh_token", client_id: client, refresh_token: config2.refreshToken, resource: `${config2.url}/mcp` } });
     } catch (error63) {
-      if (error63.code === "invalid_grant") throw problem("reconnect_required", "Your Differ connection expired or was revoked.", reconnect);
+      if (error63.code === "invalid_grant") {
+        atomic(configPath(), refusedConnection(config2));
+        throw refusal(config2);
+      }
       throw error63;
     }
     atomic(configPath(), { ...connection(config2.url, tokens), accountHandle: config2.accountHandle });
@@ -39708,7 +39719,7 @@ async function connectionStatus() {
   } finally {
     unlock();
   }
-  if (config2.mode !== "connected") return { state: "guest" };
+  if (config2.mode === "guest" || !config2.mode) return { state: "guest" };
   const active = await activeConfiguration();
   const account2 = await request(active.url, "/v1/publishing/account", { bearer: active.token });
   return { state: "connected", handle: account2.handle, ...updateHint() };
@@ -40097,7 +40108,7 @@ var import_node_child_process3 = require("node:child_process");
 // package.json
 var package_default = {
   name: "differ-plugin",
-  version: "0.9.31",
+  version: "0.9.33",
   private: true,
   type: "module",
   engines: {
@@ -40643,7 +40654,7 @@ async function refusalReason(response) {
     return void 0;
   }
 }
-async function taskRequest(path, { body, maxBytes = 512 * 1024, refusal = false } = {}) {
+async function taskRequest(path, { body, maxBytes = 512 * 1024, refusal: refusal2 = false } = {}) {
   const config2 = await activeConfiguration();
   if (config2.mode !== "connected") throw taskError("account_connection_required");
   let response;
@@ -40657,7 +40668,7 @@ async function taskRequest(path, { body, maxBytes = 512 * 1024, refusal = false 
     });
     if (!response.ok) {
       let reason;
-      if (refusal && [409, 422].includes(response.status)) reason = await refusalReason(response);
+      if (refusal2 && [409, 422].includes(response.status)) reason = await refusalReason(response);
       else await response.body?.cancel();
       throw Object.assign(taskError(response.status === 401 ? "reconnect_required" : response.status === 409 ? "task_conflict" : response.status === 404 ? "task_unavailable" : "task_request_failed"), { status: response.status, ...reason ? { reason } : {} });
     }

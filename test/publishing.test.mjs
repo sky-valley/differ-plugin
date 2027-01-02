@@ -505,6 +505,44 @@ test('refresh keeps the handle, unclaimed guest drafts keep their pass, a refuse
   assert.deepEqual(h.config(), { mode: 'guest' });
 });
 
+test('a refresh Control refuses is asked once: the dead sign-in is forgotten and every process is told to reconnect', async t => {
+  const h = await harness(t);
+  const draft = h.bit('draft', { 'preview.html': preview, 'index.html': '<title>Draft</title>v1' });
+  await h.connectAs('maker');
+  writeFileSync(h.env.DIFFER_CONFIG, JSON.stringify({ ...h.config(), expiresAt: 0 }));
+  h.control.revokeAll();
+  h.control.reset();
+  const refused = await h.cli('doctor');
+  assert.equal(refused.code, 'reconnect_required');
+  assert.match(refused.recovery, /connect/);
+  assert.deepEqual(lines(h.control.calls()), ['POST /oauth/token']);
+  // The refused tokens are gone from disk, and the file no longer says
+  // connected: a receiver installed from an older plugin fails on it at
+  // once instead of refreshing the dead token every few seconds.
+  assert.deepEqual(h.config(), { mode: 'refused', url: h.control.origin, accountHandle: 'maker' });
+
+  // Nothing asks Control again, and nothing falls back to guest.
+  h.control.reset();
+  for (const args of [['doctor'], ['connection-status'], ['tasks'], ['publish', draft]]) {
+    const again = await h.cli(...args);
+    assert.equal(again.code, 'reconnect_required', args.join(' '));
+    assert.match(again.message, /@maker/, args.join(' '));
+  }
+  assert.deepEqual(h.control.calls(), [], 'a dead sign-in is not refreshed again');
+
+  // Connecting again replaces it.
+  await h.connectAs('maker');
+  assert.equal(h.config().mode, 'connected');
+  assert.equal((await h.cli('connection-status')).state, 'connected');
+
+  // Disconnecting a dead sign-in has nothing to revoke.
+  writeFileSync(h.env.DIFFER_CONFIG, JSON.stringify({ mode: 'refused', url: h.control.origin, accountHandle: 'maker' }));
+  h.control.reset();
+  assert.equal((await h.cli('disconnect')).state, 'guest');
+  assert.deepEqual(h.control.calls(), []);
+  assert.deepEqual(h.config(), { mode: 'guest' });
+});
+
 test('OAuth errors surface as code and message', async t => {
   const h = await harness(t);
   await h.cli('connect');

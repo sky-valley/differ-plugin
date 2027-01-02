@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.33
+
+- A sign-in Differ refuses is asked about once. When Differ refuses to renew
+  this agent's connection (it expired, or was revoked from the web app), the
+  helper forgets the dead sign-in and says `reconnect_required` from then on,
+  in every command and the task receiver, without asking Differ again, until
+  the human connects again. It used to keep the dead sign-in and ask Differ
+  with it on every call: one install whose receiver was copied before 0.9.29
+  sent Differ hundreds of refused renewals an hour for days. A receiver from
+  an older plugin stops asking too once a newer helper has met the refusal.
+  If the receiver was installed, run `tasks-install` again after connecting.
+
 ## 0.9.31
 
 - The helper sends only what changed. After a directory's first upload,
