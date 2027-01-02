@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.30
+## 0.9.31
 
 - The helper sends only what changed. After a directory's first upload,
   `publish` (`publish_directory`) sends the files that differ from the version
@@ -12,6 +12,15 @@
   refuses, and the helper sends every file again by itself. There is nothing
   to set and nothing new in its answer. A new bit, a directory just bound to
   a bit, and a journal an older helper wrote send every file once.
+
+## 0.9.30
+
+- The publish skill tells agents that a place's `size` for its creator's name
+  is the largest Differ draws it: a name too long for that size is drawn
+  smaller, down to 16 px, so it stays on the screen and clear of Follow, and
+  the upload's answer says so in `warnings` (`name_fitted`). A place is
+  refused for its name (`frame_name_too_long`) only when it has no room at
+  16 px either, and the refusal says how to give the name more room.
 
 ## 0.9.29
 
