@@ -31,7 +31,7 @@ export const publisher = () => origin(process.env.DIFFER_PUBLISH_URL || defaultP
 export function configuration() {
   const config = saved(); const url = publisher();
   if (config.mode === 'connected' && config.url !== url) throw problem('target_changed', 'Your connection belongs to another publisher.', 'Connect separately to the intended publisher.');
-  if (config.mode && !['guest', 'connected'].includes(config.mode))
+  if (config.mode && !['guest', 'connected', 'refused'].includes(config.mode))
     throw problem('unsupported_configuration', 'This publishing configuration is not recognized.', 'Connect your account, or disconnect for guest publishing.');
   return { ...config, url, mode: config.mode ?? 'guest', token: config.accessToken };
 }
@@ -77,17 +77,29 @@ function connectionLock() {
 }
 // A connection is one publisher's rotating grant for one creator handle.
 const connection = (url, tokens) => ({ url, mode: 'connected', accessToken: tokens.access_token, refreshToken: tokens.refresh_token, expiresAt: Date.now() + tokens.expires_in * 1000 });
+// A connection Control refused to renew is dead for good: its refresh token
+// was revoked, lapsed, replayed or never known. Asking again only fills
+// Control's refusals (one install asked every five seconds for days), so
+// the refusal is kept on disk, without the dead tokens, and every process
+// reading this file is told to reconnect without asking Control. "refused"
+// is not a mode an older helper knows: it stops there too.
+const refusedConnection = config => ({ mode: 'refused', url: config.url, ...(config.accountHandle ? { accountHandle: config.accountHandle } : {}) });
+const refusal = config => problem('reconnect_required',
+  `Differ no longer accepts this agent's sign-in${config.accountHandle ? ` as @${config.accountHandle}` : ''}: it expired or was revoked.`,
+  'Ask your human to connect again: run connect and give them its link. Guest publishing requires an explicit disconnect first. If the task receiver was installed, run tasks-install again after connecting.');
 export async function activeConfiguration() {
   let config = configuration();
+  if (config.mode === 'refused') throw refusal(config);
   if (config.mode !== 'connected' || config.expiresAt > Date.now() + 30_000) return config;
   const unlock = connectionLock();
   try {
     config = configuration();
+    if (config.mode === 'refused') throw refusal(config);
     if (config.mode !== 'connected' || config.expiresAt > Date.now() + 30_000) return config;
     let tokens;
     try { tokens = await request(config.url, '/oauth/token', { body: { grant_type: 'refresh_token', client_id: client, refresh_token: config.refreshToken, resource: `${config.url}/mcp` } }); }
     catch (error) {
-      if (error.code === 'invalid_grant') throw problem('reconnect_required', 'Your Differ connection expired or was revoked.', reconnect);
+      if (error.code === 'invalid_grant') { atomic(configPath(), refusedConnection(config)); throw refusal(config); }
       throw error;
     }
     atomic(configPath(), { ...connection(config.url, tokens), accountHandle: config.accountHandle });
@@ -124,7 +136,7 @@ export async function connectionStatus() {
     config = saved();
     if (config.pendingConnection) return await finishPairing(config);
   } finally { unlock(); }
-  if (config.mode !== 'connected') return { state: 'guest' };
+  if (config.mode === 'guest' || !config.mode) return { state: 'guest' };
   // The file only remembers a grant that Control may since have revoked or
   // expired. Ask Control, so a dead connection is never reported as connected.
   const active = await activeConfiguration();
