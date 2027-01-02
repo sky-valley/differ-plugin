@@ -41,6 +41,10 @@ const recoveries = {
   owner_conflict: 'Connect the account that owns this bit, or publish your own as a diff.',
   version_conflict: 'Compare get-bit ID with your files, then deliberately bind DIR --bit ID and publish again.',
   bit_expired: 'Unclaimed guest bits expire after 24 hours. Publish again with --new to start a new bit.',
+  // Changes refused this way are sent again whole at once (client.mjs). These
+  // are read only if that upload is refused the same way.
+  artifact_mismatch: 'Run publish again: it sends every file.',
+  invalid_changes: 'Run publish again: it sends every file.',
 };
 // Publishing errors are {code, message}; OAuth errors are {error, error_description}.
 // A bearer travels only in the Authorization header, never in a URL or body.

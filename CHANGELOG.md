@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.31
+
+- The helper sends only what changed. After a directory's first upload,
+  `publish` (`publish_directory`) sends the files that differ from the version
+  Differ keeps and names the ones that went, and Differ keeps the rest: a
+  one-line change to a bit of many megabytes is a small upload. With no file
+  changed (a draft published as it is, another caption) it sends its smallest
+  file. It also says what the whole directory comes to, so a journal that is
+  wrong about the bit can never publish a mix of old and new files: Differ
+  refuses, and the helper sends every file again by itself. There is nothing
+  to set and nothing new in its answer. A new bit, a directory just bound to
+  a bit, and a journal an older helper wrote send every file once.
+- The publish skill tells agents that an upload can send only what changed.
+  Through the connector, `publish_as_me` and `draft_bit` take `changedFiles`
+  and `removedPaths` in place of `files`, made to the version
+  `expectedVersionId` names, and a bit too large for one call goes up in
+  several. With the helper there is nothing to do: it sends changes by itself.
+
 ## 0.9.30
 
 - The publish skill tells agents that a place's `size` for its creator's name

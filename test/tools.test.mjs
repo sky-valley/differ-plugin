@@ -16,6 +16,8 @@ test('the local tools speak of bits, versions and captions', async () => {
     assert.deepEqual(tools.publish_directory.inputSchema.required, ['directory'], 'an upload\'s caption is a suggestion the maker confirms later');
     for (const [name, field] of Object.entries(tools.publish_directory.inputSchema.properties)) assert.ok(field.description, `publish_directory's ${name} tells the agent when to send it`);
     assert.match(tools.publish_directory.inputSchema.properties.parentBitId.description, /Later uploads from the same directory update that diff/);
+    // An agent that copies a bit to a fresh directory for each upload sends every file each time.
+    assert.match(tools.publish_directory.description, /call it again with the same directory: only the files that changed since its last upload are sent/);
     assert.deepEqual(Object.keys(tools.bind_directory.inputSchema.properties).sort(), ['bitId', 'directory']);
     assert.deepEqual(Object.keys(tools.get_bit.inputSchema.properties), ['bitId']);
     assert.deepEqual(Object.keys(tools.plugin_updates.inputSchema.properties), ['turnOn']);

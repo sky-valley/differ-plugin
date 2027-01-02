@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,6 +14,9 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const b64 = text => Buffer.from(text).toString('base64');
 const preview = '<p>Tap to open</p>';
 const lines = requests => requests.map(r => `${r.method} ${r.path}`);
+// A version's files as Control keeps them: each path's SHA-256.
+const digests = files => Object.fromEntries(Object.entries(files).map(([path, text]) => [path, createHash('sha256').update(text).digest('hex')]));
+const uploads = control => control.calls().filter(r => r.method === 'POST' && r.path.endsWith('/versions'));
 
 // Each test drives the bundled CLI, as agents and the MCP bridge do, against a
 // fresh fake Control with a private configuration file.
@@ -119,8 +123,11 @@ test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it
   const id = first.bitId;
 
   edit('v2');
+  h.control.reset();
   h.control.failNextVersion(503, 'content_unavailable');
   assert.equal((await h.cli('publish', directory)).code, 'content_unavailable');
+  const [failed] = uploads(h.control);
+  assert.deepEqual(failed.body.changedFiles.map(file => file.path), ['index.html']);
   const pending = h.state(directory).pending;
   h.control.reset();
   const retried = await h.cli('publish', directory);
@@ -129,10 +136,12 @@ test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it
   assert.deepEqual(check.response, { state: 'unknown', requestId: pending.requestId });
   assert.equal(resend.body.requestId, pending.requestId);
   assert.equal(resend.body.expectedVersionId, first.versionId);
+  assert.deepEqual(resend.body, failed.body, 'the retry is the request that was saved, the same changes to the same version');
   assert.equal(retried.state, 'succeeded');
   assert.equal(h.state(directory).pending, undefined);
 
   edit('v3');
+  writeFileSync(join(directory, 'notes.txt'), 'added with v3');
   h.control.failNextVersion(503, 'content_unavailable', { commit: true });
   assert.equal((await h.cli('publish', directory)).code, 'content_unavailable');
   h.control.reset();
@@ -140,6 +149,15 @@ test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it
   assert.equal(recovered.recovered, true);
   assert.equal(recovered.versionId, h.control.bit(id).draft.id);
   assert.deepEqual(h.control.calls().map(r => r.method), ['GET'], 'a committed request is recovered, not uploaded again');
+
+  // What was recovered is what Differ keeps now: the next upload changes it.
+  edit('v3 again');
+  h.control.reset();
+  assert.equal((await h.cli('publish', directory)).state, 'succeeded');
+  const [next] = uploads(h.control);
+  assert.equal(next.body.expectedVersionId, recovered.versionId);
+  assert.deepEqual(next.body.changedFiles.map(file => file.path), ['index.html'], 'notes.txt went up with the recovered upload');
+  assert.deepEqual(h.control.bit(id).draft.files, digests({ 'preview.html': preview, 'index.html': '<title>Retry</title>v3 again', 'notes.txt': 'added with v3' }));
 
   h.control.advance(id);
   edit('v4');
@@ -150,6 +168,171 @@ test('an unknown outcome keeps the exact saved request; a 4xx rejection drops it
   const after = h.state(directory);
   assert.equal(after.pending, undefined);
   assert.equal(after.rejected.code, 'version_conflict');
+});
+
+test("after a directory's first upload only what changed is sent, and the version Differ makes is the directory", async t => {
+  const h = await harness(t);
+  const page = '<!doctype html><link rel="stylesheet" href="style.css"><script src="game.js"></script><h1>One</h1>';
+  const files = { 'preview.html': preview, 'index.html': page, 'style.css': 'h1{color:red}', 'game.js': 'let score = 0;', 'notes.txt': 'first draft' };
+  const directory = h.bit('changes', files);
+  const first = await h.cli('publish', directory, '--caption', 'Tap the red one');
+  const id = first.bitId;
+  const [whole] = uploads(h.control);
+  assert.deepEqual(Object.keys(whole.body).sort(), ['caption', 'expectedVersionId', 'files', 'publish', 'requestId'], 'a first upload sends every file and says nothing of changes');
+  assert.equal(whole.body.files.length, 5);
+  assert.deepEqual(h.control.bit(id).draft.files, digests(files));
+
+  // One file edited, one added, one deleted.
+  const sun = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+  writeFileSync(join(directory, 'game.js'), 'let score = 1;');
+  writeFileSync(join(directory, 'sun.svg'), sun);
+  rmSync(join(directory, 'notes.txt'));
+  h.control.reset();
+  const second = await h.cli('publish', directory);
+  const [update, ...rest] = h.control.calls();
+  assert.deepEqual(rest, [], 'one request');
+  assert.deepEqual(Object.keys(update.body).sort(), ['artifactId', 'caption', 'changedFiles', 'expectedVersionId', 'publish', 'removedPaths', 'requestId']);
+  assert.deepEqual(update.body.changedFiles, [{ path: 'game.js', content: b64('let score = 1;') }, { path: 'sun.svg', content: b64(sun) }]);
+  assert.deepEqual(update.body.removedPaths, ['notes.txt']);
+  assert.equal(update.body.expectedVersionId, first.versionId, 'the changes are made to the version the last upload made');
+  assert.equal(update.body.artifactId, (await h.cli('check', directory)).artifactId, 'and say what the whole directory comes to, so Differ can refuse a mix');
+  const now = { 'preview.html': preview, 'index.html': page, 'style.css': 'h1{color:red}', 'game.js': 'let score = 1;', 'sun.svg': sun };
+  assert.deepEqual(h.control.bit(id).draft.files, digests(now), 'the draft is the directory, file for file');
+  assert.equal(second.state, 'succeeded');
+  assert.equal(second.artifactId, update.body.artifactId);
+  assert.equal(update.response.paths.length, 5);
+  assert.equal(second.paths, undefined, "the list of the version's files is for a sender that has no directory");
+  assert.equal(h.state(directory).receipt.paths, undefined);
+  assert.equal(json(join(directory, 'differ-bit.json')).versionId, second.versionId);
+
+  // A file that only went is named, and no file is sent.
+  rmSync(join(directory, 'sun.svg'));
+  h.control.reset();
+  const third = await h.cli('publish', directory);
+  const [removal] = uploads(h.control);
+  assert.deepEqual([removal.body.files, removal.body.changedFiles, removal.body.removedPaths, removal.body.expectedVersionId], [undefined, undefined, ['sun.svg'], second.versionId]);
+  delete now['sun.svg'];
+  assert.deepEqual(h.control.bit(id).draft.files, digests(now));
+
+  // Unchanged content is still answered from its receipt, with no upload.
+  h.control.reset();
+  assert.equal((await h.cli('publish', directory)).versionId, third.versionId);
+  assert.deepEqual(uploads(h.control), []);
+
+  // Posted, the bit's version is the draft Differ made from the changes.
+  writeFileSync(join(directory, 'style.css'), 'h1{color:blue}');
+  h.control.reset();
+  const posted = await h.cli('publish', directory, '--caption', 'Tap the blue one', '--publish');
+  const [post] = uploads(h.control);
+  assert.deepEqual([post.body.changedFiles.map(file => file.path), post.body.publish, post.body.expectedVersionId], [['style.css'], true, third.versionId]);
+  assert.equal(posted.draft, undefined);
+  assert.deepEqual(h.control.bit(id).versions.at(-1).files, digests({ ...now, 'style.css': 'h1{color:blue}' }));
+});
+
+test('an upload that changes no file, for a new caption or to publish a draft as it is, sends one small file and not the bit', async t => {
+  const h = await harness(t);
+  await h.connectAs('maker');
+  const files = { 'preview.html': preview, 'index.html': '<title>Same</title><script src="big.js"></script>', 'big.js': `// ${'x'.repeat(4096)}`, 'a.txt': 'a' };
+  const directory = h.bit('same', files);
+  const drafted = await h.cli('publish', directory, '--caption', 'First words');
+  assert.equal(uploads(h.control)[0].body.files.length, 4);
+
+  h.control.reset();
+  const reworded = await h.cli('publish', directory, '--caption', 'Better words');
+  const [caption] = uploads(h.control);
+  assert.deepEqual(Object.keys(caption.body).sort(), ['artifactId', 'caption', 'changedFiles', 'expectedVersionId', 'requestId']);
+  assert.deepEqual(caption.body.changedFiles, [{ path: 'a.txt', content: b64('a') }], 'changes cannot be empty, so the smallest file goes again');
+  assert.deepEqual([caption.body.caption, caption.body.expectedVersionId, caption.body.artifactId], ['Better words', drafted.versionId, drafted.artifactId]);
+  assert.equal(reworded.artifactId, drafted.artifactId);
+  assert.equal(h.control.bit(drafted.bitId).draft.caption, 'Better words');
+
+  h.control.reset();
+  const live = await h.cli('publish', directory, '--caption', 'Better words', '--publish');
+  const [publish] = uploads(h.control);
+  assert.deepEqual([publish.body.files, publish.body.changedFiles, publish.body.publish, publish.body.expectedVersionId], [undefined, [{ path: 'a.txt', content: b64('a') }], true, reworded.versionId]);
+  assert.equal(live.draft, undefined);
+  assert.equal(live.contentVerified, true);
+  assert.deepEqual(h.control.bit(drafted.bitId).versions.at(-1).files, digests(files), 'the live version holds every file of the draft');
+});
+
+test('when Differ cannot make the version from the one it keeps, every file is sent once under the same request, with nothing for the agent to do', async t => {
+  const h = await harness(t);
+  const directory = h.bit('fallback', { 'preview.html': preview, 'index.html': '<title>Fallback</title>v1', 'style.css': 'p{}' });
+  const edit = text => writeFileSync(join(directory, 'index.html'), `<title>Fallback</title>${text}`);
+  const first = await h.cli('publish', directory);
+  const id = first.bitId;
+  let version = 1;
+  for (const [status, code] of [[409, 'artifact_mismatch'], [400, 'invalid_changes']]) {
+    edit(`v${++version}`);
+    h.control.failNextVersion(status, code);
+    h.control.reset();
+    const sent = await h.cli('publish', directory);
+    const [refused, again, ...rest] = uploads(h.control);
+    assert.deepEqual(rest, [], code);
+    assert.deepEqual([refused.status, refused.response.code, refused.body.changedFiles.map(file => file.path)], [status, code, ['index.html']]);
+    assert.deepEqual(Object.keys(again.body).sort(), ['expectedVersionId', 'files', 'publish', 'requestId'], 'every file, and nothing of changes');
+    assert.deepEqual(again.body.files.map(file => file.path), ['index.html', 'preview.html', 'style.css']);
+    assert.deepEqual([again.body.requestId, again.body.expectedVersionId], [refused.body.requestId, refused.body.expectedVersionId], 'the same publication, sent whole');
+    assert.equal(sent.state, 'succeeded', JSON.stringify(sent));
+    assert.equal(sent.code, undefined);
+    const journal = h.state(directory);
+    assert.deepEqual([journal.pending, journal.rejected], [undefined, undefined]);
+    assert.deepEqual(h.control.bit(id).draft.files, digests({ 'preview.html': preview, 'index.html': `<title>Fallback</title>v${version}`, 'style.css': 'p{}' }));
+
+    // What went up whole is what Differ keeps: the next edit is changes again.
+    edit(`v${++version}`);
+    h.control.reset();
+    assert.equal((await h.cli('publish', directory)).state, 'succeeded');
+    assert.deepEqual(uploads(h.control).map(r => r.body.changedFiles?.map(file => file.path)), [['index.html']], code);
+  }
+
+  // Refused whole as well, the upload stops there and says how to go on:
+  // run again, it never loops.
+  edit('stuck');
+  h.control.failNextVersion(409, 'artifact_mismatch');
+  h.control.failNextVersion(409, 'artifact_mismatch');
+  h.control.reset();
+  const stuck = await h.cli('publish', directory);
+  assert.equal(stuck.code, 'artifact_mismatch');
+  assert.match(stuck.recovery, /publish again/i);
+  assert.deepEqual(uploads(h.control).map(r => [!!r.body.changedFiles, !!r.body.files]), [[true, false], [false, true]]);
+  assert.deepEqual([h.state(directory).pending, h.state(directory).rejected.code], [undefined, 'artifact_mismatch']);
+  h.control.reset();
+  assert.equal((await h.cli('publish', directory)).state, 'succeeded');
+  assert.deepEqual(uploads(h.control).map(r => [!!r.body.changedFiles, r.body.files?.length]), [[false, 3]], 'the next run sends every file');
+});
+
+test('every file is sent where the helper has no record of what Differ keeps: a new bit, another bit bound, a journal an older helper wrote', async t => {
+  const h = await harness(t);
+  const directory = h.bit('whole', { 'preview.html': preview, 'index.html': '<title>Whole</title>v1', 'style.css': 'p{}' });
+  const edit = text => writeFileSync(join(directory, 'index.html'), `<title>Whole</title>${text}`);
+  const sentBy = async (...args) => {
+    h.control.reset();
+    const receipt = await h.cli('publish', directory, ...args);
+    assert.equal(receipt.state, 'succeeded', JSON.stringify(receipt));
+    const [upload] = uploads(h.control);
+    return [upload.body.files?.length, upload.body.changedFiles?.length, upload.body.artifactId === undefined];
+  };
+  assert.deepEqual(await sentBy(), [3, undefined, true]);
+  edit('v2');
+  assert.deepEqual(await sentBy(), [undefined, 1, false]);
+
+  // An older helper's journal records no files.
+  const path = join(directory, '.differ', 'state.json');
+  const journal = json(path);
+  assert.deepEqual(Object.keys(journal.lastInput.digests).sort(), ['index.html', 'preview.html', 'style.css']);
+  delete journal.lastInput.digests;
+  writeFileSync(path, JSON.stringify(journal));
+  edit('v3');
+  assert.deepEqual(await sentBy(), [3, undefined, true]);
+  edit('v4');
+  assert.deepEqual(await sentBy(), [undefined, 1, false]);
+
+  // A new bit from the same directory has nothing kept yet.
+  edit('v5');
+  assert.deepEqual(await sentBy('--new'), [3, undefined, true]);
+  edit('v6');
+  assert.deepEqual(await sentBy(), [undefined, 1, false]);
 });
 
 test('connecting says which agent the plugin is installed in, and the name its person gave it', async t => {
@@ -419,6 +602,7 @@ test('a diff is updated from its directory whether or not its parent is named ag
   const repeated = h.control.calls().find(request => request.path.endsWith('/versions'));
   assert.equal(again.bitId, first.bitId, 'naming the same parent again updates the diff, never starts a second one');
   assert.equal(repeated.body.expectedVersionId, first.versionId);
+  assert.deepEqual([repeated.body.files, repeated.body.changedFiles.map(file => file.path)], [undefined, ['index.html']], 'and sends only what changed in it');
 
   writeFileSync(join(directory, 'index.html'), 'v3');
   h.control.reset();
@@ -429,8 +613,11 @@ test('a diff is updated from its directory whether or not its parent is named ag
   assert.deepEqual(h.control.bit(first.bitId).parent, { bitId: source.bitId, versionId: source.versionId });
 
   writeFileSync(join(directory, 'index.html'), 'v4');
+  h.control.reset();
   const other = await h.cli('publish', directory, '--parent-bit', first.bitId, '--parent-version', first.versionId);
   assert.notEqual(other.bitId, first.bitId, 'another parent is another diff');
+  const [started] = uploads(h.control);
+  assert.deepEqual([started.body.files.length, started.body.changedFiles], [2, undefined], 'which starts with every file: Differ keeps nothing of it yet');
 });
 
 test('bind points another directory at a draft that was never published; the next upload replaces that draft', async t => {
@@ -446,6 +633,8 @@ test('bind points another directory at a draft that was never published; the nex
   const update = await h.cli('publish', copy);
   assert.equal(update.bitId, first.bitId, JSON.stringify(update));
   assert.equal(update.draft, true);
+  const [sent] = uploads(h.control);
+  assert.deepEqual([sent.body.files.length, sent.body.changedFiles], [2, undefined], "a directory bound to a bit has no record of the bit's files, so all of its own go");
   assert.equal(h.control.bit(first.bitId).draft.id, update.versionId);
   assert.equal(h.control.bit(first.bitId).versions.length, 0);
 });

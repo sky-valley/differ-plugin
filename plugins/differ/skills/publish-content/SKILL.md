@@ -230,12 +230,18 @@ Each path's reference says how to connect an account.
    request; the helper does this for you. On a version conflict, compare the
    current bit before deliberately continuing; never silently overwrite or
    turn an update into a new bit.
-5. A diff names both its parent bit and that bit's exact version, and carries
+5. A bit's first upload sends every file. After it, send only what changed:
+   the helper does so by itself, and the connector's tools take
+   `changedFiles` and `removedPaths` in place of `files`
+   ([connector](references/connector.md)). Differ makes the whole version
+   from them and checks it as it checks one that arrived whole, so a small
+   edit is a small upload and nothing else about publishing changes.
+6. A diff names both its parent bit and that bit's exact version, and carries
    its own caption, never the parent's. Another person's source or public link
    grants no edit rights. Diffs start from authored files and seeds, never
    accumulated visitor data or identities. Updates preserve participation:
    change its meaning only in a diff.
-6. Check the actual frames: the preview at 390×520 and the open bit at
+7. Check the actual frames: the preview at 390×520 and the open bit at
    390×693, as the helper's preview shows them; in your own Playwright checks
    `scripts/browser.mjs` (see "The example code" in
    references/participation.md) opens them with `previewer` and `viewer`.
@@ -248,8 +254,9 @@ Each path's reference says how to connect an account.
 
 Never leave the human at a dead end. Every Differ refusal says what to do
 next: do it, or tell the human plainly what it needs from them. A bit too
-large to send has three ways out: make it lighter, give the human a .zip with
-`index.html` at its root for Differ's Create page
+large for one call of the connector has four ways out: make it lighter, send
+it in several calls ([connector](references/connector.md) says how), give the
+human a .zip with `index.html` at its root for Differ's Create page
 (https://app.getdiffer.com/create), or, on a computer, install the Differ
 plugin for Claude Code or Codex, whose helper publishes from disk: the README
 at https://github.com/sky-valley/differ-plugin says how.
@@ -269,8 +276,9 @@ another route will not help. Tell the human once, naming the host from the
 upload URL: allow it in this environment's network settings, a one-time change
 (in Claude Code on the web, the environment menu in the session's title bar,
 then Edit, then Network access). Keep the files and the saved request, and
-retry the identical request once it is allowed. Until then, a bit small enough
-for the connector's call can still publish that way, since the call travels
-through the host rather than the sandbox; otherwise give the human a .zip of
-the content with `index.html` at its root, which they can drop on Differ's
-Create page, or in a bit's Update dialog to save it as a draft.
+retry the identical request once it is allowed. Until then, the connector
+can still publish the bit, in several calls when one cannot hold it, since
+its calls travel through the host rather than the sandbox; without the
+connector, give the human a .zip of the content with `index.html` at its
+root, which they can drop on Differ's Create page, or in a bit's Update
+dialog to save it as a draft.
