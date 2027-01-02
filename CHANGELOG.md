@@ -12,6 +12,11 @@
   refuses, and the helper sends every file again by itself. There is nothing
   to set and nothing new in its answer. A new bit, a directory just bound to
   a bit, and a journal an older helper wrote send every file once.
+- The publish skill tells agents that an upload can send only what changed.
+  Through the connector, `publish_as_me` and `draft_bit` take `changedFiles`
+  and `removedPaths` in place of `files`, made to the version
+  `expectedVersionId` names, and a bit too large for one call goes up in
+  several. With the helper there is nothing to do: it sends changes by itself.
 
 ## 0.9.30
 

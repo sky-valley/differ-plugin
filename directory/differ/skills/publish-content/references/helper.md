@@ -33,7 +33,10 @@ To install it, read [setup](references/setup.md).
    draft and open its link in Differ, which runs it the same way. A helper
    without this tool is older than 0.9.20: update the plugin.
 5. `publish_directory` / `publish APP --caption CAPTION` packages files, saves
-   the request before mutation, publishes and stores the receipt. The caption
+   the request before mutation, publishes and stores the receipt. After a
+   directory's first upload it sends only the files that changed since, and
+   Differ keeps the rest: a small edit is a small upload, with nothing to
+   set. The caption
    is the maker's own words: suggest it and let them confirm it. Without one
    it reuses the caption saved for the bit. Every upload is a draft, a guest's
    too: nothing is public until the human posts it. A guest's draft answers
